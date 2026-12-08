@@ -51,4 +51,4 @@ Released: `v0.1.0` on 2026-11-22 (D-018), https://pypi.org/project/scrapeplanner
       and publishes through Trusted Publishing; no token is stored anywhere.
 - [x] Add the PyPI version badge to the README; the
       `pipx install scrapeplanner` line loses its "after the first release" note.
-- [ ] Add a Python versions badge to the README.
+- [x] Add a Python versions badge to the README (0.1.1).

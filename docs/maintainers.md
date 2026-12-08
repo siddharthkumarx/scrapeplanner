@@ -114,20 +114,53 @@ uv run python scripts/import_fixture.py <id> <target>...  # recorded run -> test
 uv run python scripts/export_schema.py    # docs/report.schema.json
 uv build                                  # sdist + wheel into dist/
 uv sync --group visual && uv run playwright install chromium   # README visuals
-uv run python scripts/visuals/build.py    # assets/*.svg from the results run
+uv run python scripts/visuals/build.py    # assets/*.svg from the committed runs
 uv run python scripts/visuals/media.py    # social-preview.png, linkedin-demo.mp4
-uv run pytest -m visual                   # visual checks (reduced motion, sizes)
+uv run pytest -m visual                   # visuals current, reduced motion (Chromium)
 ```
 
 ## Continue here
 
-Next item: see the first row in `docs/build-progress.md` whose status is
-not `done`. Before every commit run `./scripts/check.sh`. After a change that
-moves golden files, run `uv run python scripts/update_golden.py` and review the
-diff. To refresh the results table: new `id` in `checks/request.yml`, push,
-pull, `uv run python scripts/make_results.py <id>`, then re-import fixtures
-with `scripts/import_fixture.py` and update the golden files. After a new results run, also set `RUN` in
-`scripts/visuals/build.py`, rebuild the visuals and update every number in
-README.md from the new docs/results.md. Publishing follows
-docs/publish-checklist.md. Do not publish to PyPI until the maintainer says
-"publish" (D-009).
+Release 0.1.1 is prepared on branch `v2-light` (build-progress items 32 to 36, D-019,
+D-020): version `0.1.1`, CHANGELOG section, the PyPI README pinned to tag `v0.1.1`. The
+tag is not pushed. The owner's steps (D-018):
+
+1. Review `v2-light`, then fast-forward `main` to it, so the tag lands on the reviewed
+   commit itself:
+
+   ```bash
+   git fetch origin
+   git checkout main
+   git merge --ff-only origin/v2-light
+   git push origin main
+   ```
+
+2. Wait for `ci` on that commit of `main` to be green (Actions, or
+   `curl -s "https://api.github.com/repos/siddharthkumarx/scrapeplanner/actions/runs?head_sha=$(git rev-parse HEAD)"`).
+3. Tag and push the tag; `release.yml` checks the tag matches `__version__`, tests,
+   builds and publishes through Trusted Publishing (approve the `pypi` environment if
+   asked):
+
+   ```bash
+   git tag -a v0.1.1 -m "scrapeplanner 0.1.1"
+   git push origin v0.1.1
+   ```
+
+4. Open https://pypi.org/project/scrapeplanner/0.1.1/ and check the hero and the ladder
+   show (they load from the tag on raw.githubusercontent.com).
+5. Move `main` to the next development version: `__version__ = "0.1.2.dev0"` in
+   `src/scrapeplanner/__init__.py`, commit, push. `main` never carries a released version
+   number after its tag.
+6. Close Dependabot PRs 1 and 2 (their bumps are in 0.1.1). In the repository settings,
+   upload `assets/social-preview.png` as the social preview and set the website to
+   `https://steadydata.co` (docs/repo-settings.md).
+
+After that, the next item is the first row in `docs/build-progress.md` whose status is
+not `done`. Before every commit run `./scripts/check.sh`. After a change that moves golden
+files, run `uv run python scripts/update_golden.py` and review the diff. To refresh the
+results table: new `id` in `checks/request.yml`, push, pull,
+`uv run python scripts/make_results.py <id>`, then re-import fixtures with
+`scripts/import_fixture.py` and update the golden files. After a new run, set `HERO_RUN`
+or `RESULTS_RUN` in `scripts/visuals/build.py`, rebuild the visuals
+(`build.py`, then `media.py`) and update every number and date in README.md from the run.
+Publishing follows docs/publish-checklist.md.

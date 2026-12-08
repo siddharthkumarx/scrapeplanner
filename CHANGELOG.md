@@ -7,7 +7,33 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-11-22
+## [0.1.1] - 2026-12-08
+
+A documentation and packaging release: the detectors, the planner and the `--json`
+output (`schema_version` 1) are unchanged.
+
+### Changed
+
+- README rebuilt: one quotable first sentence, quick start and "A real run" from the
+  recorded run `009-practice` on scraping practice sites (8 Dec 2026), the 30-site results
+  of run `008-sites` (4 Nov 2026) with their dates and links, an honest comparison with
+  Wappalyzer, wafw00f and extruct, an FAQ, and See also (scrapewatch, the live price
+  monitor).
+- README visuals in the light look shared with scrapewatch: #F3F8F7 canvas, white cards,
+  Plus Jakarta Sans and IBM Plex Mono embedded; the hero shows the webscraper.io practice
+  store. Reduced motion shows the final frame. Badges in #0B7468.
+- The PyPI page shows the README with images and links pinned to the release tag, so the
+  visuals display there.
+- Author line: Siddharth Kumar, Founder of SteadyData (README, pyproject.toml,
+  CITATION.cff).
+- Two titles in `docs/report.schema.json` reworded; field names unchanged.
+- Dependencies: httpx 0.29.0, typer 0.29.3, pydantic 2.14.4, PyYAML 6.0.4 in the lock file
+  (the floors in `pyproject.toml` are unchanged); astral-sh/setup-uv 10.4.0 in CI.
+
+### Added
+
+- `tests/test_public_words.py`, `tests/test_canvas.py`, a reduced-motion test of the
+  visuals and a test of the pinned PyPI README.
 
 First release on PyPI. `scrapeplanner URL` reads a site's robots.txt and
 first page, probes the public feeds its platform is known to have, names any
@@ -40,5 +66,6 @@ detects and recommends only; it never tries to get past a block.
 - Stacked report layout for terminals narrower than 80 columns.
 - JSON Schema of the `--json` output in `docs/report.schema.json`.
 
-[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/siddharthkumarx/scrapeplanner/tree/v0.1.0

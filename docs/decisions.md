@@ -277,3 +277,15 @@ scrapethissite.com, web-scraping.dev) are named; any other site appears by categ
 such as "Shopify store, coffee" or "a US government open-data catalog". The evidence
 files of earlier runs (`checks/results/`, `docs/results.md`, the incident log) keep their
 names, as the run recorded them.
+
+## D-020 · 2026-12-08 · Release 0.1.1: the PyPI page pinned to the tag
+
+0.1.1 changes the README, the visuals, the metadata and the lock file only. The PyPI long
+description is built from README.md by a Hatchling metadata hook (`hatch_build.py`, as in
+scrapewatch): every relative image becomes an absolute raw.githubusercontent.com URL and
+every relative link an absolute github.com URL, both at the tag of the version being built
+(`0.1.1` → `v0.1.1`; a development version points at `main`). The README file itself is
+not changed, and GitHub keeps showing the relative paths. Hatchling joins the dev group so
+the hook is type-checked and `tests/test_pypi_readme.py` builds a wheel and reads its
+METADATA. The release follows D-018: the owner merges, tags `v0.1.1` on the merged commit
+whose CI is green, and then moves `main` to `0.1.2.dev0`.
