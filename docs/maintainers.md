@@ -7,8 +7,8 @@ the commands, and where to pick up.
 
 `scrapeplanner` is an open-source Python CLI (MIT, published on PyPI). Give it
 a URL and it reports the cheapest reliable, polite way to collect that site's
-data. It will become the public repo `scrapeplanner` of Siddharth Kumar (web
-scraping and data freelancer, siddharthkumar.com). It must look and work like
+data. It is the public repo `scrapeplanner` of Siddharth Kumar (Founder of
+SteadyData, https://steadydata.co). It must look and work like
 production-grade expert work. **Every number in the docs and the README comes
 from a real, committed run** (`checks/results/`, summarised in
 `docs/results.md`). Never invent a number.
@@ -59,6 +59,33 @@ method, URLs, fields, rate).
 - Work on `main` and push with `git push origin main`. Never force-push
   `main` (the one history rewrite is recorded in docs/publish-checklist.md).
 - Small, meaningful commits. Update `docs/build-progress.md` after every item.
+
+## Canvas rule for every visual
+
+The README visuals (`assets/`) follow the light system v1 (docs/decisions.md D-019),
+checked by `tests/test_canvas.py` and `tests/visual/test_visuals.py`:
+
+- The outermost canvas is **#F3F8F7**: never pure white, never dark, never transparent
+  with dark text. Every PNG has it on all four edges; every SVG starts with a full-size
+  rect in it.
+- Cards #FFFFFF with border #E2EAE8 and radius 14. Headings #0B1416, body #3D4B49, muted
+  #5F716E, accent #0B7468, good #0E8A7D and change #D98E14 (good and change only for marks
+  and tints, never for text, which must reach 4.5:1).
+- Text in Plus Jakarta Sans, code in IBM Plex Mono, both embedded as subsets; no external
+  fonts or scripts.
+- In a 1000-px viewBox, headings at least 36 px and text at least 30 px.
+- CSS animation only, a 6 to 10 s loop, the final frame held at least 2 s; reduced motion
+  (and the `-still.svg` twin) shows the final frame.
+- Before a release, look at the README top and the hero at 390 px and 1280 px, on a
+  #0D1117 page, and in reduced motion:
+  `uv run --group visual python scripts/visuals/media.py --shots DIR`.
+
+## Public words
+
+Every number in a public file comes from a committed run, with its date and a link
+(docs/readme-plan.md). `tests/test_public_words.py` fails on the words that announce
+made-up content in README.md, CHANGELOG.md, CONTRIBUTING.md, docs/ and SVG text; write
+"such as" in prose. Name only scraping practice sites; any other site by category only.
 
 ## Live checks
 

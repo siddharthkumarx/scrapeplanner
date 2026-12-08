@@ -11,9 +11,8 @@ requests, or any other project space.
 ## Reporting
 
 Report unacceptable behaviour privately to the maintainer through
-GitHub (Security → Report a vulnerability works for private contact) or the
-contact details at <https://siddharthkumar.com>. Reports are handled in
-confidence.
+GitHub (Security → Report a vulnerability works for private contact) or by
+email to hello@steadydata.co. Reports are handled in confidence.
 
 ## Enforcement
 

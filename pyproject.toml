@@ -5,13 +5,26 @@ build-backend = "hatchling.build"
 [project]
 name = "scrapeplanner"
 dynamic = ["version"]
-description = "Give it a URL; it reports the cheapest reliable, polite way to collect that site's data."
+description = "Point it at a URL: it reads robots.txt, sitemaps, public feeds, structured data and anti-bot signals, and tells you the cheapest polite way to scrape the site."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Siddharth Kumar" }]
+maintainers = [{ name = "Siddharth Kumar" }]
 requires-python = ">=3.11"
-keywords = ["web scraping", "robots.txt", "structured data", "json-ld", "sitemap", "crawling", "cli"]
+keywords = [
+    "web scraping",
+    "scraping plan",
+    "robots.txt",
+    "sitemap",
+    "structured data",
+    "json-ld",
+    "microdata",
+    "anti-bot detection",
+    "shopify",
+    "crawling",
+    "cli",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",

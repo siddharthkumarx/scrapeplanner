@@ -2,16 +2,17 @@ cff-version: 1.2.0
 message: "If you use scrapeplanner in research or a publication, please cite it."
 title: scrapeplanner
 abstract: >-
-  A command-line tool that reports the cheapest reliable, polite way to collect
-  a website's data: robots.txt and sitemaps, platform, public feeds and APIs,
-  structured data, embedded JSON and anti-bot vendor, then a collection plan.
+  A free, open-source Python CLI that reads a site's robots.txt, sitemaps,
+  public feeds, structured data and anti-bot signals, and tells you the cheapest
+  polite way to scrape it: which method, at what rate, and how many requests.
 type: software
 authors:
   - given-names: Siddharth
     family-names: Kumar
-    website: "https://siddharthkumar.com"
+    affiliation: "SteadyData"
+    website: "https://steadydata.co"
 repository-code: "https://github.com/siddharthkumarx/scrapeplanner"
-url: "https://siddharthkumar.com"
+url: "https://github.com/siddharthkumarx/scrapeplanner"
 license: MIT
 keywords:
   - web scraping

@@ -37,3 +37,8 @@ that is not `done`.
 | 29 | Repo polish | done | JSON Schema, output-formats, CITATION, editorconfig, Dependabot, PR template, repo settings, publish checklist (D-016) |
 | 30 | Skip the Shopify `.js` probe when `products.json` answered | done | I-009; results run `008-sites`: the three stores whose catalog answered used 5 requests each, no 429 |
 | 31 | First release: `pypi` job switched on, v0.1.0 tagged and published | done | D-018; README install and PyPI badge, CHANGELOG 0.1.0 |
+| 32 | Light look v1 for the README visuals, hero on a practice-site run | done | D-019; run `009-practice` (8 Dec 2026); `tests/test_canvas.py`, element-by-element reduced-motion test |
+| 33 | README v2: a real run, how it compares, FAQ, see also; author line "Founder of SteadyData" | done | docs/readme-plan.md; pyproject, CITATION.cff, CODE_OF_CONDUCT |
+| 34 | Public-words test (`tests/test_public_words.py`) | todo |  |
+| 35 | Dependency bumps of Dependabot PRs 1 and 2 | todo |  |
+| 36 | Release 0.1.1 prepared: version, CHANGELOG, PyPI README pinned to the tag | todo |  |

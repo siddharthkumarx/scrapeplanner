@@ -184,7 +184,7 @@ quotes it as "matched N of M", not as an accuracy rate.
 - Every terminal line in a visual is rendered by the real report renderer
   from a committed `report.json`; every count is computed from that run
   (`scripts/visuals/build.py`). The README shows no drawn output, so no
-  "EXAMPLE" label is needed; the ladder is a diagram of the real decision
+  label marking it as drawn is needed; the ladder is a diagram of the real decision
   order with real counts and names its run.
 - SVG only, no external fonts or scripts: Instrument Sans and IBM Plex Mono
   are subset and embedded as WOFF2 (font timestamps pinned so the files are
@@ -234,3 +234,45 @@ on a commit whose CI on `main` is green. Right after the tag, `main` moves
 to the next development version (`0.1.1.dev0`), so `main` never carries a
 released version number. A failed publish is not fixed by deleting or moving
 a tag or by skipping to a new version; the error is reported first.
+
+## D-019 · 2026-12-08 · Light look v1, real-run words, sites by category
+
+The README visuals move from the dark terminal look of D-015 to the light system v1 that
+the author's newer repository scrapewatch uses, so both read as one family on GitHub and
+PyPI, in GitHub's light and dark themes alike:
+
+- **Canvas rule.** The outermost background is #F3F8F7: never dark, never pure white,
+  never transparent with dark text. Cards #FFFFFF, border #E2EAE8, radius 14. Headings
+  #0B1416, body #3D4B49, muted #5F716E, accent #0B7468; good #0E8A7D and change #D98E14
+  only for marks and tints, never for text. Contrast of every text at least 4.5:1.
+- **Fonts.** Plus Jakarta Sans (500, 700, 800) for text and IBM Plex Mono for the
+  terminal, both embedded as subsets; Instrument Sans is removed.
+- **Motion** is unchanged from D-015: CSS only, a loop of 6 to 10 s with the last frame
+  held at least 2 s, the default style is the final frame, animations live in
+  `prefers-reduced-motion: no-preference`, and the `-still.svg` twin is the README's
+  reduced-motion source. In the 1000-px viewBox headings are at least 36 px and text at
+  least 30 px.
+- **Hero on a practice site.** The hero, the quick start and the social preview show the
+  webscraper.io practice store from run `009-practice` (8 Dec 2026, practice sites only);
+  the ladder keeps the counts of run `008-sites` (4 Nov 2026). Badges use #0B7468.
+- **Checks.** `tests/test_canvas.py` (default suite) checks the canvas rect, sizes, fonts,
+  contrast, loop and hold of every SVG and the edges of every PNG;
+  `tests/visual/test_visuals.py` compares the reduced-motion render and the still with the
+  final frame element by element (computed opacity, transform, visibility), which is not
+  sensitive to the antialiasing of I-010.
+
+The no-label rule: every number, row, terminal line and picture in a public file (README,
+docs, CHANGELOG, the PyPI page, SVG text and alt text) comes from a committed run, with its
+date and a link, so nothing needs a label saying it was drawn or made up, and the words
+that announce made-up content never appear there. `tests/test_public_words.py` holds the
+list and checks README.md, CHANGELOG.md, CONTRIBUTING.md, docs/ and the text of every SVG;
+prose uses "such as". To pass it, one phrase of D-015 above and the field titles of
+`sample_urls` and `sample` in the JSON Schema were reworded; the JSON field names
+themselves are unchanged.
+
+Sites by category: in the README, the visuals and the CHANGELOG only scraping practice
+sites (books.toscrape.com, quotes.toscrape.com, the webscraper.io test sites,
+scrapethissite.com, web-scraping.dev) are named; any other site appears by category only,
+such as "Shopify store, coffee" or "a US government open-data catalog". The evidence
+files of earlier runs (`checks/results/`, `docs/results.md`, the incident log) keep their
+names, as the run recorded them.

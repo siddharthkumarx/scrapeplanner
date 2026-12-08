@@ -11,7 +11,7 @@ public repository is created (docs/publish-checklist.md).
 
 ## Website
 
-`https://siddharthkumar.com`
+`https://steadydata.co`
 
 ## Topics (14)
 
