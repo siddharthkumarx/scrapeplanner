@@ -40,5 +40,5 @@ that is not `done`.
 | 32 | Light look v1 for the README visuals, hero on a practice-site run | done | D-019; run `009-practice` (8 Dec 2026); `tests/test_canvas.py`, element-by-element reduced-motion test |
 | 33 | README v2: a real run, how it compares, FAQ, see also; author line "Founder of SteadyData" | done | docs/readme-plan.md; pyproject, CITATION.cff, CODE_OF_CONDUCT |
 | 34 | Public-words test (`tests/test_public_words.py`) | done | README, CHANGELOG, CONTRIBUTING, docs/ (JSON by value), SVG and alt text; PNG text with tesseract |
-| 35 | Dependency bumps of Dependabot PRs 1 and 2 | todo |  |
+| 35 | Dependency bumps of Dependabot PRs 1 and 2 | done | setup-uv 10.4.0 in every workflow; uv.lock: httpx 0.29.0, typer 0.29.3, pydantic 2.14.4, PyYAML 6.0.4, ruff 0.17.6, fonttools 4.69.1, playwright 1.65.2 and two more; full gate green on 3.11 to 3.14 |
 | 36 | Release 0.1.1 prepared: version, CHANGELOG, PyPI README pinned to the tag | todo |  |
