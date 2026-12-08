@@ -1,0 +1,256 @@
+{
+  "schema_version": "1",
+  "tool": {
+    "name": "scrapeplanner",
+    "version": "0.1.1.dev0",
+    "user_agent": "scrapeplanner/0.1.1.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)"
+  },
+  "input_url": "https://web-scraping.dev/product/1",
+  "site": "web-scraping.dev",
+  "started_at": "2026-12-08T22:56:52+00:00",
+  "duration_seconds": 4.43,
+  "max_requests": 10,
+  "requests_used": 3,
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://web-scraping.dev/robots.txt",
+      "purpose": "robots",
+      "status": 200,
+      "elapsed_ms": 231,
+      "bytes": 321,
+      "error": null
+    },
+    {
+      "method": "GET",
+      "url": "https://web-scraping.dev/product/1",
+      "purpose": "page",
+      "status": 200,
+      "elapsed_ms": 104,
+      "bytes": 33855,
+      "error": null
+    },
+    {
+      "method": "GET",
+      "url": "https://web-scraping.dev/sitemap.xml",
+      "purpose": "sitemap",
+      "status": 200,
+      "elapsed_ms": 52,
+      "bytes": 6689,
+      "error": null
+    }
+  ],
+  "skipped": [],
+  "stopped": null,
+  "page": {
+    "url": "https://web-scraping.dev/product/1",
+    "final_url": "https://web-scraping.dev/product/1",
+    "fetched": true,
+    "status": 200,
+    "content_type": "text/html",
+    "bytes": 33855,
+    "title": "web-scraping.dev product Box of Chocolate Candy",
+    "lang": "en"
+  },
+  "robots": {
+    "url": "https://web-scraping.dev/robots.txt",
+    "fetched": true,
+    "status": 200,
+    "found": true,
+    "disallow_all": false,
+    "paths": {
+      "/product/1": true,
+      "/sitemap.xml": true
+    },
+    "crawl_delay": 2.0,
+    "request_rate": null,
+    "sitemaps": [
+      "https://web-scraping.dev/sitemap.xml",
+      "https://web-scraping.dev/sitemap-index.xml"
+    ],
+    "note": null
+  },
+  "sitemap": {
+    "url": "https://web-scraping.dev/sitemap.xml",
+    "source": "robots",
+    "fetched": true,
+    "status": 200,
+    "kind": "invalid",
+    "url_count": null,
+    "child_sitemaps": null,
+    "newest_lastmod": null,
+    "oldest_lastmod": null,
+    "with_lastmod": 0,
+    "sample_urls": [],
+    "truncated": false,
+    "note": "not XML",
+    "child": null
+  },
+  "platform": {
+    "name": "unknown",
+    "confidence": null,
+    "evidence": [],
+    "frameworks": [],
+    "generator": null,
+    "checked": true
+  },
+  "antibot": {
+    "vendors": [],
+    "challenged": false,
+    "challenge_url": null
+  },
+  "structured": {
+    "jsonld_blocks": 1,
+    "jsonld_invalid": 0,
+    "microdata_items": 0,
+    "types": {
+      "Product": 1,
+      "Brand": 1,
+      "AggregateOffer": 1,
+      "AggregateRating": 1,
+      "Review": 5,
+      "Person": 5,
+      "Rating": 5
+    },
+    "items": [
+      {
+        "type": "Review",
+        "source": "json-ld",
+        "count": 5,
+        "fields": [],
+        "sample": {}
+      },
+      {
+        "type": "Product",
+        "source": "json-ld",
+        "count": 1,
+        "fields": [
+          "name",
+          "brand",
+          "image",
+          "description",
+          "offers.lowPrice",
+          "offers.priceCurrency",
+          "offers.availability",
+          "aggregateRating.ratingValue",
+          "review"
+        ],
+        "sample": {
+          "name": "Box of Chocolate Candy",
+          "offers.lowPrice": "9.99",
+          "offers.priceCurrency": "USD",
+          "offers.availability": "https://schema.org/InStock"
+        }
+      }
+    ],
+    "key_types": [
+      "Product",
+      "Review"
+    ]
+  },
+  "embedded": {
+    "blobs": []
+  },
+  "rendering": {
+    "verdict": "raw_html",
+    "html_bytes": 33855,
+    "text_chars": 1611,
+    "links": 28,
+    "script_bytes": 7017,
+    "app_shell": false,
+    "noscript_warning": false,
+    "reasons": [
+      "schema.org records in the HTML: Product, Review",
+      "1,611 characters of text, 28 links"
+    ]
+  },
+  "feeds": {
+    "candidates": []
+  },
+  "plan": {
+    "verdict": "good",
+    "recommended": "structured_data",
+    "items": 1000,
+    "rate": {
+      "delay_seconds": 2.0,
+      "concurrency": 1,
+      "max_requests_per_day": null,
+      "reason": "robots.txt crawl-delay 2s"
+    },
+    "methods": [
+      {
+        "name": "feed_api",
+        "usable": false,
+        "summary": "no public feed found",
+        "urls": [],
+        "fields": [],
+        "est_requests": null,
+        "est_hours": null,
+        "partial": false,
+        "notes": []
+      },
+      {
+        "name": "structured_data",
+        "usable": true,
+        "summary": "Review in json-ld (5 on the page)",
+        "urls": [
+          "https://web-scraping.dev/product/1"
+        ],
+        "fields": [],
+        "est_requests": 200,
+        "est_hours": 0.11,
+        "partial": false,
+        "notes": [
+          "5 records on the analysed page: about 200 listing pages"
+        ]
+      },
+      {
+        "name": "embedded_json",
+        "usable": false,
+        "summary": "no large inline state",
+        "urls": [],
+        "fields": [],
+        "est_requests": null,
+        "est_hours": null,
+        "partial": false,
+        "notes": []
+      },
+      {
+        "name": "html",
+        "usable": true,
+        "summary": "CSS selectors on server-rendered HTML (1,611 chars of text)",
+        "urls": [
+          "https://web-scraping.dev/product/1"
+        ],
+        "fields": [],
+        "est_requests": 1000,
+        "est_hours": 0.56,
+        "partial": false,
+        "notes": [
+          "one detail page per record; URLs from listing pages (count not measured)",
+          "selectors break on redesigns; prefer the methods above when usable"
+        ]
+      },
+      {
+        "name": "browser",
+        "usable": false,
+        "summary": "not needed: data is available without JavaScript",
+        "urls": [],
+        "fields": [],
+        "est_requests": null,
+        "est_hours": null,
+        "partial": false,
+        "notes": []
+      }
+    ],
+    "risks": [
+      "robots.txt asks for 2s between requests",
+      "platform not recognised: no platform-specific feed was probed",
+      "reviews and job posts can name people: collect only the fields you need"
+    ],
+    "next_steps": [
+      "Check the site's terms of service for data collection and reuse",
+      "Write a starter profile with --profile profile.yaml and review it"
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+╭─ scrapeplanner 0.1.1.dev0  ·  https://quotes.toscrape.com/js/ ───────────────────────────────────╮
+│ Verdict      POSSIBLE, WITH CARE                                                                 │
+│ Best method  Headless browser                                                                    │
+│ Platform     unknown                                                                             │
+│ Anti-bot     none seen                                                                           │
+│ Rendering    needs a browser                                                                     │
+│ Polite rate  1 request every 1s                                                                  │
+│ This run     3/10 requests, 2.4s                                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Plan (cheapest first) ──────────────────────────────────────────────────────────────────────────╮
+│                                                                                                  │
+│   #   Method            Status        Req. for 1,000     Time   Details                          │
+│  ──────────────────────────────────────────────────────────────────────────────────────────────  │
+│   1   Feed / API        no                         -        -   no public feed found             │
+│   2   Structured data   no                         -        -   no schema.org records on this    │
+│                                                                 page (types seen: none)          │
+│   3   Embedded JSON     no                         -        -   no large inline state            │
+│   4   HTML              no                         -        -   little content without           │
+│                                                                 JavaScript                       │
+│   5   Browser           recommended            1,000   17 min   render pages in a headless       │
+│                                                                 browser (highest cost)           │
+│                                                                 - page loads only; each load     │
+│                                                                 also fetches scripts and API     │
+│                                                                 calls; URLs from listing pages   │
+│                                                                 (count not measured)             │
+│                                                                 - check the browser's network    │
+│                                                                 tab first: the page may call a   │
+│                                                                 JSON API                         │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Rules ──────────────────────────────────────────────────────────────────────────────────────────╮
+│ robots.txt      no robots.txt (404)                                                              │
+│   /js/          allowed                                                                          │
+│   /sitemap.xml  allowed                                                                          │
+│ Sitemap         HTTP 404                                                                         │
+│                 https://quotes.toscrape.com/sitemap.xml                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Data found ─────────────────────────────────────────────────────────────────────────────────────╮
+│ Structured  none                                                                                 │
+│ Rendering   only 74 characters of text without JavaScript                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Risks                                                                                            │
+│ - platform not recognised: no platform-specific feed was probed                                  │
+│ - page-layout methods break when the site changes; monitor field coverage                        │
+│                                                                                                  │
+│ Next steps                                                                                       │
+│ - Check the site's terms of service for data collection and reuse                                │
+│ - Write a starter profile with --profile profile.yaml and review it                              │
+│ - Look for a JSON API in the browser's network tab before using a browser                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+                                                                      
+ #   Status   Purpose    ms   URL                                     
+ ──────────────────────────────────────────────────────────────────── 
+ 1      404   robots    228   https://quotes.toscrape.com/robots.txt  
+ 2      200   page       48   https://quotes.toscrape.com/js/         
+ 3      404   sitemap    46   https://quotes.toscrape.com/sitemap.xml 
+                                                                      

@@ -1,0 +1,63 @@
+╭─ scrapeplanner 0.1.1.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
+│ Verdict      GOOD FIT                                                                            │
+│ Best method  Structured data (JSON-LD / microdata)                                               │
+│ Platform     unknown                                                                             │
+│ Anti-bot     none seen                                                                           │
+│ Rendering    data in the raw HTML                                                                │
+│ Polite rate  1 request every 2s                                                                  │
+│ This run     3/10 requests, 4.4s                                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Plan (cheapest first) ──────────────────────────────────────────────────────────────────────────╮
+│                                                                                                  │
+│   #   Method            Status        Req. for 1,000     Time   Details                          │
+│  ──────────────────────────────────────────────────────────────────────────────────────────────  │
+│   1   Feed / API        no                         -        -   no public feed found             │
+│   2   Structured data   recommended              200    7 min   Review in json-ld (5 on the      │
+│                                                                 page)                            │
+│                                                                 - 5 records on the analysed      │
+│                                                                 page: about 200 listing pages    │
+│   3   Embedded JSON     no                         -        -   no large inline state            │
+│   4   HTML              usable                 1,000   34 min   CSS selectors on                 │
+│                                                                 server-rendered HTML (1,611      │
+│                                                                 chars of text)                   │
+│                                                                 - one detail page per record;    │
+│                                                                 URLs from listing pages (count   │
+│                                                                 not measured)                    │
+│                                                                 - selectors break on redesigns;  │
+│                                                                 prefer the methods above when    │
+│                                                                 usable                           │
+│   5   Browser           no                         -        -   not needed: data is available    │
+│                                                                 without JavaScript               │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Rules ──────────────────────────────────────────────────────────────────────────────────────────╮
+│ robots.txt      found (HTTP 200)                                                                 │
+│ crawl-delay     2s                                                                               │
+│   /product/1    allowed                                                                          │
+│   /sitemap.xml  allowed                                                                          │
+│ Sitemap         not XML                                                                          │
+│                 https://web-scraping.dev/sitemap.xml                                             │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Data found ─────────────────────────────────────────────────────────────────────────────────────╮
+│ Review x5   json-ld: -                                                                           │
+│ Product x1  json-ld: name, brand, image, description, offers.lowPrice, offers.priceCurrency,     │
+│             offers.availability, aggregateRating.ratingValue                                     │
+│ Rendering   schema.org records in the HTML: Product, Review; 1,611 characters of text, 28 links  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Risks                                                                                            │
+│ - robots.txt asks for 2s between requests                                                        │
+│ - platform not recognised: no platform-specific feed was probed                                  │
+│ - reviews and job posts can name people: collect only the fields you need                        │
+│                                                                                                  │
+│ Next steps                                                                                       │
+│ - Check the site's terms of service for data collection and reuse                                │
+│ - Write a starter profile with --profile profile.yaml and review it                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+                                                                   
+ #   Status   Purpose    ms   URL                                  
+ ───────────────────────────────────────────────────────────────── 
+ 1      200   robots    231   https://web-scraping.dev/robots.txt  
+ 2      200   page      104   https://web-scraping.dev/product/1   
+ 3      200   sitemap    52   https://web-scraping.dev/sitemap.xml 
+                                                                   
