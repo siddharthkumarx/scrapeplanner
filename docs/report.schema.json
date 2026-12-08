@@ -875,7 +875,7 @@
           "items": {
             "type": "string"
           },
-          "title": "Sample Urls",
+          "title": "First URLs",
           "type": "array"
         },
         "source": {
@@ -1062,7 +1062,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Sample",
+          "title": "First values",
           "type": "object"
         },
         "source": {

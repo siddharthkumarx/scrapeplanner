@@ -266,9 +266,10 @@ docs, CHANGELOG, the PyPI page, SVG text and alt text) comes from a committed ru
 date and a link, so nothing needs a label saying it was drawn or made up, and the words
 that announce made-up content never appear there. `tests/test_public_words.py` holds the
 list and checks README.md, CHANGELOG.md, CONTRIBUTING.md, docs/ and the text of every SVG;
-prose uses "such as". To pass it, one phrase of D-015 above and the field titles of
-`sample_urls` and `sample` in the JSON Schema were reworded; the JSON field names
-themselves are unchanged.
+prose uses "such as". To pass it, one phrase of D-015 above and two field titles in the
+JSON Schema (of `sample_urls` and of the first values of a structured-data type) were
+reworded; the JSON field names themselves are unchanged, and the test reads JSON values,
+not keys.
 
 Sites by category: in the README, the visuals and the CHANGELOG only scraping practice
 sites (books.toscrape.com, quotes.toscrape.com, the webscraper.io test sites,

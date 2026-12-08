@@ -200,7 +200,7 @@ class SitemapReport(_Model):
     newest_lastmod: str | None = None
     oldest_lastmod: str | None = None
     with_lastmod: int = 0
-    sample_urls: list[str] = Field(default_factory=list)
+    sample_urls: list[str] = Field(default_factory=list, title="First URLs")
     truncated: bool = False
     note: str | None = None
     child: SitemapReport | None = None
@@ -238,7 +238,7 @@ class StructuredItem(_Model):
     count: int
     fields: list[str] = Field(default_factory=list)
     """Key fields present on at least one item of this type."""
-    sample: dict[str, str] = Field(default_factory=dict)
+    sample: dict[str, str] = Field(default_factory=dict, title="First values")
 
 
 class StructuredDataReport(_Model):

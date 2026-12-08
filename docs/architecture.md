@@ -93,7 +93,7 @@ All network I/O goes through one `PoliteFetcher` per run.
   30 s; above the cap the run stops and says so).
 - **Redirects**: handled by hand, at most 5 hops. Each hop is counted and
   checked against robots. Cross-site redirects are followed for the target
-  page only (e.g. `example.com` → `www.example.com`); the site key moves to
+  page only (such as a bare domain → its `www.` host); the site key moves to
   the final host.
 - **Size and time caps**: bodies are streamed and cut at `MAX_BODY_BYTES`
   (5 MB); timeout 15 s per request.
@@ -113,7 +113,7 @@ that got no response (timeouts) are stored with the exception name and are
 raised again on replay. Replay feeds
 these back through an `httpx.MockTransport`, keyed by URL, so the analyzer
 runs offline exactly as it did live. A URL that was not recorded returns a
-synthetic 599 and fails tests loudly. Golden tests use replay. Live runs
+made-up status 599 and fails tests loudly. Golden tests use replay. Live runs
 happen only in GitHub Actions (see Live checks).
 
 ## Detection rules (summary)

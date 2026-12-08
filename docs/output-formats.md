@@ -2,8 +2,9 @@
 
 `scrapeplanner URL` prints a terminal report. Two flags write machine-readable
 output: `--json` (the full report) and `--profile PATH` (a starter
-`profile.yaml`). Examples below come from the recorded run
-`checks/results/007-sites/deathwish-coffee/`.
+`profile.yaml`). The outputs below come from the recorded run of the
+webscraper.io practice store on 8 Dec 2026,
+[`checks/results/009-practice/webscraper-io-static/`](../checks/results/009-practice/webscraper-io-static/).
 
 ## `--json`
 
@@ -33,22 +34,22 @@ major version of the package.
 | `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields |
 | `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`), `risks`, `next_steps` |
 
-Example, the top of a report:
+The top of a report:
 
 ```json
 {
   "schema_version": "1",
   "tool": {
     "name": "scrapeplanner",
-    "version": "0.1.0.dev0",
-    "user_agent": "scrapeplanner/0.1.0.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)"
+    "version": "0.1.1.dev0",
+    "user_agent": "scrapeplanner/0.1.1.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)"
   },
-  "input_url": "https://www.deathwishcoffee.com/",
-  "site": "www.deathwishcoffee.com",
-  "started_at": "2026-11-04T18:22:44+00:00",
-  "duration_seconds": 6.55,
+  "input_url": "https://webscraper.io/test-sites/e-commerce/static",
+  "site": "webscraper.io",
+  "started_at": "2026-12-08T22:56:35+00:00",
+  "duration_seconds": 3.28,
   "max_requests": 10,
-  "requests_used": 6,
+  "requests_used": 4,
   "stopped": null
 }
 ```
@@ -56,7 +57,7 @@ Example, the top of a report:
 and its plan summary (`jq -c '.plan | {verdict, recommended, items, rate}'`):
 
 ```json
-{"verdict":"good","recommended":"feed_api","items":1000,"rate":{"delay_seconds":1.0,"concurrency":1,"max_requests_per_day":null,"reason":"default 1s between requests"}}
+{"verdict":"good","recommended":"structured_data","items":1000,"rate":{"delay_seconds":1.0,"concurrency":1,"max_requests_per_day":null,"reason":"default 1s between requests"}}
 ```
 
 ## `--profile PATH`
@@ -69,7 +70,7 @@ re-run to refresh it.
 | `profile_version` | Version of this format (1) |
 | `generated_by`, `generated_at`, `site`, `verdict` | Where the profile came from |
 | `method` | The recommended method (`feed_api`, `structured_data`, `embedded_json`, `html`, `browser`), or null when the site is not a fit |
-| `source.urls` | URLs to start from; `{page}` / `{offset}` placeholders for pagination |
+| `source.urls` | URLs to start from; `{page}` / `{offset}` stand for the page number or offset when the source pages |
 | `source.pagination` | `param`, `start`, `stop_when`, when the source pages |
 | `source.discover_from_sitemap` | Sitemap to find detail pages, for page-based methods |
 | `fields` | Fields the source showed in this run |

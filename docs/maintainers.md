@@ -102,7 +102,7 @@ the sandbox. Every live check:
 
 ```bash
 uv sync                                   # create .venv with dev deps
-uv run scrapeplanner https://example.com  # run the CLI (needs network)
+uv run scrapeplanner https://books.toscrape.com/  # run the CLI (needs network)
 uv run pytest                             # all tests (offline)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, configured in pyproject

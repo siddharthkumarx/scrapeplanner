@@ -6,7 +6,7 @@ impact, fix, and what to do next time. Newest last.
 ## I-001 · 2026-11-04 · Connectivity probe from the sandbox
 
 **What**: while checking whether PyPI was reachable from the dev sandbox,
-two plain `curl` requests also went to `https://example.com` and
+two plain `curl` requests also went to the IANA documentation domain (RFC 2606) and
 `https://www.shopify.com` (both answered 200). That was a connectivity test,
 not part of a check, and it was done outside the checks workflow.
 
@@ -29,7 +29,7 @@ Run it before every commit, including after mechanical edits.
 ## I-003 · 2026-11-04 · Smoke run: text report empty, small page misjudged
 
 **What**: in `checks/results/001-smoke`, `report.txt` files were empty (rich
-`Console.capture()` swallowed the recording), and example.com (577 bytes,
+`Console.capture()` swallowed the recording), and the IANA documentation domain (577 bytes,
 no scripts) was judged "needs a browser" only because its text is short.
 react.dev's plan recommended its RSS feed, which holds only the latest 24
 posts, for 1,000 items.

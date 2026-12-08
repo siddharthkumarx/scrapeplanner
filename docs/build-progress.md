@@ -39,6 +39,6 @@ that is not `done`.
 | 31 | First release: `pypi` job switched on, v0.1.0 tagged and published | done | D-018; README install and PyPI badge, CHANGELOG 0.1.0 |
 | 32 | Light look v1 for the README visuals, hero on a practice-site run | done | D-019; run `009-practice` (8 Dec 2026); `tests/test_canvas.py`, element-by-element reduced-motion test |
 | 33 | README v2: a real run, how it compares, FAQ, see also; author line "Founder of SteadyData" | done | docs/readme-plan.md; pyproject, CITATION.cff, CODE_OF_CONDUCT |
-| 34 | Public-words test (`tests/test_public_words.py`) | todo |  |
+| 34 | Public-words test (`tests/test_public_words.py`) | done | README, CHANGELOG, CONTRIBUTING, docs/ (JSON by value), SVG and alt text; PNG text with tesseract |
 | 35 | Dependency bumps of Dependabot PRs 1 and 2 | todo |  |
 | 36 | Release 0.1.1 prepared: version, CHANGELOG, PyPI README pinned to the tag | todo |  |
