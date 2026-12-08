@@ -53,7 +53,9 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - run: uv sync --locked --group visual
       - run: uv run playwright install --with-deps chromium
-      - name: README visuals are current, self-contained, readable, and honour reduced motion
+      - name: Canvas rule, with the PNG edge checks (needs Pillow)
+        run: uv run pytest tests/test_canvas.py
+      - name: README visuals are current and honour reduced motion
         run: uv run pytest -m visual
       - name: Keep the compared renders when the check fails
         if: failure()

@@ -8,7 +8,7 @@ The README visuals (`assets/*.svg`, `assets/social-preview.png`,
 
 | Font | Files | Source | License |
 |---|---|---|---|
-| Instrument Sans | `assets/src/fonts/instrument-sans-latin-{400,600,700}-normal.woff2` | [@fontsource/instrument-sans](https://fontsource.org/fonts/instrument-sans) 5.3.0 | OFL-1.1, `assets/src/fonts/OFL-InstrumentSans.txt` |
+| Plus Jakarta Sans | `assets/src/fonts/plus-jakarta-sans-latin-{500,700,800}-normal.woff2` | [@fontsource/plus-jakarta-sans](https://fontsource.org/fonts/plus-jakarta-sans) 5.3.1 | OFL-1.1, `assets/src/fonts/OFL-PlusJakartaSans.txt` |
 | IBM Plex Mono | `assets/src/fonts/IBMPlexMono-{Regular,SemiBold}.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/ibmplexmono) | OFL-1.1, `assets/src/fonts/OFL-IBMPlexMono.txt` |
 
 The SVGs embed glyph subsets of these fonts (base64 WOFF2), as the OFL allows

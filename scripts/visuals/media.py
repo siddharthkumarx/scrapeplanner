@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from browser import chromium, open_svg, seek
-from svgkit import BG, ROOT
+from svgkit import CANVAS, ROOT
 
 FPS = 30
 LOOP_SECONDS = 10.0
@@ -83,10 +83,13 @@ def linkedin_mp4() -> Path:
 PAGE = """<!doctype html><meta charset="utf-8">
 <style>body{{margin:0;background:{bg};padding:16px}}img{{width:100%;display:block;margin:0 0 24px}}
 </style>{imgs}"""
+# The page colours a README is read on: the visuals' own canvas, and GitHub's dark theme.
+PAGES = {"light": CANVAS, "dark": "#0D1117"}
 
 
 def shots(directory: Path) -> list[Path]:
-    """Each README visual inside a page at 390 and 1280 px, plus reduced-motion renders.
+    """Each README visual inside a light and a dark (#0D1117) page at 390 and 1280 px, with
+    and without reduced motion.
 
     The page uses the README's markup: a <picture> whose reduced-motion source is the
     still SVG (Chromium does not pass prefers-reduced-motion into SVG images)."""
@@ -95,24 +98,25 @@ def shots(directory: Path) -> list[Path]:
     with chromium() as browser:
         for name in ("hero", "ladder"):
             svg = ROOT / "assets" / f"{name}.svg"
-            html = directory / f"{name}.html"
             still = ROOT / "assets" / f"{name}-still.svg"
             picture = (
                 f'<picture><source media="(prefers-reduced-motion: reduce)" '
                 f'srcset="{still.as_uri()}"><img src="{svg.as_uri()}" alt="{name}"></picture>'
             )
-            html.write_text(PAGE.format(bg=BG, imgs=picture), "utf-8")
-            for width in (390, 1280):
-                for motion in ("no-preference", "reduce"):
-                    page = browser.new_page(
-                        viewport={"width": width, "height": 900}, reduced_motion=motion
-                    )
-                    page.goto(html.as_uri())
-                    page.wait_for_timeout(9500 if motion == "no-preference" else 300)
-                    path = directory / f"{name}-{width}-{motion}.png"
-                    page.screenshot(path=str(path), full_page=True)
-                    written.append(path)
-                    page.close()
+            for theme, bg in PAGES.items():
+                html = directory / f"{name}-{theme}.html"
+                html.write_text(PAGE.format(bg=bg, imgs=picture), "utf-8")
+                for width in (390, 1280):
+                    for motion in ("no-preference", "reduce"):
+                        page = browser.new_page(
+                            viewport={"width": width, "height": 900}, reduced_motion=motion
+                        )
+                        page.goto(html.as_uri())
+                        page.wait_for_timeout(9500 if motion == "no-preference" else 300)
+                        path = directory / f"{name}-{theme}-{width}-{motion}.png"
+                        page.screenshot(path=str(path), full_page=True)
+                        written.append(path)
+                        page.close()
     return written
 
 
