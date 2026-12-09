@@ -35,6 +35,8 @@ output (`schema_version` 1) are unchanged.
 - `tests/test_public_words.py`, `tests/test_canvas.py`, a reduced-motion test of the
   visuals and a test of the pinned PyPI README.
 
+## [0.1.0] - 2026-11-22
+
 First release on PyPI. `scrapeplanner URL` reads a site's robots.txt and
 first page, probes the public feeds its platform is known to have, names any
 anti-bot vendor, and prints a collection plan: methods from cheapest to most
