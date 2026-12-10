@@ -415,3 +415,10 @@ def test_a_browser_reading_thinner_than_the_raw_page_cannot_fail_the_plan() -> N
     assert how == "the browser shows less text than the raw page"
     shown = "\n".join(f"A line of the article that the reader sees, number {i}" for i in range(5))
     assert judge.page_text("x" * 50, shown, rec.norm("nothing alike"))[0] == "wrong"
+
+
+def test_a_free_item_matches_on_its_name() -> None:
+    free = [Record(name="Acme Deploy", price="0", url="https://acme.test/")]
+    assert judge.match_record(free, rec.norm("Acme Deploy: start for free"), set())[0]
+    paid = [Record(name="Acme Deploy", price="19", url="https://acme.test/")]
+    assert not judge.match_record(paid, rec.norm("Acme Deploy: start for free"), set())[0]
