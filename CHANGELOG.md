@@ -7,7 +7,7 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-09
+## [0.2.0] - 2026-12-11
 
 The first release measured by the battle: the rules below came from its first runs, and
 the before and after on the same 1,000 sites are in `proof/README.md` (runs of 9 Dec 2026).
