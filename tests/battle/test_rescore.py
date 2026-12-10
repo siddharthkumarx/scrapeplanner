@@ -135,3 +135,19 @@ def test_an_html_replan_is_right_when_the_verified_records_are_text_in_the_raw_h
     assert out["checks"]["plan"]["status"] == "right"
     row["checks"]["plan"]["status"] = "undecided"  # not verified before: cannot tell now
     assert rescore.rejudge(row, {}, Counter())["checks"]["plan"]["status"] == "undecided"
+
+
+def test_an_undecided_label_keeps_the_case_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    row = _row()
+    row["category"] = "made-up"
+    row["checks"]["plan"]["status"] = "undecided"
+    labels = [
+        {"run": "r", "id": "made-up-site", "check": "plan", "label": "undecided", "reason": "x"}
+    ]
+    monkeypatch.setattr(collect, "load_labels", lambda: labels)
+    assert collect.apply_labels([row], "r") == 1
+    queue = collect.review_queue([row], "r")
+    assert [(q["check"], q["reviewed"]) for q in queue] == [("plan", "x")]
+    labels[0]["label"] = "right"
+    collect.apply_labels([row], "r")
+    assert collect.review_queue([row], "r") == []
