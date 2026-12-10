@@ -331,9 +331,44 @@ def match_record(records: list[Record], text_norm: str, prices: set[str]) -> tup
             continue
         number = rec.price_number(r.price) if r.price else ""
         if number and number not in prices:
-            continue
+            cents = minor_units(r.price)
+            if cents is None or cents not in prices:
+                continue
+            number = cents
         return True, f"'{r.name[:40]}' found" + (f" at {number}" if number else "")
     return False, "no record of the first 25 found"
+
+
+def page_text(raw_text: str, browser_text: str, raw_norm: str) -> tuple[Status, str]:
+    """HTML on a page with no list: is the rendered page's text in the raw HTML?"""
+    if len(browser_text) * 2 < len(raw_text):
+        # a consent wall or an interstitial: the browser shows less than the raw page
+        return "undecided", "the browser shows less text than the raw page"
+    share, lines = rec.text_share(browser_text, raw_norm)
+    if lines >= 3 and share >= 0.6:
+        return "right", f"{share:.0%} of {lines} rendered text lines in the raw HTML"
+    if lines >= 3 and share <= 0.2:
+        return "wrong", f"only {share:.0%} of the rendered text is in the raw HTML"
+    return "undecided", "no list of records on this page"
+
+
+def record_page_match(target: Record, page_text: str) -> tuple[bool, str]:
+    """One record on its own page: its name and price; its name alone when the page shows
+    another price (the visitor's currency, a sale price): the page is the record's."""
+    text_norm = rec.norm(page_text)
+    ok, how = match_record([target], text_norm, prices_in(page_text))
+    if not ok and target.name and rec.present(target.name, text_norm):
+        return True, f"'{target.name[:40]}' found; the page shows another price"
+    return ok, how
+
+
+def minor_units(price: str) -> str | None:
+    """'2999' -> '29.99': an integer price of three or more digits may be in cents (inline
+    state and some APIs keep the minor unit); the page shows the major unit."""
+    value = price.strip()
+    if re.fullmatch(r"\d{3,9}", value):
+        return f"{int(value) / 100:.2f}"
+    return None
 
 
 def prices_in(text: str) -> set[str]:

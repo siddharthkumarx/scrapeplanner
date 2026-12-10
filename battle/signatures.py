@@ -145,6 +145,22 @@ _OWN_CHECK = re.compile(
     re.IGNORECASE,
 )
 INTERSTITIAL_CHARS = 30_000
+_VERIFY_TEXT = re.compile(
+    r"are you a robot|verify (?:that )?you(?:'re| are) (?:a )?human|unusual traffic"
+    r"|press (?:& |and )?hold|complete the (?:security |verification )?(?:check|test)"
+    r"|verification test|select (?:the )?(?:icons?|images?|pictures?) in the (?:correct )?order"
+    r"|slide (?:right |the slider )?to (?:verify|complete|continue)",
+    re.IGNORECASE,
+)
+ROBOT_CHECK_TEXT_CHARS = 600
+"""A rendered page with less text than this that asks for a robot check is a challenge,
+whatever its HTTP status (some sites answer 200 with a check page)."""
+
+
+def robot_check_text(text: str) -> bool:
+    """The rendered text of a robot-check page: short, and asking to verify a human."""
+    text = " ".join(text.split())
+    return 0 < len(text) < ROBOT_CHECK_TEXT_CHARS and bool(_VERIFY_TEXT.search(text))
 
 
 @dataclass
@@ -158,6 +174,8 @@ class Observation:
     html: str = ""
     title: str = ""
     globals: Iterable[str] = ()
+    text: str = ""
+    """The rendered text (a browser load) or the visible text (a plain request)."""
 
 
 @dataclass
@@ -205,6 +223,8 @@ def vendors(obs: Observation) -> dict[str, VendorSeen]:
         hit.challenge |= level == "challenge"
     if small and (obs.status or 0) >= 400 and _OWN_CHECK.search(obs.html):
         seen.setdefault("own_check", VendorSeen("own_check", True, True, ["robot check page"]))
+    elif robot_check_text(obs.text):
+        seen.setdefault("own_check", VendorSeen("own_check", True, True, ["robot check text"]))
     return seen
 
 

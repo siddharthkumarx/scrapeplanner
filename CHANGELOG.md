@@ -25,6 +25,15 @@ recorded features.
 - A hosted job board's or a data portal's own API is probed before the sitemap, so a board
   URL that redirects over several hosts no longer uses up the request budget first.
 
+### Changed
+
+- The battle's second reading (docs/battle.md, the truth table): a robot-check page that
+  answers 200 is a challenge and leaves the plan unverified; the rendered page's list must
+  be shown as text and is never a reviews carousel; inline state is read under more name
+  keys and Nuxt 3 payloads are decoded; prices kept in cents match; a record's own page
+  that names it at another price (the visitor's currency) matches; the battle records the
+  rendering inputs (links, script bytes, `<noscript>`) so a stored run can be planned again.
+
 ## [0.2.0] - 2026-12-11
 
 The first release measured by the battle: the rules below came from its first runs, and
