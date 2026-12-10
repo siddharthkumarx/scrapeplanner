@@ -299,8 +299,31 @@ def _records_in_json(data: Any) -> list[Record]:
     return best
 
 
-def _dict_record(d: dict[str, Any]) -> Record:
+_NAME_KEY = re.compile(r"^[a-z]+(?:_name|_title|Name|Title)$")
+_NOT_A_RECORD_NAME = re.compile(
+    r"^(?:first|last|middle|full|user|file|class|host|domain|font|icon|image|key|type|field"
+    r"|event|component|template|layout|route|page|site|store|shop|brand|category|vendor"
+    r"|company|author|seo|meta|og)(?:_?name|_?title|Name|Title)$",
+    re.IGNORECASE,
+)
+
+
+def _name_of(d: dict[str, Any]) -> str:
+    """The record's name: a usual name key, else a key such as ``product_name`` or
+    ``productTitle`` (people's, files' and layout names are not a record's name)."""
     name = next((_str(d[k]) for k in NAME_KEYS if k in d and _str(d[k])), "")
+    if name:
+        return name
+    for key, value in d.items():
+        if isinstance(key, str) and _NAME_KEY.match(key) and not _NOT_A_RECORD_NAME.match(key):
+            text = _str(value)
+            if text and not text.isdigit():
+                return text
+    return ""
+
+
+def _dict_record(d: dict[str, Any]) -> Record:
+    name = _name_of(d)
     price = ""
     for k in PRICE_KEYS:
         if k in d:
@@ -311,7 +334,14 @@ def _dict_record(d: dict[str, Any]) -> Record:
                 break
     if not price and isinstance(d.get("priceRange"), dict):
         price = _str((d["priceRange"].get("minVariantPrice") or {}).get("amount"))
-    url = next((_str(d[k]) for k in (*URL_KEYS, "slug", "handle") if k in d and _str(d[k])), "")
+    url = next(
+        (
+            _str(d[k])
+            for k in (*URL_KEYS, "slug", "handle", "path", "_path")
+            if k in d and _str(d[k])
+        ),
+        "",
+    )
     if len(name) > 200:
         name = ""
     return Record(name, price, url)
@@ -334,6 +364,51 @@ def _single_record(data: Any) -> list[Record]:
     return []
 
 
+_DEVALUE_WRAPPERS = frozenset({"Reactive", "ShallowReactive", "Ref", "ShallowRef", "Raw"})
+
+
+def devalue(payload: Any, limit: int = 200_000) -> Any:
+    """Decode a Nuxt 3 payload (``__NUXT_DATA__``, devalue's flat array): every number
+    inside an object or a list is the index of its value, so a record read without
+    decoding has index numbers for names."""
+    if not isinstance(payload, list) or not payload:
+        return payload
+    budget = [limit]
+    cache: dict[int, Any] = {}
+
+    def get(index: Any, depth: int) -> Any:
+        if not isinstance(index, int) or isinstance(index, bool) or index < 0:
+            return None
+        if index >= len(payload) or depth > 60 or budget[0] <= 0:
+            return None
+        if index in cache:
+            return cache[index]
+        budget[0] -= 1
+        value = payload[index]
+        out: Any
+        if isinstance(value, dict):
+            out = {k: get(v, depth + 1) for k, v in value.items()}
+        elif isinstance(value, list):
+            head = value[0] if value else None
+            if isinstance(head, str):
+                if head in _DEVALUE_WRAPPERS and len(value) > 1:
+                    out = get(value[1], depth + 1)
+                elif head in ("Set", "Map"):
+                    out = [get(v, depth + 1) for v in value[1:]]
+                elif head == "Date" and len(value) > 1:
+                    out = value[1]
+                else:
+                    out = None
+            else:
+                out = [get(v, depth + 1) for v in value]
+        else:
+            out = value
+        cache[index] = out
+        return out
+
+    return get(0, 0)
+
+
 def embedded(html: str) -> list[Record]:
     """Records in inline JSON state (__NEXT_DATA__, Nuxt, JSON scripts, and any JSON value
     assigned to a window global)."""
@@ -349,6 +424,8 @@ def embedded(html: str) -> list[Record]:
                 data = json.loads(text)
             except (json.JSONDecodeError, RecursionError):
                 continue
+            if sid == "__NUXT_DATA__":
+                data = devalue(data)
         elif "self.__next_f.push" in text:
             data = _flight_json(text)
         elif t != "application/ld+json":
@@ -391,8 +468,12 @@ def _flight_json(text: str) -> Any:
 # -- repeated items in a page ------------------------------------------------------------------
 
 _SKIP = re.compile(
-    r"nav|menu|footer|header|breadcrumb|pagination|pager|social|cookie|lang", re.IGNORECASE
+    r"nav|menu|footer|header|breadcrumb|pagination|pager|social|cookie|lang"
+    r"|(?<![a-z])reviews?(?![a-z])|testimonial",
+    re.IGNORECASE,
 )
+"""Page chrome and widgets beside the records: a reviews or testimonials carousel lists
+what customers wrote, not the page's records."""
 
 
 def _text(node: LexborNode) -> str:
@@ -463,6 +544,14 @@ def repeated_items(html: str, base: str) -> list[Record]:
         if score > best_score:
             best, best_score = recs, score
     return best
+
+
+def shown_items(items: list[Record], text_norm: str) -> list[Record]:
+    """The rendered page's list as a reader sees it: a list whose names are not in the
+    rendered text (a grid of logos named only in their title or alt attributes, a hidden
+    menu) is not the page's records."""
+    shown = [r for r in items if present(r.name, text_norm)]
+    return items if len(shown) * 2 >= len(items) and len(shown) >= 3 else []
 
 
 def _item_record(node: LexborNode, base: str) -> Record:
