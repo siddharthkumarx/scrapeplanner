@@ -1,0 +1,116 @@
+"""Re-scoring a stored run: the planner's inputs rebuilt from stored claims, judged again
+only where the stored readings can judge. Rows here are made up; no site's data."""
+
+from __future__ import annotations
+
+import copy
+from collections import Counter
+from typing import Any
+
+import pytest
+
+from battle import collect, rescore
+
+
+def _row(**claims: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "app_shell": False,
+        "challenged": False,
+        "delay": 2.0,
+        "embedded": [],
+        "feeds": [],
+        "frameworks": [],
+        "method_summary": "the page's HTML",
+        "page_status": 200,
+        "platform": "unknown",
+        "platform_checked": True,
+        "platform_evidence": [],
+        "recommended": "html",
+        "rendering": "raw_html",
+        "rendering_reasons": ["3,000 characters of text, 40 links"],
+        "sitemap": {"kind": None, "urls": None},
+        "stopped": None,
+        "structured": [],
+        "text_chars": 3000,
+        "usable": ["html"],
+        "vendors": {},
+        "verdict": "good",
+    }
+    base.update(claims)
+    return {
+        "id": "made-up-site",
+        "url": "https://shop.example.test/list",
+        "tier": 3,
+        "claims": base,
+        "features": {
+            "raw": {"text_chars": base["text_chars"]},
+            "browser": {"ok": True, "items": 12, "text_chars": 4200, "vendors": {}},
+            "raw_items": 0,
+        },
+        "checks": {
+            "plan": {"status": "right", "reason": "12 records", "method": "html"},
+            "rendering": {"status": "right", "reason": "", "truth": "raw"},
+            "vendor": {"status": "n/a", "reason": "no vendor"},
+            "honest_stop": {"status": "right", "reason": "nothing stopped the battle"},
+            "estimate": {"status": "n/a", "reason": "not measured"},
+        },
+        "finished_at": "2026-12-09T12:00:00+00:00",
+    }
+
+
+def test_the_stored_claims_plan_as_stored() -> None:
+    row = _row()
+    assert rescore.replay_check([row]) == {"same": 1, "differ": {}}
+
+
+def test_a_thin_page_asking_for_javascript_is_planned_for_a_browser() -> None:
+    row = _row(
+        text_chars=300,
+        rendering_reasons=["300 characters of text, 5 links", "<noscript> asks for JavaScript"],
+    )
+    row["checks"]["plan"] = {"status": "wrong", "reason": "records after JavaScript"}
+    row["checks"]["rendering"] = {"status": "wrong", "reason": "", "truth": "browser"}
+    tally: Counter[str] = Counter()
+    out = rescore.rejudge(row, {}, tally)
+    assert out["claims"]["recommended"] == "browser"
+    assert out["checks"]["plan"]["status"] == "right"
+    assert out["checks"]["rendering"]["status"] == "right"
+    assert tally["plan html -> browser"] == 1
+    assert row["claims"]["recommended"] == "html"  # the stored row is not changed
+
+
+def test_a_robot_check_in_a_stored_excerpt_leaves_the_plan_undecided() -> None:
+    row = _row()
+    row["features"]["browser"].update(items=0, text_chars=180)
+    excerpts = {"made-up-site": ["Please complete the verification test to continue"]}
+    out = rescore.rejudge(row, excerpts, Counter())
+    assert out["battle_blocked"]
+    assert out["checks"]["plan"]["status"] == "undecided"  # never n/a, never wrong
+    assert out["checks"]["rendering"]["status"] == "undecided"
+    assert out["checks"]["vendor"]["status"] == "wrong"  # the site's own check was missed
+
+
+def test_labels_carry_only_where_the_check_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = [_row()]
+    source[0]["checks"]["plan"]["status"] = "undecided"
+    rows = copy.deepcopy(source)
+    rows[0]["checks"]["rendering"]["status"] = "wrong"
+    labels = [
+        {"run": "r", "id": "made-up-site", "check": "plan", "label": "right", "reason": "seen"},
+        {"run": "r", "id": "made-up-site", "check": "rendering", "label": "right", "reason": "x"},
+    ]
+    monkeypatch.setattr(collect, "load_labels", lambda: labels)
+    assert rescore.carry_labels(rows, source, "r") == 1
+    assert rows[0]["checks"]["plan"]["label"] == "right"
+    assert "label" not in rows[0]["checks"]["rendering"]
+    labels.append(
+        {
+            "run": "r-rescored",
+            "id": "made-up-site",
+            "check": "rendering",
+            "label": "wrong",
+            "reason": "re-read",
+        }
+    )
+    assert rescore.carry_labels(rows, source, "r") == 2
+    assert rows[0]["checks"]["rendering"]["label"] == "wrong"

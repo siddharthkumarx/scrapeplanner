@@ -415,17 +415,26 @@ class Battle:
                 else []
             )
             # 2. the recommended method, run on this listing page
+            # a browser load refused or answered with a robot check shows no page to judge
+            # against: the plan is judged as with no browser reading (never a wrong claim)
+            page_browser = (
+                None
+                if browser is None
+                or (browser.status or 0) in net.BLOCK_STATUSES
+                or signatures.robot_check_text(browser.text)
+                else browser
+            )
             run = None
-            if (
-                battle_blocked
-                and claims["recommended"]
-                and claims["verdict"] in ("good", "caution")
-            ):
-                # the browser read a block or challenge page, not the site's page
-                run = MethodRun(str(claims["recommended"]), refused=battle_blocked)
-            elif claims["recommended"] and claims["verdict"] in ("good", "caution"):
+            if claims["recommended"] and claims["verdict"] in ("good", "caution"):
                 run = self._method(
-                    report, claims, client, raw_html, browser, browser_items, raw_items, site.url
+                    report,
+                    claims,
+                    client,
+                    raw_html,
+                    page_browser,
+                    browser_items,
+                    raw_items,
+                    site.url,
                 )
                 if run.refused and self.hosts.stopped_for(host) and not battle_blocked:
                     battle_blocked = run.refused
