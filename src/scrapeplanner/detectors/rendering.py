@@ -23,8 +23,7 @@ client-side library (React, Vue, Lit, Angular) as its platform, is drawn by scri
 battle of 9 Dec 2026 found the lists of such pages only after JavaScript ran."""
 CLIENT_LIBRARIES = frozenset({"react", "vue", "lit", "angular"})
 _CONFIG_BLOB = re.compile(
-    r"settings|config|viewer[-_]?model|globals|metadata|i18n|translations?|locales?|"
-    r"search[-_]?box|reviews?\b",
+    r"settings|config|viewer[-_]?model|globals|metadata|i18n|translations?|locales?|reviews?\b",
     re.IGNORECASE,
 )
 _NOSCRIPT_RE = re.compile(
@@ -35,8 +34,8 @@ _NOSCRIPT_RE = re.compile(
 
 
 def config_blob(blob: EmbeddedBlob) -> bool:
-    """A widget's or the site's settings (a reviews widget, a search box, a site builder's
-    viewer model, translations, globals): configuration, not the page's records."""
+    """A widget's or the site's settings (a reviews widget's, a site builder's viewer
+    model, translations, globals): configuration, not the page's records."""
     return bool(_CONFIG_BLOB.search(blob.locator))
 
 
