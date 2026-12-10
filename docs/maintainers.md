@@ -123,21 +123,14 @@ uv run python -m battle.publish --check   # README section and proof/ current
 
 ## Continue here
 
-scrapeplanner 0.1.1 is on PyPI: tag `v0.1.1`, GitHub release published 9 Dec 2026
-(https://pypi.org/project/scrapeplanner/0.1.1/). `main` moves to the next development
-version after each tag (D-018).
+scrapeplanner 0.2.0 is on PyPI: tag `v0.2.0`, released 11 Dec 2026
+(https://pypi.org/project/scrapeplanner/0.2.0/), the first release measured by the battle.
+`main` moves to the next development version after each tag (D-018).
 
-Release 0.2.0 is prepared on branch `battle-1` (version, CHANGELOG, CITATION; the PyPI
-README pins itself to tag `v0.2.0`). The tag is not pushed: after the owner fast-forwards
-`main` and its CI is green, the owner tags `v0.2.0` as in D-018 and moves `main` to
-`0.2.1.dev0`.
-
-The battle is on branch `battle-1` (build-progress items 37 to 42, D-021, D-022,
-[docs/battle.md](battle.md)): 1,000 public sites in five tiers, checked every Saturday by
+The battle (build-progress items 37 to 42, D-021, D-022, [docs/battle.md](battle.md)) runs
+on `main`: 1,000 public sites in five tiers, checked every Saturday by
 `.github/workflows/battle.yml`. Its per-site data is private, in the vault repository
-(folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/). The
-owner reviews `battle-1` and fast-forwards `main` to it. The weekly schedule runs on `main`
-only, so the first scheduled run follows the merge.
+(folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/).
 
 The workflow needs the secret `BATTLE_VAULT_KEY` (it fails closed without it):
 
