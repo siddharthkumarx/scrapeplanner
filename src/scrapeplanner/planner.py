@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlsplit
 
+from scrapeplanner.detectors.rendering import data_blobs
 from scrapeplanner.models import (
     METHOD_LABELS,
     PLATFORM_LABELS,
@@ -44,7 +45,6 @@ from scrapeplanner.models import (
 BOT_MANAGED_DELAY = 5.0
 BOT_MANAGED_DAILY_CAP = 5_000
 STALE_SITEMAP_DAYS = 365
-MIN_DATA_BLOB_BYTES = 5_000
 SECONDARY_TYPES = frozenset({"Review", "VideoObject", "FAQPage", "QAPage", "HowTo"})
 """schema.org types that describe or accompany a page's record rather than being it."""
 _FEED_RANK = {
@@ -300,9 +300,12 @@ def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
 
 
 def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
-    blobs = [b for b in f.embedded.blobs if b.bytes >= MIN_DATA_BLOB_BYTES]
+    blobs = data_blobs(f.embedded)
     if not blobs:
-        return MethodPlan(name="embedded_json", usable=False, summary="no large inline state")
+        summary = "no large inline state"
+        if any(b.bytes >= 5_000 for b in f.embedded.blobs):
+            summary = "inline state holds a widget's or the site's settings, not records"
+        return MethodPlan(name="embedded_json", usable=False, summary=summary)
     blob = blobs[0]
     notes = []
     if blob.kind == "next_data":
@@ -313,6 +316,21 @@ def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
         notes.append("Nuxt 3 devalue format: decode the array references before use")
     summary = f"{blob.locator} ({blob.bytes:,} bytes)"
     return _per_page_method("embedded_json", f, items, delay, 1, summary, blob.keys, notes)
+
+
+def _flight_after_html(f: Findings, methods: list[MethodPlan]) -> bool:
+    """A React Server Components payload is React's own wire format, not a data contract:
+    on a page rendered on the server, its HTML carries the same records and its selectors
+    come first (the battle of 9 Dec 2026 read the HTML of every such page)."""
+    blobs = data_blobs(f.embedded)
+    html = next((m for m in methods if m.name == "html"), None)
+    return (
+        bool(blobs)
+        and blobs[0].kind == "next_flight"
+        and f.rendering.verdict == "raw_html"
+        and html is not None
+        and html.usable
+    )
 
 
 def _html_method(f: Findings, items: int, delay: float) -> MethodPlan:
@@ -414,9 +432,14 @@ def build_plan(f: Findings) -> Plan:
             method.est_requests = None
             method.est_hours = None
     # Cheapest method that reaches all N items; a partial one only if nothing else works.
-    recommended = next((m.name for m in methods if m.usable and not m.partial), None)
+    ranked = methods
+    if _flight_after_html(f, methods):
+        embedded_plan = next(m for m in methods if m.name == "embedded_json")
+        embedded_plan.notes.append("the page is rendered on the server: its HTML comes first")
+        ranked = [m for m in methods if m.name != "embedded_json"] + [embedded_plan]
+    recommended = next((m.name for m in ranked if m.usable and not m.partial), None)
     if recommended is None:
-        recommended = next((m.name for m in methods if m.usable), None)
+        recommended = next((m.name for m in ranked if m.usable), None)
 
     if verdict != "not_a_fit":
         if not f.page.fetched:

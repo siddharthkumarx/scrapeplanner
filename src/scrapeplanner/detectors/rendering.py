@@ -5,12 +5,28 @@ from __future__ import annotations
 import re
 
 from scrapeplanner.html import HtmlDoc
-from scrapeplanner.models import EmbeddedStateReport, RenderingReport, StructuredDataReport
+from scrapeplanner.models import (
+    EmbeddedBlob,
+    EmbeddedStateReport,
+    PlatformReport,
+    RenderingReport,
+    StructuredDataReport,
+)
 
 APP_ROOTS = ("#root", "#app", "#__next", "#__nuxt", "#___gatsby", "app-root", "#svelte")
 MIN_TEXT_CHARS = 500
 """Below this much visible text a page is treated as thin."""
 MIN_DATA_BLOB_BYTES = 5_000
+CLIENT_THIN_TEXT_CHARS = 700
+"""Below this much text, a page whose <noscript> asks for JavaScript, or that loads a
+client-side library (React, Vue, Lit, Angular) as its platform, is drawn by script: the
+battle of 9 Dec 2026 found the lists of such pages only after JavaScript ran."""
+CLIENT_LIBRARIES = frozenset({"react", "vue", "lit", "angular"})
+_CONFIG_BLOB = re.compile(
+    r"settings|config|viewer[-_]?model|globals|metadata|i18n|translations?|locales?|"
+    r"search[-_]?box|reviews?\b",
+    re.IGNORECASE,
+)
 _NOSCRIPT_RE = re.compile(
     r"enable javascript|javascript is (?:required|disabled)|requires javascript|"
     r"turn on javascript|need to enable javascript",
@@ -18,8 +34,32 @@ _NOSCRIPT_RE = re.compile(
 )
 
 
+def config_blob(blob: EmbeddedBlob) -> bool:
+    """A widget's or the site's settings (a reviews widget, a search box, a site builder's
+    viewer model, translations, globals): configuration, not the page's records."""
+    return bool(_CONFIG_BLOB.search(blob.locator))
+
+
+def data_blobs(embedded: EmbeddedStateReport) -> list[EmbeddedBlob]:
+    """Inline state large enough to hold the page's records, widgets' settings left out."""
+    return [b for b in embedded.blobs if b.bytes >= MIN_DATA_BLOB_BYTES and not config_blob(b)]
+
+
+def client_library(platform: PlatformReport | None) -> str | None:
+    """The client-side library the page runs as its platform or beside it, if any."""
+    if platform is None:
+        return None
+    for name in (platform.name, *platform.frameworks):
+        if name in CLIENT_LIBRARIES:
+            return name
+    return None
+
+
 def detect(
-    doc: HtmlDoc, structured: StructuredDataReport, embedded: EmbeddedStateReport
+    doc: HtmlDoc,
+    structured: StructuredDataReport,
+    embedded: EmbeddedStateReport,
+    platform: PlatformReport | None = None,
 ) -> RenderingReport:
     text = doc.visible_text
     report = RenderingReport(
@@ -37,29 +77,43 @@ def detect(
     if _NOSCRIPT_RE.search(doc.noscript_text):
         report.noscript_warning = True
         report.reasons.append("<noscript> asks for JavaScript")
+    return decide(report, structured.key_types, data_blobs(embedded), client_library(platform))
 
-    data_blobs = [blob for blob in embedded.blobs if blob.bytes >= MIN_DATA_BLOB_BYTES]
+
+def decide(
+    report: RenderingReport,
+    key_types: list[str],
+    blobs: list[EmbeddedBlob],
+    library: str | None,
+) -> RenderingReport:
+    """The verdict from the measured page (text, links, scripts, app root, <noscript>), its
+    schema.org types, its inline state and its client-side library. Pure, so a stored
+    battle run can be planned again from its recorded features (battle/rescore.py)."""
     thin = report.text_chars < MIN_TEXT_CHARS
-    if structured.key_types:
-        report.reasons.append("schema.org records in the HTML: " + ", ".join(structured.key_types))
-
-    if thin and (report.app_shell or report.script_bytes > 10 * max(report.text_chars, 1)):
-        if data_blobs:
+    if key_types:
+        report.reasons.append("schema.org records in the HTML: " + ", ".join(key_types))
+    scripted = report.app_shell or report.script_bytes > 10 * max(report.text_chars, 1)
+    client_thin = report.text_chars < CLIENT_THIN_TEXT_CHARS and (
+        report.noscript_warning or library is not None
+    )
+    if (thin and scripted) or (client_thin and not key_types):
+        if blobs:
             report.verdict = "embedded_json"
-            report.reasons.append(f"data in {data_blobs[0].locator} ({data_blobs[0].bytes} bytes)")
-        elif structured.key_types:
+            report.reasons.append(f"data in {blobs[0].locator} ({blobs[0].bytes} bytes)")
+        elif key_types:
             report.verdict = "raw_html"
         else:
             report.verdict = "browser_likely"
-            report.reasons.append(
-                f"only {report.text_chars:,} characters of text without JavaScript"
-            )
-    elif thin and data_blobs and not structured.key_types:
+            why = f"only {report.text_chars:,} characters of text without JavaScript"
+            if library and not scripted:
+                why += f", and the page runs {library}"
+            report.reasons.append(why)
+    elif thin and blobs and not key_types:
         report.verdict = "embedded_json"
-        report.reasons.append(f"little visible text; data in {data_blobs[0].locator}")
+        report.reasons.append(f"little visible text; data in {blobs[0].locator}")
     else:
         report.verdict = "raw_html"
         report.reasons.append(f"{report.text_chars:,} characters of text, {report.links:,} links")
-        if data_blobs:
-            report.reasons.append(f"also in {data_blobs[0].locator}")
+        if blobs:
+            report.reasons.append(f"also in {blobs[0].locator}")
     return report

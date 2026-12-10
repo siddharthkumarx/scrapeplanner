@@ -4,7 +4,8 @@ Request order (each step only if the budget, robots.txt and the block state allo
 
 1. ``/robots.txt``
 2. the target page (redirects followed, each hop counted)
-3. one sitemap: from robots.txt, else ``/sitemap.xml``
+3. one sitemap: from robots.txt, else ``/sitemap.xml``; a hosted job board's or a data
+   portal's own API (step 4) comes before it
 4. the most promising feed probe for the detected platform
 5. one child sitemap, if step 3 found a sitemap index
 6. the remaining feed probes, best first
@@ -59,6 +60,8 @@ from scrapeplanner.planner import Findings, build_plan
 from scrapeplanner.record import Recorder
 
 MAX_LINKED_FEED_PROBES = 2
+WHOLE_SET_FEEDS = frozenset({"greenhouse_api", "lever_api", "ashby_api", "ckan_api", "socrata_api"})
+"""Platform APIs that answer with the whole set of records (every open job, the catalog)."""
 _CHILD_HINTS = {
     "commerce": ("sitemap_products", "product-sitemap", "products", "product", "catalog"),
     "jobs": ("job", "career", "position"),
@@ -286,7 +289,9 @@ def analyze(
             )
             structured_report = structured.detect(run.doc)
             embedded_report = embedded.detect(run.doc)
-            rendering_report = rendering.detect(run.doc, structured_report, embedded_report)
+            rendering_report = rendering.detect(
+                run.doc, structured_report, embedded_report, platform_report
+            )
             stop = fetcher.stopped
             if stop is not None and stop.url == run.page.final_url:
                 # The "page" was a block or challenge page: nothing of the site to look at.
@@ -302,11 +307,15 @@ def analyze(
         children: list[str] = []
         candidates: list[FeedCandidate] = []
         if run.page is not None and run.page.ok:
-            sitemap_report, children = run.fetch_sitemap()
             candidates = feeds.candidates(platform_report, run.doc, run.base, requested_url=url)
             probed: list[FeedCandidate] = []
+            if candidates and candidates[0].kind in WHOLE_SET_FEEDS:
+                # a hosted board's or a catalog's API answers with every record: it comes
+                # before the sitemap, so redirects cannot use up the budget first (I-011)
+                probed.append(run.probe(candidates.pop(0)))
+            sitemap_report, children = run.fetch_sitemap()
             linked_probes = 0
-            for index, candidate in enumerate(candidates):
+            for index, candidate in enumerate(candidates, start=len(probed)):
                 if index == 1 and children:
                     hints = _child_hints(platform_report, structured_report.key_types)
                     run.fetch_child_sitemap(sitemap_report, children, hints)
