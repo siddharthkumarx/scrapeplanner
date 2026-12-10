@@ -73,7 +73,7 @@ visual = [
     "fonttools>=4.68",
     "markdown-it-py>=4.0",
     "pillow>=13.0",
-    "playwright>=1.64",
+    "playwright>=1.65.3",
 ]
 
 [tool.hatch.version]
