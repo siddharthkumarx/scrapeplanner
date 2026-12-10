@@ -66,6 +66,7 @@ class BrowserLoad:
             html=self.html,
             title=self.title,
             globals=self.globals,
+            text=self.text,
         )
 
 

@@ -325,3 +325,93 @@ def test_state_assigned_to_any_window_global() -> None:
     jobs = {"jobs": [{"title": f"Role {i}", "id": i} for i in range(3)]}
     html = f"<script>window.__boardData = {json.dumps(jobs)};</script>"
     assert [r.name for r in rec.embedded(html)] == ["Role 0", "Role 1", "Role 2"]
+
+
+# -- Round 2: the readings corrected after run battle-2026-12-09-6 (docs/battle.md) --------
+
+
+def test_a_robot_check_answered_with_200_is_a_challenge() -> None:
+    """Feature pattern: the browser load answered 200 with 135 characters of text asking to
+    complete a verification test; the battle read it as the site's page."""
+    text = "To continue, please complete the verification test below. Select icons in order."
+    seen = signatures.vendors(signatures.Observation(status=200, html="<html></html>", text=text))
+    assert seen["own_check"].challenge
+    long_page = "Our guide explains how to verify you are human on forms. " * 20
+    assert not signatures.vendors(signatures.Observation(status=200, text=long_page))
+
+
+def test_a_list_not_shown_as_text_is_not_the_pages_list() -> None:
+    """Feature pattern: nine 'items' read from a grid of logos (names only in title
+    attributes); none of their names was in the rendered text."""
+    logos = "".join(
+        f'<li class="logo"><a href="https://s{i}.test/" title="Sponsor {i}"><img alt=""></a></li>'
+        for i in range(9)
+    )
+    items = [Record(name=f"Sponsor {i}") for i in range(9)]
+    assert rec.shown_items(items, rec.norm("The build tool for the web")) == []
+    assert len(rec.shown_items(items, rec.norm(" ".join(r.name for r in items)))) == 9
+    assert logos  # the shape the feature pattern describes
+
+
+def test_a_reviews_carousel_is_not_the_pages_list() -> None:
+    reviews = "".join(
+        f'<div class="review-card"><a href="/r/{i}">Works great {i}</a></div>' for i in range(8)
+    )
+    page = f'<html><body><section class="product-reviews">{reviews}</section>{CARDS}</body></html>'
+    items = rec.repeated_items(page, "https://x.test/")
+    assert [r.name for r in items][:2] == ["Trail Mug 0", "Trail Mug 1"]
+
+
+def test_record_names_under_other_keys_and_nuxt_payloads() -> None:
+    state = {"props": {"pageProps": {"games": [{"game_name": f"Quest {i}"} for i in range(5)]}}}
+    html = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>'
+    assert [r.name for r in rec.embedded(html)][:2] == ["Quest 0", "Quest 1"]
+    people = {"team": [{"first_name": f"Ann {i}", "user_name": "a"} for i in range(4)]}
+    html = f'<script type="application/json">{json.dumps(people)}</script>'
+    assert rec.embedded(html) == []
+    # devalue: [root, ...]; every number inside a list or object is an index
+    payload = [
+        {"data": 1},
+        ["Reactive", 2],
+        {"posts": 3},
+        [4, 7],
+        {"title": 5, "path": 6},
+        "First post",
+        "/blog/first",
+        {"title": 8, "path": 9},
+        "Second post",
+        "/blog/second",
+    ]
+    html = f'<script id="__NUXT_DATA__" type="application/json">{json.dumps(payload)}</script>'
+    got = rec.embedded(html)
+    assert [(r.name, r.url) for r in got] == [
+        ("First post", "/blog/first"),
+        ("Second post", "/blog/second"),
+    ]
+
+
+def test_a_price_in_minor_units_matches_the_shown_price() -> None:
+    records = [Record(name="Trail Mug 3", price="1300")]
+    ok, how = judge.match_record(records, rec.norm(LISTING), judge.prices_in(LISTING))
+    assert ok
+    assert "13.00" in how
+    assert judge.minor_units("12.99") is None
+
+
+def test_a_record_named_on_its_own_page_matches_at_another_price() -> None:
+    """Feature pattern: a store feed's price in the store's currency; the record's own page
+    shown in the visitor's currency (no record of the first 25 matched by price)."""
+    mug = Record(name="Trail Mug 3", price="13.00", url="https://x.test/p/3")
+    ok, how = judge.record_page_match(mug, "Trail Mug 3  €12,10  Add to cart")
+    assert ok
+    assert "another price" in how
+    assert not judge.record_page_match(mug, "Another product  $13.00")[0]
+
+
+def test_a_browser_reading_thinner_than_the_raw_page_cannot_fail_the_plan() -> None:
+    raw = "Server-rendered words of a long article. " * 30
+    verdict, how = judge.page_text(raw, "Accept cookies\nSettings\nReject all", rec.norm(raw))
+    assert verdict == "undecided"
+    assert how == "the browser shows less text than the raw page"
+    shown = "\n".join(f"A line of the article that the reader sees, number {i}" for i in range(5))
+    assert judge.page_text("x" * 50, shown, rec.norm("nothing alike"))[0] == "wrong"

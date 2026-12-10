@@ -160,6 +160,11 @@ def claims_of(report: Report) -> dict[str, Any]:
         "rendering_reasons": report.rendering.reasons,
         "text_chars": report.rendering.text_chars,
         "app_shell": report.rendering.app_shell,
+        "links": report.rendering.links,
+        "script_bytes": report.rendering.script_bytes,
+        "html_bytes": report.rendering.html_bytes,
+        "noscript": report.rendering.noscript_warning,
+        "key_types": report.structured.key_types,
         "vendors": {
             v.vendor: {
                 "status": v.status,
@@ -195,7 +200,9 @@ def claims_of(report: Report) -> dict[str, Any]:
             {"type": i.type, "source": i.source, "count": i.count, "fields": i.fields}
             for i in report.structured.items
         ],
-        "embedded": [{"kind": b.kind, "bytes": b.bytes} for b in report.embedded.blobs],
+        "embedded": [
+            {"kind": b.kind, "bytes": b.bytes, "locator": b.locator} for b in report.embedded.blobs
+        ],
         "sitemap": {"kind": report.sitemap.kind, "urls": report.sitemap.url_count},
         "requests_used": report.requests_used,
         "requests": [
@@ -395,8 +402,11 @@ class Battle:
                 }
                 vendor_source = "recorded responses, battle signatures"
             browser_items = (
-                rec.repeated_items(browser.html, browser.final_url or site.url)
-                if (browser and browser.ok)
+                rec.shown_items(
+                    rec.repeated_items(browser.html, browser.final_url or site.url),
+                    rec.norm(browser.text),
+                )
+                if (browser and browser.ok and not battle_blocked)
                 else []
             )
             raw_items = (
@@ -406,7 +416,14 @@ class Battle:
             )
             # 2. the recommended method, run on this listing page
             run = None
-            if claims["recommended"] and claims["verdict"] in ("good", "caution"):
+            if (
+                battle_blocked
+                and claims["recommended"]
+                and claims["verdict"] in ("good", "caution")
+            ):
+                # the browser read a block or challenge page, not the site's page
+                run = MethodRun(str(claims["recommended"]), refused=battle_blocked)
+            elif claims["recommended"] and claims["verdict"] in ("good", "caution"):
                 run = self._method(
                     report, claims, client, raw_html, browser, browser_items, raw_items, site.url
                 )
@@ -583,15 +600,14 @@ class Battle:
             elif browser is not None and browser.ok:
                 # no list: a single page; is its rendered text in the raw HTML?
                 raw_norm = rec.norm(rec.visible_text(raw_html) + " " + raw_html)
-                share, lines = rec.text_share(browser.text, raw_norm)
-                if lines >= 3 and share >= 0.6:
+                verdict, how = judge.page_text(rec.visible_text(raw_html), browser.text, raw_norm)
+                if verdict == "right":
                     run.records = [rec.Record(name="the page's text")]
-                    run.matched = True
-                    run.match_how = f"{share:.0%} of {lines} rendered text lines in the raw HTML"
-                elif lines >= 3 and share <= 0.2:
-                    run.failed = f"only {share:.0%} of the rendered text is in the raw HTML"
+                    run.matched, run.match_how = True, how
+                elif verdict == "wrong":
+                    run.failed = how
                 else:
-                    run.unsure = "no list of records on this page"
+                    run.unsure = how
                 return run
             else:
                 run.unsure = "no list of records on this page"
@@ -635,9 +651,7 @@ class Battle:
                 )
                 if (detail.status or 0) in net.BLOCK_STATUSES:
                     self.hosts.stop(host, f"browser detail load: HTTP {detail.status}")
-                ok, how = judge.match_record(
-                    [target], rec.norm(detail.text), judge.prices_in(detail.text)
-                )
+                ok, how = judge.record_page_match(target, detail.text if detail.ok else "")
                 run.matched, run.match_how = ok, f"record page: {how}"
                 return run
         run.matched, run.match_how = False, how
