@@ -18,8 +18,8 @@ recorded features.
   is planned for a browser. Such pages were planned as server-rendered HTML, and their lists
   appeared only after JavaScript ran.
 - Embedded state: inline JSON named as a widget's or the site's settings (a reviews
-  widget's settings, a search box, a site builder's viewer model, translations, globals) is
-  no longer planned as the page's records.
+  widget's settings, a site builder's viewer model, translations, globals) is no longer
+  planned as the page's records.
 - A React Server Components payload on a page rendered on the server ranks after the HTML:
   the payload is React's own wire format, and the HTML carries the same records.
 - A hosted job board's or a data portal's own API is probed before the sitemap, so a board
@@ -28,7 +28,7 @@ recorded features.
 ### Changed
 
 - The battle's second reading (docs/battle.md, the truth table): a robot-check page that
-  answers 200 is a challenge and leaves the plan unverified; the rendered page's list must
+  answers 200 is a challenge, and no plan is judged against it; the rendered page's list must
   be shown as text and is never a reviews carousel; inline state is read under more name
   keys and Nuxt 3 payloads are decoded; prices kept in cents match; a record's own page
   that names it at another price (the visitor's currency) matches; the battle records the
