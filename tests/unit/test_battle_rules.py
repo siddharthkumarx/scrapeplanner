@@ -177,3 +177,132 @@ def test_react_router_framework_mode_is_remix() -> None:
     page = "<script>window.__reactRouterContext = {};</script>"
     report = platform.detect({}, [], HtmlDoc(page, "https://app.test/"))
     assert report.name == "remix"
+
+
+# -- Round 2: the wrong claims and misses of run battle-2026-12-09-6 (docs/battle.md) ------
+
+
+def _links(n: int) -> str:
+    return "".join(f'<a href="/c/{i}">Section {i}</a>' for i in range(n))
+
+
+def test_a_thin_page_whose_noscript_asks_for_javascript_needs_a_browser() -> None:
+    """Feature pattern: 209 characters of text, no links, a <noscript> asking for
+    JavaScript, scripts loaded from files; the browser then showed a list of records."""
+    page = (
+        "<html><body><noscript>Please enable JavaScript to use this site.</noscript>"
+        f"<p>{'Browse the catalogue of add-ons for your browser. ' * 4}</p>"
+        '<script src="/static/app.js"></script></body></html>'
+    )
+    routes: dict[str, Route] = {**_robots("store.test"), "https://store.test/": (200, HTML, page)}
+    report = run(routes, "https://store.test/")
+    assert report.rendering.verdict == "browser_likely"
+    assert report.plan.recommended == "browser"
+
+
+def test_a_thin_page_on_a_client_side_library_needs_a_browser() -> None:
+    """Feature pattern: 559 to 593 characters of text and about 33 links (the menu), a
+    client-side library named by the page (React or Vue), no inline state, no schema.org
+    records; the browser then showed the list."""
+    page = (
+        '<html><body><div data-reactroot="">'
+        f"<nav>{_links(33)}</nav><p>{'Shop the new season today. ' * 6}</p></div>"
+        '<script src="/static/bundle.js"></script></body></html>'
+    )
+    routes: dict[str, Route] = {**_robots("shop.test"), "https://shop.test/": (200, HTML, page)}
+    report = run(routes, "https://shop.test/")
+    assert 500 <= report.rendering.text_chars < 700
+    assert report.platform.name == "react"
+    assert report.rendering.verdict == "browser_likely"
+    assert any("the page runs react" in r for r in report.rendering.reasons)
+    assert report.plan.recommended == "browser"
+
+
+def test_a_client_side_library_page_with_its_text_stays_raw_html() -> None:
+    """The same library on a page with 900+ characters of text: the battle found its
+    records in the raw HTML."""
+    page = (
+        f'<html><body><div data-reactroot="">{_links(25)}'
+        f"<p>{'Read the guide to every component in the kit. ' * 20}</p></div></body></html>"
+    )
+    routes: dict[str, Route] = {**_robots("docs.test"), "https://docs.test/": (200, HTML, page)}
+    report = run(routes, "https://docs.test/")
+    assert report.rendering.text_chars >= 700
+    assert report.rendering.verdict == "raw_html"
+    assert report.plan.recommended == "html"
+
+
+def test_a_widgets_settings_are_not_the_pages_records() -> None:
+    """Feature pattern: the only inline JSON over 5 KB was a reviews widget's settings
+    (script id ending in -settings), and the plan named it; its few 'records' were labels."""
+    settings = json.dumps({"labels": [{"name": f"Label {i}"} for i in range(3)], "x": "y" * 6000})
+    page = (
+        '<html><head><script type="application/json" id="reviews-widget-settings">'
+        f"{settings}</script></head><body>{BODY_TEXT}</body></html>"
+    )
+    routes: dict[str, Route] = {**_robots("shop.test"), "https://shop.test/": (200, HTML, page)}
+    report = run(routes, "https://shop.test/")
+    embedded = next(m for m in report.plan.methods if m.name == "embedded_json")
+    assert not embedded.usable
+    assert embedded.summary == "inline state holds a widget's or the site's settings, not records"
+    assert report.plan.recommended == "html"
+
+
+def test_a_server_rendered_page_reads_its_html_before_an_rsc_payload() -> None:
+    """Feature pattern: Next.js App Router page, 2,000+ characters of server-rendered text,
+    a React Server Components payload of 13 to 670 KB; the key values were in the raw
+    HTML on every such page."""
+    chunk = json.dumps('1:["$","div",null,{"children":"' + "x" * 3000 + '"}]\n')
+    flight = "".join(f"<script>self.__next_f.push([1,{chunk}])</script>" for _ in range(3))
+    page = f"<html><body>{BODY_TEXT}{flight}</body></html>"
+    routes: dict[str, Route] = {**_robots("app.test"), "https://app.test/": (200, HTML, page)}
+    report = run(routes, "https://app.test/")
+    assert report.rendering.verdict == "raw_html"
+    embedded = next(m for m in report.plan.methods if m.name == "embedded_json")
+    assert embedded.usable
+    assert "the page is rendered on the server: its HTML comes first" in embedded.notes
+    assert report.plan.recommended == "html"
+
+
+def test_a_job_board_api_is_probed_before_the_sitemap() -> None:
+    """Feature pattern: a hosted board URL that redirected over three hosts (robots.txt
+    302 then 200 on one of them, a 302 and a 301 on the page): eight requests before the
+    sitemap, and the board API was then skipped for the budget."""
+    jobs = {
+        "jobs": [{"title": f"Engineer {i}", "absolute_url": f"https://x/{i}"} for i in range(5)]
+    }
+    urlset = (
+        "<urlset>"
+        + "".join(f"<url><loc>https://careers.acme.test/{i}</loc></url>" for i in range(3))
+        + "</urlset>"
+    )
+    routes: dict[str, Route] = {
+        **_robots("job-boards.greenhouse.io"),
+        "https://job-boards.greenhouse.io/acme": (
+            302,
+            {"location": "https://acme.test/careers"},
+            "",
+        ),
+        "https://acme.test/robots.txt": (302, {"location": "https://www.acme.test/robots.txt"}, ""),
+        "https://www.acme.test/robots.txt": (200, TXT, "User-agent: *\nDisallow:\n"),
+        "https://acme.test/careers": (302, {"location": "https://careers.acme.test/jobs"}, ""),
+        **_robots("careers.acme.test"),
+        "https://careers.acme.test/jobs": (
+            301,
+            {"location": "https://careers.acme.test/jobs/"},
+            "",
+        ),
+        "https://careers.acme.test/jobs/": (
+            200,
+            HTML,
+            f'<html data-wf-site="1"><body>{BODY_TEXT}</body></html>',
+        ),
+        "https://careers.acme.test/sitemap.xml": (200, {"content-type": "application/xml"}, urlset),
+        **_robots("boards-api.greenhouse.io"),
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs": (200, JSON, json.dumps(jobs)),
+    }
+    report = run(routes, "https://job-boards.greenhouse.io/acme")
+    feed = next(c for c in report.feeds.candidates if c.kind == "greenhouse_api")
+    assert feed.status == "ok"
+    assert report.plan.recommended == "feed_api"
+    assert [r.purpose for r in report.requests][-1] == "feed:greenhouse_api"
