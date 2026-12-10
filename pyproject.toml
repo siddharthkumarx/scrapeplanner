@@ -65,6 +65,8 @@ dev = [
     "ruff>=0.17",
     "types-pyyaml>=6.0.12",
 ]
+# The battle (battle/, .github/workflows/battle.yml): a plain browser load per site.
+battle = ["playwright>=1.64"]
 # Rendering and checking the README visuals (scripts/visuals, tests/visual).
 visual = [
     "brotli>=1.1",
@@ -107,11 +109,12 @@ ignore = [
 "tests/**" = ["S", "PLC0415"]
 "scripts/**" = ["T201"]
 "checks/**" = ["T201"]
+"battle/**" = ["T201"]
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "tests", "scripts", "checks/run_checks.py", "hatch_build.py"]
+files = ["src", "tests", "scripts", "checks/run_checks.py", "hatch_build.py", "battle"]
 warn_unreachable = true
 
 [[tool.mypy.overrides]]

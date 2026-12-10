@@ -42,3 +42,9 @@ that is not `done`.
 | 34 | Public-words test (`tests/test_public_words.py`) | done | README, CHANGELOG, CONTRIBUTING, docs/ (JSON by value), SVG and alt text; PNG text with tesseract |
 | 35 | Dependency bumps of Dependabot PRs 1 and 2 | done | setup-uv 10.4.0 in every workflow; uv.lock: httpx 0.29.0, typer 0.29.3, pydantic 2.14.4, PyYAML 6.0.4, ruff 0.17.6, fonttools 4.69.1, playwright 1.65.2 and two more; full gate green on 3.11 to 3.14 |
 | 36 | Release 0.1.1 prepared: version, CHANGELOG, PyPI README pinned to the tag | done | D-020; `hatch_build.py`, `tests/test_pypi_readme.py`; tag `v0.1.1` pushed by the owner (maintainers' guide, Continue here) |
+| 37 | The battle: site list of 1,000 pages in five tiers, robots.txt and Terms checks | done | D-021; the list is private (D-022) |
+| 38 | Second-method checks, review queue, labels, metrics with 95% intervals | done | docs/battle.md; `battle/` |
+| 39 | Weekly workflow: 16 shards under 30 minutes, collect, hold, issue | done | `.github/workflows/battle.yml` |
+| 40 | Private vault: per-site data, labels and review moved; aggregates-only proof/; privacy test | done | D-022; the owner adds `BATTLE_VAULT_KEY` |
+| 41 | First improvement loop: calibration, before, fixes with feature-built tests | done | docs/battle.md, First runs; `tests/unit/test_battle_rules.py`; before and after in proof/ |
+| 42 | Release 0.2.0 prepared: version, CHANGELOG, CITATION | done | the owner reviews, merges and tags `v0.2.0` (D-018) |

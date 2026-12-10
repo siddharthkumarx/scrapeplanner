@@ -22,7 +22,7 @@
   <a href="#a-real-run">A real run</a> ·
   <a href="#what-scrapeplanner-detects">What it detects</a> ·
   <a href="#how-it-picks-a-scraping-method">How it decides</a> ·
-  <a href="#results-on-30-public-sites">Results</a> ·
+  <a href="#battle-tested-on-real-sites">Battle-tested</a> ·
   <a href="#how-it-compares-with-wappalyzer-wafw00f-and-extruct">How it compares</a> ·
   <a href="#faq">FAQ</a>
 </p>
@@ -265,7 +265,7 @@ seconds between requests, and the plan follows it:
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/ladder-still.svg">
-    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per site in run 008-sites (30 public sites, 4 Nov 2026): Feed / API 5, Structured data 3, Embedded JSON 2, HTML 13, Browser 1; 6 of 30 sites were not a fit.">
+    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per site in battle run battle-2026-12-09-6 (808 sites reached, 9 Dec 2026): Feed / API 202, Structured data 80, Embedded JSON 121, HTML 260, Browser 33; 99 of 808 sites were not a fit.">
   </picture>
 </p>
 
@@ -284,30 +284,38 @@ seconds between requests, and the plan follows it:
 The rules and thresholds are in [docs/architecture.md](docs/architecture.md) and the
 reasons behind them in [docs/decisions.md](docs/decisions.md).
 
-## Results on 30 public sites
+## Battle-tested on real sites
 
-One homepage or public listing page per site, run from GitHub Actions on 4 Nov 2026 (run
-[`008-sites`](checks/results/008-sites/)): independent stores, company job boards, open-data
-portals, news, docs, and scraping practice sites.
+Every Saturday a GitHub Actions run checks scrapeplanner's plan on 1,000 public sites in five tiers, from scraping practice sites to sites behind bot management, and checks every claim by a second method: it runs the cheapest method in the plan on one listing page and matches a record against a plain browser load ([how](docs/battle.md)). The latest published run is [`battle-2026-12-09-6`](proof/runs/battle-2026-12-09-6.json) (9 Dec 2026); every run is in **[proof/](proof/)**.
 
-| Measure | Run `008-sites`, 4 Nov 2026 |
-|---|---|
-| Verdicts | **21** good fit · **3** with care · **6** not a fit |
-| Recommended method | HTML 13 · Feed / API 5 · Structured data 3 · Embedded JSON 2 · Browser 1 |
-| Platform named | 15 of the 24 sites that served a page |
-| Platform vs labels written before the run | 13 of 14 matched (the miss is an outdated label, see the [FAQ](#faq)) |
-| Anti-bot vendor seen | Cloudflare on 13 sites (challenge page on 4) · Akamai on 1 |
-| Requests per site | 1 to 8, 122 in total; median time 4.5 s |
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/battle-still.svg">
+    <img src="assets/battle.svg" width="760" alt="Battle run battle-2026-12-09-6, 9 Dec 2026: on 693 sites with a recommended method, the cheapest method in the plan delivered matching records on 83.0% (95% interval 80.0 to 85.6%); 12 wrong claims. Per tier: practice sites 93.7%; platform stores 83.2%; javascript-heavy sites 67.3%; public data sources 91.8%; protected sites 54.5%.">
+  </picture>
+</p>
 
-Full table, per-site evidence and notes: **[docs/results.md](docs/results.md)**. Every
-report and every HTTP exchange of that run is committed under `checks/results/008-sites/`
-and replayed offline by the test suite.
+| Measure | Run `battle-2026-12-09-6`, 9 Dec 2026 | 95% interval |
+|---|---|---|
+| Plan worked: the cheapest method delivered matching records | **83.0%** (575 of 693) | 80.0 to 85.6% |
+| Wrong claims: a feed or method that did not work | **1.7%** (12 of 693) | 1.0 to 3.0% |
+| Rendering (raw HTML or browser) right | **96.5%** (614 of 636) | 94.8 to 97.7% |
+| Platform right | **95.1%** (641 of 674) | 93.2 to 96.5% |
+| Anti-bot vendor right | **98.7%** (755 of 765) | 97.6 to 99.3% |
+| Request estimate within a factor of 2 | **98.6%** (204 of 207) | 95.8 to 99.5% |
+| Honest stop on protected sites (tier 5) | **98.8%** (80 of 81) | 93.3 to 99.8% |
 
-The December run on nine practice pages (run
-[`009-practice`](checks/results/009-practice/summary.md), 8 Dec 2026): 8 good fit and 1 with
-care (quotes.toscrape.com/js/: little content without JavaScript, so the plan is a headless
-browser), 3 or 4 requests per page.
+Sites: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 because their Terms forbid automated access, 808 reached. Requests: 4,396 in total (3,411 by scrapeplanner, at most 10 on a site; 985 to verify), 5.44 per site on average, two seconds apart per host. Plan worked counts cases the two readings could not decide as not worked until they are reviewed.
 
+| Tier | Sites reached | Plan worked (95% interval) | Wrong claims | Rendering | Platform | Vendor |
+|---|---|---|---|---|---|---|
+| 1. Practice sites | 167 of 173 | 93.7% (88.8 to 96.5%) | 2 | 98.7% | 100.0% | 100.0% |
+| 2. Platform stores | 190 of 190 | 83.2% (77.1 to 87.9%) | 4 | 95.3% | 98.3% | 97.9% |
+| 3. JavaScript-heavy sites | 133 of 133 | 67.3% (58.2 to 75.2%) | 4 | 94.0% | 84.5% | 97.6% |
+| 4. Public data sources | 197 of 197 | 91.8% (86.9 to 94.9%) | 1 | 97.1% | 96.1% | 100.0% |
+| 5. Protected sites | 121 of 121 | 54.5% (41.5 to 67.0%) | 1 | 97.5% | 87.0% | 97.1% |
+
+The site list and the per-site results are private: the public repository keeps the aggregates of every run ([proof/](proof/), per tier and per category) and the method. 197 cases of this run await review.
 ## How it compares with Wappalyzer, wafw00f and extruct
 
 | | scrapeplanner | Wappalyzer, BuiltWith | wafw00f | extruct | By hand in browser devtools |

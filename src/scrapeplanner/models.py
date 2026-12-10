@@ -291,6 +291,7 @@ class FeedCandidate(_Model):
         "lever_api",
         "ashby_api",
         "ckan_api",
+        "socrata_api",
         "wp_rest",
         "json_link",
         "json_feed",

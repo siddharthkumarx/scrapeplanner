@@ -7,7 +7,7 @@ impact, fix, and what to do next time. Newest last.
 
 **What**: while checking whether PyPI was reachable from the dev sandbox,
 two plain `curl` requests also went to the IANA documentation domain (RFC 2606) and
-`https://www.shopify.com` (both answered 200). That was a connectivity test,
+a commerce platform's public home page (both answered 200). That was a connectivity test,
 not part of a check, and it was done outside the checks workflow.
 
 **Impact**: two requests, no data kept, nothing in the docs depends on them.
@@ -47,12 +47,12 @@ recorded exchanges showed:
 1. A travel site answered the page with HTTP 202 and an AWS WAF challenge
    page; the tool did not recognise it and went on to fetch two sitemaps.
    That broke "stop at the first challenge".
-2. gymshark.com answered `/products.json` with 403; the whole site was
+2. A Shopify store on Next.js answered `/products.json` with 403; the whole site was
    marked "not a fit" although the page (with a 760 KB `__NEXT_DATA__`) had
    been served.
 3. A marketplace's `server: AkamaiGHost` header alone was reported as Akamai
    bot management.
-4. woocommerce.com: a WordPress per-page `/wp-json/` link was treated as a
+4. A WooCommerce site: a WordPress per-page `/wp-json/` link was treated as a
    feed, and the child-sitemap choice picked `product_updates-sitemap.xml`.
 
 Also, two requests that timed out (one sitemap, one robots.txt) were not
@@ -62,10 +62,10 @@ recorded, so they could not be replayed.
 fixed code. (Runs 002 to 005 used an earlier list of sites and were later
 removed from the tree; see I-007.)
 
-## I-005 · 2026-11-04 · allbirds.com answered 429 in the second run
+## I-005 · 2026-11-04 · A Shopify store answered 429 in the second run
 
 **What**: in `003-sites` (about seven minutes after `002-sites`, both from
-GitHub Actions), allbirds.com answered the sixth request
+GitHub Actions), a Shopify store (apparel) answered the sixth request
 (`/products/<handle>.js`) with 429 at 1 s spacing. The run stopped there as
 designed; the plan kept recommending 1 s.
 
@@ -87,7 +87,7 @@ the tool did not see a challenge, went on to request `/sitemap.xml` (HTTP
 challenge marker it counts only on a small or 4xx/5xx page, and these
 signals are ignored entirely on a normal large page, so a newsletter
 reCAPTCHA does not mark a site as bot-managed (replaying 003 and 004 showed
-that false positive on allbirds.com and techcrunch.com before the guard).
+that false positive on a Shopify store and a WordPress news site before the guard).
 Regression tests use the shape of the recorded page.
 
 ## I-007 · 2026-11-04 · Public results set replaced
@@ -105,12 +105,12 @@ files come from 006 only.
 
 **What**: two findings from reviewing `checks/results/006-sites` row by row.
 
-1. `api.lever.co/v0/postings/palantir?mode=json` returned every posting with
+1. `api.lever.co/v0/postings/<board>?mode=json` returned every posting with
    its full description: more than 5 MB. The body was cut at the size cap,
    did not parse, and the probe was reported as `invalid`, so the plan fell
    back to HTML.
-2. catalog.data.gov was labelled `expected_platform: ckan` before the run,
-   from public knowledge that Data.gov's catalog runs CKAN. The recorded page
+2. A US government open-data catalog was labelled `expected_platform: ckan` before the run,
+   from public knowledge that the catalog runs CKAN. The recorded page
    shows no CKAN markers at all (no generator, no `/api/3/action/` links, no
    CKAN assets; the front end is USWDS with htmx), so the tool's `unknown` is
    consistent with what was served and the label is out of date.
@@ -124,7 +124,7 @@ labels on the fixed code.
 ## I-009 · 2026-11-04 · Two Shopify stores answered 429 in 007-sites
 
 **What**: `007-sites` ran about eight minutes after `006-sites` from GitHub
-Actions. allbirds.com and ugmonk.com answered the sixth request, the
+Actions. Two Shopify stores answered the sixth request, the
 `/products/<handle>.js` probe, with 429; in 006 both had answered it with 200.
 The run stopped there as designed, the plan raised its delay to 5 s, and both
 sites are "with care" in the published table.
@@ -132,7 +132,7 @@ sites are "with care" in the published table.
 **Fix**: when `/products.json` already answered with products, the
 per-product `.js` probe adds nothing to the plan, so it is no longer sent
 (listed as "not requested"); it is still probed when the catalog is empty or
-refused. In `008-sites` allbirds.com, ugmonk.com and deathwishcoffee.com
+refused. In `008-sites` the three Shopify stores
 used 5 requests each instead of 6 and were all a good fit; no site answered
 429.
 

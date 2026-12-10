@@ -277,7 +277,13 @@ def analyze(
         embedded_report = EmbeddedStateReport()
         rendering_report = RenderingReport()
         if run.page is not None and run.doc is not None:
-            platform_report = platform.detect(run.page.headers, run.page.cookie_names, run.doc)
+            redirected = run.page.final_url != url
+            platform_report = platform.detect(
+                run.page.headers,
+                run.page.cookie_names,
+                run.doc,
+                requested_url=url if redirected else None,
+            )
             structured_report = structured.detect(run.doc)
             embedded_report = embedded.detect(run.doc)
             rendering_report = rendering.detect(run.doc, structured_report, embedded_report)
@@ -297,7 +303,7 @@ def analyze(
         candidates: list[FeedCandidate] = []
         if run.page is not None and run.page.ok:
             sitemap_report, children = run.fetch_sitemap()
-            candidates = feeds.candidates(platform_report, run.doc, run.base)
+            candidates = feeds.candidates(platform_report, run.doc, run.base, requested_url=url)
             probed: list[FeedCandidate] = []
             linked_probes = 0
             for index, candidate in enumerate(candidates):

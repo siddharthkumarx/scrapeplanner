@@ -117,50 +117,51 @@ uv sync --group visual && uv run playwright install chromium   # README visuals
 uv run python scripts/visuals/build.py    # assets/*.svg from the committed runs
 uv run python scripts/visuals/media.py    # social-preview.png, linkedin-demo.mp4
 uv run pytest -m visual                   # visuals current, reduced motion (Chromium)
+uv run python -m battle.sitelist stats    # the battle's site list per tier
+uv run python -m battle.publish --check   # README section and proof/ current
 ```
 
 ## Continue here
 
-Release 0.1.1 is prepared on branch `v2-light` (build-progress items 32 to 36, D-019,
-D-020): version `0.1.1`, CHANGELOG section, the PyPI README pinned to tag `v0.1.1`. The
-tag is not pushed. The owner's steps (D-018):
+scrapeplanner 0.1.1 is on PyPI: tag `v0.1.1`, GitHub release published 9 Dec 2026
+(https://pypi.org/project/scrapeplanner/0.1.1/). `main` moves to the next development
+version after each tag (D-018).
 
-1. Review `v2-light`, then fast-forward `main` to it, so the tag lands on the reviewed
-   commit itself:
+Release 0.2.0 is prepared on branch `battle-1` (version, CHANGELOG, CITATION; the PyPI
+README pins itself to tag `v0.2.0`). The tag is not pushed: after the owner fast-forwards
+`main` and its CI is green, the owner tags `v0.2.0` as in D-018 and moves `main` to
+`0.2.1.dev0`.
 
-   ```bash
-   git fetch origin
-   git checkout main
-   git merge --ff-only origin/v2-light
-   git push origin main
-   ```
+The battle is on branch `battle-1` (build-progress items 37 to 42, D-021, D-022,
+[docs/battle.md](battle.md)): 1,000 public sites in five tiers, checked every Saturday by
+`.github/workflows/battle.yml`. Its per-site data is private, in the vault repository
+(folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/). The
+owner reviews `battle-1` and fast-forwards `main` to it. The weekly schedule runs on `main`
+only, so the first scheduled run follows the merge.
 
-2. Wait for `ci` on that commit of `main` to be green (Actions, or
-   `curl -s "https://api.github.com/repos/siddharthkumarx/scrapeplanner/actions/runs?head_sha=$(git rev-parse HEAD)"`).
-3. Tag and push the tag; `release.yml` checks the tag matches `__version__`, tests,
-   builds and publishes through Trusted Publishing (approve the `pypi` environment if
-   asked):
+The workflow needs the secret `BATTLE_VAULT_KEY` (it fails closed without it):
 
-   ```bash
-   git tag -a v0.1.1 -m "scrapeplanner 0.1.1"
-   git push origin v0.1.1
-   ```
+1. Make a key pair on your own computer:
+   `ssh-keygen -t ed25519 -N "" -C "scrapeplanner battle" -f battle_vault_key`.
+2. In the vault repository: Settings, Deploy keys, Add deploy key, paste
+   `battle_vault_key.pub`, tick "Allow write access".
+3. In this repository: Settings, Secrets and variables, Actions, New repository secret,
+   name `BATTLE_VAULT_KEY`, paste the private key `battle_vault_key`. Delete both files.
 
-4. Open https://pypi.org/project/scrapeplanner/0.1.1/ and check the hero and the ladder
-   show (they load from the tag on raw.githubusercontent.com).
-5. Move `main` to the next development version: `__version__ = "0.1.2.dev0"` in
-   `src/scrapeplanner/__init__.py`, commit, push. `main` never carries a released version
-   number after its tag.
-6. Close Dependabot PRs 1 and 2 (their bumps are in 0.1.1). In the repository settings,
-   upload `assets/social-preview.png` as the social preview and set the website to
-   `https://steadydata.co` (docs/repo-settings.md).
+After each battle run:
 
-After that, the next item is the first row in `docs/build-progress.md` whose status is
-not `done`. Before every commit run `./scripts/check.sh`. After a change that moves golden
-files, run `uv run python scripts/update_golden.py` and review the diff. To refresh the
-results table: new `id` in `checks/request.yml`, push, pull,
-`uv run python scripts/make_results.py <id>`, then re-import fixtures with
-`scripts/import_fixture.py` and update the golden files. After a new run, set `HERO_RUN`
-or `RESULTS_RUN` in `scripts/visuals/build.py`, rebuild the visuals
-(`build.py`, then `media.py`) and update every number and date in README.md from the run.
-Publishing follows docs/publish-checklist.md.
+1. Clone the vault next to this repository and set
+   `BATTLE_VAULT=<vault>/scrapeplanner` for every command below.
+2. Read `review/<run>.yaml` there (excerpts in `review/<run>/`) and label each case in the
+   vault's `labels.yaml` (run, site id, check, `right` or `wrong`, a one-line reason). The
+   owner's review is the final say.
+3. Recompute and publish: `uv run python -m battle.collect --relabel <run>` (with the
+   visual group: `uv run --group visual ...`); commit the vault, then proof/, README.md
+   and assets/ here. `uv run pytest tests/battle/test_privacy.py` must pass first.
+4. For every wrong claim or miss, fix the detector or the planner with a test rebuilt from
+   the recorded features (no third-party page body), never a rule that names one host.
+
+Check new sites' robots.txt and Terms by dispatching `battle.yml` with `mode: terms` (or
+pushing `battle/request.yml` with `mode: terms`); `python -m battle.termscheck --all`
+re-reads every site. Before every commit run `./scripts/check.sh`.
+Publishing a release follows docs/publish-checklist.md and D-018: the owner tags.

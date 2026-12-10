@@ -1,4 +1,5 @@
-"""Golden tests: every detector on real saved pages (tests/fixtures/).
+"""Golden tests: every detector on real saved pages (tests/fixtures/: practice sites; the
+earlier runs' other public sites are in the private vault and run when BATTLE_VAULT is set).
 
 Fixtures were recorded by the checks workflow (checks/results/<id>/<target>/exchanges)
 and imported with scripts/import_fixture.py. After an intended change, run
@@ -13,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from tests.golden.replay import EXPECTED, SECTIONS, fixture_names, replay
+from tests.golden.replay import SECTIONS, expected_path, fixture_names, replay
 
 NAMES = fixture_names()
 
@@ -25,7 +26,7 @@ def _actual(name: str) -> tuple[dict[str, Any], tuple[str, ...]]:
 
 
 def _expected(name: str) -> dict[str, Any]:
-    data = json.loads((EXPECTED / f"{name}.json").read_text(encoding="utf-8"))
+    data = json.loads(expected_path(name).read_text(encoding="utf-8"))
     assert isinstance(data, dict)
     return data
 
@@ -33,7 +34,7 @@ def _expected(name: str) -> dict[str, Any]:
 def test_fixtures_present() -> None:
     assert NAMES, "no fixtures in tests/fixtures"
     for name in NAMES:
-        assert (EXPECTED / f"{name}.json").exists(), f"missing golden file for {name}"
+        assert expected_path(name).exists(), f"missing golden file for {name}"
 
 
 @pytest.mark.parametrize("name", NAMES)

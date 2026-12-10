@@ -18,6 +18,7 @@ SHOPIFY_PAGE_SIZE = 250
 WOO_PAGE_SIZE = 100
 WP_PAGE_SIZE = 100
 CKAN_PAGE_SIZE = 1000
+SOCRATA_PAGE_SIZE = 100
 LEVER_PAGE_SIZE = 100
 MAX_FIELDS = 15
 
@@ -59,16 +60,20 @@ BOARD_APIS = {
 """The documented public job-board APIs of each hosted board."""
 
 
-def job_board_token(name: str, page_url: str, doc: HtmlDoc | None) -> tuple[str, str] | None:
-    """(feed kind, API URL) for a Greenhouse, Lever or Ashby board, from its URL or embed."""
+def job_board_token(
+    name: str, page_url: str, doc: HtmlDoc | None, requested_url: str | None = None
+) -> tuple[str, str] | None:
+    """(feed kind, API URL) for a Greenhouse, Lever or Ashby board, from its URL (the page's,
+    else the requested one, when the board redirects to a careers page) or its embed."""
     if name not in BOARD_APIS:
         return None
-    parts = urlsplit(page_url)
     token = None
     hosted = ("greenhouse.io", "lever.co", "ashbyhq.com")
-    if parts.netloc.endswith(hosted):
-        match = _BOARD_PATH.match(parts.path)
-        token = match.group(1) if match else None
+    for url in (page_url, requested_url or ""):
+        parts = urlsplit(url)
+        if token is None and parts.netloc.endswith(hosted):
+            match = _BOARD_PATH.match(parts.path)
+            token = match.group(1) if match else None
     if token is None and doc is not None:
         match = _EMBED_TOKEN[name].search(doc.html)
         token = match.group(1) if match else None
@@ -78,7 +83,12 @@ def job_board_token(name: str, page_url: str, doc: HtmlDoc | None) -> tuple[str,
     return kind, template.format(token=token)
 
 
-def candidates(platform: PlatformReport, doc: HtmlDoc | None, page_url: str) -> list[FeedCandidate]:
+def candidates(
+    platform: PlatformReport,
+    doc: HtmlDoc | None,
+    page_url: str,
+    requested_url: str | None = None,
+) -> list[FeedCandidate]:
     """Feeds worth probing, best first. All start as ``linked`` (not requested)."""
     origin = _origin(page_url)
     found: list[FeedCandidate] = []
@@ -97,11 +107,14 @@ def candidates(platform: PlatformReport, doc: HtmlDoc | None, page_url: str) -> 
             add("shopify_product_js", f"{origin}/products/{handle}.js")
     if platform.name == "woocommerce":
         add("woo_store_api", f"{origin}/wp-json/wc/store/v1/products?per_page=1")
-    board = job_board_token(platform.name, page_url, doc)
+    board = job_board_token(platform.name, page_url, doc, requested_url)
     if board is not None:
         add(*board)
     if platform.name == "ckan":
         add("ckan_api", f"{origin}/api/3/action/package_search?rows=1")
+    if platform.name == "socrata":
+        # Socrata's documented catalog (Discovery) API, served on every portal's domain
+        add("socrata_api", f"{origin}/api/catalog/v1?only=datasets&limit=1")
     if doc is not None:
         for link in doc.links:
             if "alternate" not in link.rel.split():
@@ -193,6 +206,21 @@ def evaluate(
         else:
             result.status = "invalid"
             result.note = "expected a JSON list"
+        return result
+    if kind == "socrata_api":
+        found = data.get("results") if isinstance(data, dict) else None
+        size = data.get("resultSetSize") if isinstance(data, dict) else None
+        if isinstance(found, list) and isinstance(size, int):
+            result.status = "ok"
+            result.items_seen = len(found)
+            result.total_items = size
+            result.page_size = SOCRATA_PAGE_SIZE
+            first = found[0] if found and isinstance(found[0], dict) else {}
+            resource = first.get("resource") if isinstance(first.get("resource"), dict) else {}
+            result.fields = _fields(resource)
+        else:
+            result.status = "invalid"
+            result.note = "no Socrata catalog result"
         return result
     if kind == "ckan_api":
         found = data.get("result") if isinstance(data, dict) else None

@@ -45,11 +45,14 @@ BOT_MANAGED_DELAY = 5.0
 BOT_MANAGED_DAILY_CAP = 5_000
 STALE_SITEMAP_DAYS = 365
 MIN_DATA_BLOB_BYTES = 5_000
+SECONDARY_TYPES = frozenset({"Review", "VideoObject", "FAQPage", "QAPage", "HowTo"})
+"""schema.org types that describe or accompany a page's record rather than being it."""
 _FEED_RANK = {
     "greenhouse_api": 0,
     "lever_api": 0,
     "ashby_api": 0,
     "ckan_api": 0,
+    "socrata_api": 0,
     "shopify_products_json": 0,
     "woo_store_api": 1,
     "wp_rest": 2,
@@ -134,8 +137,20 @@ def _discovery(f: Findings, items: int) -> tuple[int, str]:
     return 0, "URLs from listing pages (count not measured)"
 
 
+_WHOLE_COUNT_FEEDS = frozenset(
+    {"greenhouse_api", "lever_api", "ashby_api", "ckan_api", "socrata_api"}
+)
+"""Feeds whose answer is the whole set: zero records there means zero records exist."""
+
+
+def _empty(feed: FeedCandidate) -> bool:
+    """A feed that answered with no records (an empty products.json, posts API or RSS) is no
+    source for the site's data; a job board or catalog that reports zero is the truth."""
+    return feed.items_seen == 0 and feed.kind not in _WHOLE_COUNT_FEEDS
+
+
 def _best_feed(feeds: FeedsReport) -> FeedCandidate | None:
-    ok = [c for c in feeds.candidates if c.status == "ok"]
+    ok = [c for c in feeds.candidates if c.status == "ok" and not _empty(c)]
     ok.sort(key=lambda c: _FEED_RANK.get(c.kind, 99))
     return ok[0] if ok else None
 
@@ -145,6 +160,8 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
     if feed is None:
         tried = [c for c in f.feeds.candidates if c.status != "linked"]
         summary = "no public feed answered" if tried else "no public feed found"
+        if any(c.status == "ok" and _empty(c) for c in f.feeds.candidates):
+            summary = "a public feed answered, with no records"
         if any(c.status == "skipped_robots" for c in f.feeds.candidates):
             summary += " (some disallowed by robots.txt)"
         return MethodPlan(name="feed_api", usable=False, summary=summary)
@@ -185,6 +202,15 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
         notes.append(f"one request returns all {total} open jobs; the board lists no more")
         name = {"greenhouse_api": "Greenhouse", "lever_api": "Lever", "ashby_api": "Ashby"}
         summary = f"{name[feed.kind]} job-board API: every open job with its fields"
+    elif feed.kind == "socrata_api":
+        size = feed.page_size or 100
+        wanted = min(items, feed.total_items) if feed.total_items is not None else items
+        est = max(1, math.ceil(wanted / size))
+        if feed.total_items is not None:
+            notes.append(f"the catalog reports {feed.total_items:,} datasets in total")
+        base = feed.url.split("?")[0]
+        urls = [f"{base}?only=datasets&limit={size}&offset={{offset}}"]
+        summary = "Socrata catalog API: dataset metadata and links"
     elif feed.kind == "ckan_api":
         size = feed.page_size or 1000
         wanted = min(items, feed.total_items) if feed.total_items is not None else items
@@ -262,8 +288,12 @@ def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
         )
     top = s.items[0]
     records = [item for item in s.items if item.type not in ("ItemList", "OfferCatalog")]
+    # The page's own records first: a product page carries one Product and several Review
+    # items; the Product is the record, the reviews belong to it.
+    primary = [item for item in records if item.type not in SECONDARY_TYPES]
+    records = primary or records
     per_page = max((item.count for item in records), default=1)
-    if top.type in ("ItemList", "OfferCatalog") and records:
+    if records and (top.type in ("ItemList", "OfferCatalog") or primary):
         top = max(records, key=lambda item: item.count)
     summary = f"{top.type} in {top.source} ({top.count} on the page)"
     return _per_page_method("structured_data", f, items, delay, per_page, summary, top.fields, [])
@@ -297,9 +327,15 @@ def _html_method(f: Findings, items: int, delay: float) -> MethodPlan:
 
 def _browser_method(f: Findings, items: int, delay: float, needed: bool) -> MethodPlan:
     if not needed:
-        return MethodPlan(
-            name="browser", usable=False, summary="not needed: data is available without JavaScript"
+        served = f.page.fetched and (f.page.status or 0) < 400
+        summary = (
+            "not needed: data is available without JavaScript"
+            if served
+            else "page not analysed"
+            if not f.page.fetched
+            else f"page not served (HTTP {f.page.status})"
         )
+        return MethodPlan(name="browser", usable=False, summary=summary)
     discovery, how = _discovery(f, items)
     est = items + discovery
     return MethodPlan(
@@ -368,7 +404,9 @@ def build_plan(f: Findings) -> Plan:
         _html_method(f, items, delay),
     ]
     found_any = any(m.usable and not m.partial for m in methods)
-    browser_needed = f.page.fetched and not found_any
+    # A page that answered 4xx or 5xx without a block (a 404, a 410) has nothing to render.
+    page_served = f.page.fetched and (f.page.status or 0) < 400
+    browser_needed = page_served and not found_any
     methods.append(_browser_method(f, items, delay, browser_needed))
     if verdict == "not_a_fit":
         for method in methods:
@@ -384,6 +422,11 @@ def build_plan(f: Findings) -> Plan:
         if not f.page.fetched:
             verdict = "unknown"
             risks.append("the page could not be fetched; nothing to plan from")
+        elif not page_served:
+            verdict = "unknown"
+            risks.append(
+                f"the page answered HTTP {f.page.status}; nothing to plan from: check the URL"
+            )
         elif managed or recommended == "browser" or stop is not None:
             verdict = "caution"
         else:

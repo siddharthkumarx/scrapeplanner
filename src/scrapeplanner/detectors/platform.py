@@ -231,6 +231,7 @@ SIGNALS: tuple[Signal, ...] = (
     Signal("sveltekit", "html", r"__sveltekit_", 3, "SvelteKit bootstrap"),
     Signal("astro", "html", r"<astro-island\b", 3, "astro-island element"),
     Signal("remix", "html", r"__remixContext", 3, "Remix context"),
+    Signal("remix", "html", r"__reactRouterContext", 3, "React Router framework context"),
     # Angular
     Signal("angular", "html", r"\bng-version=", 3, "Angular ng-version"),
     Signal("angular", "html", r"\b_ng(?:host|content)-[a-z0-9-]+", 3, "Angular _nghost attributes"),
@@ -302,7 +303,15 @@ def _confidence(score: int) -> Confidence:
     return "low"
 
 
-def detect(headers: Mapping[str, str], cookie_names: Sequence[str], doc: HtmlDoc) -> PlatformReport:
+def detect(
+    headers: Mapping[str, str],
+    cookie_names: Sequence[str],
+    doc: HtmlDoc,
+    requested_url: str | None = None,
+) -> PlatformReport:
+    """``requested_url``: the URL the user gave, when redirects led elsewhere. A hosted board
+    URL (Greenhouse, Lever, Ashby) that redirects to the company's own careers page still
+    names the board: its public API answers for the board's token."""
     lowered = {key.lower(): value for key, value in headers.items()}
     generator = doc.meta("generator")
     scores: dict[str, int] = {}
@@ -321,6 +330,12 @@ def detect(headers: Mapping[str, str], cookie_names: Sequence[str], doc: HtmlDoc
             fired = generator is not None and bool(regex.search(generator))
         elif signal.where == "url":
             fired = bool(regex.search(doc.base_url))
+            if not fired and requested_url and regex.search(requested_url):
+                fired = True
+                label = f"{signal.label} (the requested URL)"
+                scores[signal.name] = scores.get(signal.name, 0) + signal.weight
+                evidence.setdefault(signal.name, []).append(label)
+                continue
         else:
             fired = bool(regex.search(doc.html))
         if fired:

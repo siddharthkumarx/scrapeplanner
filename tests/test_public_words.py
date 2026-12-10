@@ -26,7 +26,7 @@ BANNED = re.compile(
     r"|mock\s+data|demo\s+data|fakes?|faked|lorem)\b",
     re.IGNORECASE,
 )
-TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".toml", ".txt", ".cff", ".svg"}
+TEXT_SUFFIXES = {".csv", ".md", ".py", ".sh", ".yml", ".yaml", ".toml", ".txt", ".cff", ".svg"}
 READABLE_ATTRIBUTES = {"aria-label", "aria-description", "alt", "title"}
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache"}
 
@@ -49,7 +49,7 @@ def _files(*roots: str) -> list[Path]:
 def _all(suffix: str) -> list[Path]:
     """Files of one kind at the top level and in the public directories."""
     found = {*ROOT.glob(f"*{suffix}")}
-    for name in ("docs", "assets", ".github"):
+    for name in ("docs", "assets", ".github", "proof"):
         found |= set((ROOT / name).rglob(f"*{suffix}"))
     return sorted(p for p in found if not SKIP_DIRS.intersection(p.relative_to(ROOT).parts))
 
@@ -74,7 +74,7 @@ def _json_strings(value: Any) -> Iterator[str]:
             yield from _json_strings(item)
 
 
-PUBLIC = _files("README.md", "CHANGELOG.md", "CONTRIBUTING.md", "docs")
+PUBLIC = _files("README.md", "CHANGELOG.md", "CONTRIBUTING.md", "docs", "proof")
 
 
 def test_the_public_file_set_is_not_empty() -> None:

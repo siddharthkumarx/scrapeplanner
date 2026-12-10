@@ -1,0 +1,264 @@
+# The battle (docs/battle.md): every Saturday, scrapeplanner's plans are checked on the
+# 1,000 public sites of the private site list by a second method. Saturday, so it never
+# overlaps scrapewatch's Sunday battle.
+#
+# Privacy: the site list, per-site results, labels and review queue live in the private
+# vault repository (folder scrapeplanner/), read and written over SSH with the deploy key
+# in the secret BATTLE_VAULT_KEY. Without it every job fails closed and nothing is run or
+# published. This public repository receives aggregates only (proof/, the README section,
+# the visuals); logs print counts only and no job uploads an artifact.
+name: battle
+
+on:
+  schedule:
+    - cron: "17 7 * * 6"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "battle: run the battle; terms: check robots.txt and Terms of new sites"
+        type: choice
+        options: [battle, terms]
+        default: battle
+      publish:
+        description: "Update the README section, proof/ and the visuals from a published run"
+        type: boolean
+        default: true
+      planner_ref:
+        description: "Battle scrapeplanner's code of this commit (empty: the checked-out code)"
+        type: string
+        default: ""
+      collect_only:
+        description: "Collect the shards of this earlier run name again, without running"
+        type: string
+        default: ""
+      shards_run_id:
+        description: "With collect_only: the workflow run id that ran those shards (minutes)"
+        type: string
+        default: ""
+  push:
+    paths:
+      - battle/request.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: battle-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SHARDS: "16"
+  VAULT_REPO: siddharthkumarx/steadydata-battles
+  BATTLE_VAULT: ${{ github.workspace }}/vault/scrapeplanner
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      shards: ${{ steps.mode.outputs.shards }}
+      run: ${{ steps.name.outputs.run }}
+    steps:
+      - name: Fail closed without the vault key
+        env:
+          KEY: ${{ secrets.BATTLE_VAULT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "BATTLE_VAULT_KEY is not set: the battle's data is private, nothing is run."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VAULT_REPO }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          path: vault
+      - id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          case "$EVENT" in
+            workflow_dispatch) mode="$INPUT_MODE" ;;
+            push) mode=$(sed -n 's/^mode: *//p' battle/request.yml | head -1) ;;
+            *) mode=battle ;;
+          esac
+          case "$mode" in battle|terms) ;; *) echo "unknown mode $mode"; exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "import json; print(json.dumps(list(range($SHARDS))))")" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - id: name
+        env:
+          COLLECT_ONLY: ${{ inputs.collect_only }}
+        run: |
+          uv sync --locked --no-dev -q
+          if [ -n "$COLLECT_ONLY" ]; then run="$COLLECT_ONLY"; else
+            run=$(uv run --no-dev python -c "from datetime import date; from battle.collect import run_name; print(run_name(date.today().isoformat()))")
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  terms:
+    needs: setup
+    if: needs.setup.outputs.mode == 'terms'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VAULT_REPO }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          path: vault
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: Check robots.txt and Terms of the sites never checked (counts in the log)
+        run: |
+          out="$BATTLE_VAULT/terms/$(date -u +%F)"
+          uv run --no-dev python -m battle.termscheck --out "$out"
+          uv run --no-dev python -m battle.sitelist apply "$out/checks.json"
+      - name: Push to the vault (fails closed)
+        run: |
+          cd vault
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scrapeplanner
+          git diff --cached --quiet && exit 0
+          git commit -q -m "scrapeplanner: robots.txt and Terms checks"
+          for attempt in 1 2 3 4; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+  run:
+    needs: setup
+    if: needs.setup.outputs.mode == 'battle' && !inputs.collect_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.setup.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VAULT_REPO }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          path: vault
+      - name: The scrapeplanner code to battle
+        if: inputs.planner_ref
+        env:
+          REF: ${{ inputs.planner_ref }}
+        run: git checkout "$REF" -- src/scrapeplanner
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev --group battle
+      - run: uv run --no-dev --group battle playwright install --with-deps chromium
+      - name: Battle, shard ${{ matrix.shard }} (counts in the log)
+        env:
+          SHARD: ${{ matrix.shard }}
+          RUN: ${{ needs.setup.outputs.run }}
+        run: >-
+          uv run --no-dev --group battle python -m battle.run
+          --shard "$SHARD" --shards "$SHARDS"
+          --out "$BATTLE_VAULT/results/$RUN/shards/shard-$SHARD" --deadline-minutes 21
+      - name: Push the shard to the vault (fails closed)
+        env:
+          SHARD: ${{ matrix.shard }}
+          RUN: ${{ needs.setup.outputs.run }}
+        run: |
+          cd vault
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "scrapeplanner/results/$RUN/shards/shard-$SHARD"
+          git commit -q -m "scrapeplanner: $RUN shard $SHARD"
+          for attempt in 1 2 3 4 5 6; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep $((attempt * 4))
+          done
+          exit 1
+
+  collect:
+    needs: [setup, run]
+    if: "!cancelled() && needs.setup.result == 'success' && needs.setup.outputs.mode == 'battle'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VAULT_REPO }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          path: vault
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev --group visual
+      - run: uv run --no-dev --group visual playwright install --with-deps chromium
+      - name: Merge, judge, measure (counts in the log)
+        id: collect
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }},${{ inputs.shards_run_id }}
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.setup.outputs.run }}
+          PLANNER_REF: ${{ inputs.planner_ref }}
+          NO_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && '--no-publish' || '' }}
+        run: >-
+          uv run --no-dev --group visual python -m battle.collect --run "$RUN"
+          --expected "$SHARDS" $NO_PUBLISH
+      - name: Nothing private in a public file (fails closed; counts only)
+        run: uv sync --locked -q && uv run pytest -q -p no:cacheprovider tests/battle/test_privacy.py
+      - name: Push to the vault first (fails closed)
+        env:
+          RUN: ${{ needs.setup.outputs.run }}
+        run: |
+          cd vault
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scrapeplanner
+          git diff --cached --quiet && exit 0
+          git commit -q -m "scrapeplanner: results of $RUN"
+          for attempt in 1 2 3 4; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Commit the aggregates
+        env:
+          BRANCH: ${{ github.ref_name }}
+          RUN: ${{ needs.setup.outputs.run }}
+          STATUS: ${{ steps.collect.outputs.status }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add proof README.md assets
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "battle: aggregates of $RUN ($STATUS)"
+          for attempt in 1 2 3 4; do
+            git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: One issue labelled battle for new disagreements (counts only)
+        if: steps.collect.outputs.status == 'published' && !(github.event_name == 'workflow_dispatch' && !inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ needs.setup.outputs.run }}
+        run: uv run --no-dev python -m battle.issue --run "$RUN"

@@ -1,0 +1,6 @@
+# Push a change to this file to start the battle workflow on the pushed branch
+# (.github/workflows/battle.yml); the weekly run needs no change here. `mode: terms`
+# checks robots.txt and the Terms of every site and records them in battle/sites.yaml;
+# `mode: battle` runs the battle. `id` only makes each request a new change.
+id: terms-002
+mode: terms

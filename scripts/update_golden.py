@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tests.golden.replay import EXPECTED, fixture_names, replay  # noqa: E402
+from tests.golden.replay import EXPECTED, expected_path, fixture_names, replay  # noqa: E402
 
 
 def main() -> int:
@@ -24,7 +24,7 @@ def main() -> int:
         if misses:
             failed = True
             print(f"{name}: not recorded: {misses}", file=sys.stderr)
-        path = EXPECTED / f"{name}.json"
+        path = expected_path(name)
         path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"{name}: {data['platform']['name']}, plan {data['plan']['recommended']}")
     return 1 if failed else 0

@@ -7,6 +7,43 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+The first release measured by the battle: the rules below came from its first runs, and
+the before and after on the same 1,000 sites are in `proof/README.md` (runs of 9 Dec 2026).
+The `--json` output keeps `schema_version` 1; a feed kind was added (`socrata_api`).
+
+### Added
+
+- The battle: every Saturday a GitHub Actions run checks scrapeplanner's plan on 1,000
+  public sites in five tiers (practice sites, platform stores, JavaScript-heavy sites,
+  public data sources, protected sites) and checks every claim by a second method: the
+  cheapest method in the plan is run and one record is matched against a plain browser
+  load. Rates with 95% intervals per tier and per category are in `proof/`; the README
+  section "Battle-tested on real sites" shows the latest run. The per-site data is private.
+- Socrata portals: the catalog API (`/api/catalog/v1`) is probed and planned, as CKAN's
+  `package_search` is.
+- Embedded state: a JSON value of 5 KB or more assigned to any `window` global that holds
+  records (a list of objects with a title or name) is planned as embedded JSON, so a page
+  that draws its list from such state no longer needs a browser.
+- Anti-bot signals: Akamai's `server: AkamaiNetStorage`, `akamai-cache-status` and
+  `akamai-request-bc` headers (CDN only), HUMAN's `_pxAppId` in any script, the AWS WAF
+  JavaScript SDK. Platform: React Router's framework context (`__reactRouterContext`)
+  is Remix.
+
+### Changed
+
+- A hosted Greenhouse, Lever or Ashby board URL that redirects to the company's own
+  careers page keeps its board: the board API is still probed.
+- A feed that answers with no records (an empty products.json, posts API or RSS feed) is
+  no longer recommended; a job board or catalog that reports zero records still is.
+- Structured data: the page's own records (Product, JobPosting, Article...) come before
+  the items that accompany them (Review, VideoObject, FAQPage...).
+- A page that answers 4xx or 5xx without a block gets no plan (verdict unknown), never a
+  headless browser; the browser row of a blocked page says so.
+- `docs/results.md` holds aggregates by category; the per-site files of the earlier runs
+  are private.
+
 ## [0.1.1] - 2026-12-08
 
 A documentation and packaging release: the detectors, the planner and the `--json`
@@ -68,6 +105,7 @@ detects and recommends only; it never tries to get past a block.
 - Stacked report layout for terminals narrower than 80 columns.
 - JSON Schema of the `--json` output in `docs/report.schema.json`.
 
-[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/siddharthkumarx/scrapeplanner/tree/v0.1.0

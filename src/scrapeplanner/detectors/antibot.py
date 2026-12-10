@@ -64,6 +64,11 @@ SIGNALS: tuple[Signal, ...] = (
     ),
     # Akamai
     Signal("akamai", "header_value", r"server=^AkamaiGHost", "header server: AkamaiGHost"),
+    Signal(
+        "akamai", "header_value", r"server=^AkamaiNetStorage", "header server: AkamaiNetStorage"
+    ),
+    Signal("akamai", "header", "akamai-cache-status", "header akamai-cache-status"),
+    Signal("akamai", "header", "akamai-request-bc", "header akamai-request-bc"),
     Signal("akamai", "header", "akamai-grn", "header akamai-grn"),
     Signal("akamai", "header", "x-akamai-transformed", "header x-akamai-transformed"),
     Signal("akamai", "cookie", r"^_abck$", "cookie _abck (Bot Manager)"),
@@ -93,7 +98,7 @@ SIGNALS: tuple[Signal, ...] = (
         r"client\.perimeterx\.net|client\.px-cloud\.net|px-cdn\.net",
         "HUMAN sensor script",
     ),
-    Signal("human", "marker", r"window\._pxAppId", "HUMAN _pxAppId"),
+    Signal("human", "marker", r"\b_pxAppId\b", "HUMAN _pxAppId"),
     Signal("human", "challenge", r"px-captcha|captcha\.px-cdn\.net", "HUMAN px-captcha block page"),
     # Imperva (Incapsula)
     Signal("imperva", "header", "x-iinfo", "header x-iinfo"),
@@ -113,6 +118,12 @@ SIGNALS: tuple[Signal, ...] = (
     Signal("kasada", "challenge", r"\bKPSDK\b", "Kasada interstitial"),
     # AWS WAF (Bot Control). Not one of the big six, but common enough to name.
     Signal("aws_waf", "cookie", r"^aws-waf-token$", "cookie aws-waf-token"),
+    Signal(
+        "aws_waf",
+        "marker",
+        r"\.(?:token|edge\.sdk|captcha-sdk)\.awswaf\.com",
+        "AWS WAF JavaScript SDK",
+    ),
     Signal(
         "aws_waf",
         "challenge_header",
@@ -150,6 +161,9 @@ CDN_ONLY_EVIDENCE = frozenset(
         "header cf-ray",
         "header server: cloudflare",
         "header server: AkamaiGHost",
+        "header server: AkamaiNetStorage",
+        "header akamai-cache-status",
+        "header akamai-request-bc",
         "header akamai-grn",
         "header x-akamai-transformed",
     }

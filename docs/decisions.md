@@ -142,7 +142,7 @@ verdict: a challenge anywhere, or a refusal of the page itself, gives "not a
 fit". A plain 403/429 on one optional probe gives "caution": the page we
 already have is still evidence, the refused endpoint is unusable, and the
 risk says a collector must stop at any 403/429. A 429 also raises the
-planned delay to 5 s. Reason: gymshark.com and allbirds.com in the live runs
+planned delay to 5 s. Reason: two Shopify stores in the live runs
 (I-004, I-005).
 
 ## D-012 · 2026-11-04 · Fixtures: all 30 sites of the results run
@@ -289,3 +289,33 @@ not changed, and GitHub keeps showing the relative paths. Hatchling joins the de
 the hook is type-checked and `tests/test_pypi_readme.py` builds a wheel and reads its
 METADATA. The release follows D-018: the owner merges, tags `v0.1.1` on the merged commit
 whose CI is green, and then moves `main` to `0.1.2.dev0`.
+
+## D-021 · 2026-12-09 · The battle: every claim checked by a second method, every week
+
+The README's 30-site table measured what the tool said, not whether it was right. The
+battle (docs/battle.md) runs scrapeplanner on 1,000 public pages in five tiers every
+Saturday from GitHub Actions and checks each claim by a second method: the cheapest method
+in the plan is run on one listing page and one record is matched against a plain browser
+load; rendering, platform, feed, anti-bot vendor and request estimate are each read again
+by tables written for the battle, not by scrapeplanner's detectors. Detection and planning
+only: robots.txt for every URL, two seconds per host, 10 requests by scrapeplanner and at
+most 5 to verify per site, stop at the first block or challenge, no stealth, no retry.
+Cases the two readings cannot decide go to a review queue; the owner's labels are the final
+say. Rates carry 95% Wilson intervals. The headline counts an undecided case as not worked.
+A rule learned from the battle must name a platform or vendor signal or a generic pattern,
+never one host, and comes with a test rebuilt from the recorded features.
+
+## D-022 · 2026-12-09 · The battle's per-site data is private (owner decision)
+
+The owner's design change: the public repository keeps aggregates only. The site list,
+per-site results, labels, review queue and excerpts live in the private vault repository
+(folder `scrapeplanner/`), read and written by the workflow over SSH with the deploy key in
+the secret `BATTLE_VAULT_KEY`; without it, or when a vault push fails, a run fails closed.
+Logs print counts, no job uploads an artifact, the issue gives counts per tier and check.
+`tests/battle/test_privacy.py` guards public files and commit messages. Moved to the vault
+the same day: the battle files committed earlier on the branch (git history is kept as it
+is, without a force push), and the per-site evidence of the live checks 001 to 008 with
+their fixtures and golden files; docs/results.md became aggregates by category. Public
+live checks (`checks/request.yml`) now accept practice sites only. Where docs/decisions.md
+and docs/incidents.md named non-practice sites, the names were replaced by categories: an
+exception to "do not rewrite old entries", made for this decision.

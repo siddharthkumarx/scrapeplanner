@@ -14,8 +14,8 @@ authors:
 repository-code: "https://github.com/siddharthkumarx/scrapeplanner"
 url: "https://github.com/siddharthkumarx/scrapeplanner"
 license: MIT
-version: "0.1.1"
-date-released: "2026-12-08"
+version: "0.2.0"
+date-released: "2026-12-09"
 keywords:
   - web scraping
   - robots.txt

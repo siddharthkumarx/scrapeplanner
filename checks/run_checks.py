@@ -29,10 +29,13 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 from rich.console import Console
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from battle.sitelist import PRACTICE_HOSTS
 from scrapeplanner import __version__
 from scrapeplanner.models import (
     METHOD_SHORT,
@@ -80,6 +83,9 @@ def load_request(path: Path) -> dict[str, Any]:
             raise SystemExit(f"request.yml: unknown expected_platform {expected!r}")
         if target["name"] in names:
             raise SystemExit(f"request.yml: duplicate target {target['name']}")
+        if urlsplit(str(target["url"])).hostname not in PRACTICE_HOSTS:
+            # Results here are public: other sites go through the battle's private vault.
+            raise SystemExit("request.yml: public live checks are for practice sites only")
         names.add(target["name"])
     return data
 

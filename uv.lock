@@ -1075,6 +1075,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+battle = [
+    { name = "playwright" },
+]
 dev = [
     { name = "hatchling" },
     { name = "mypy" },
@@ -1102,6 +1105,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+battle = [{ name = "playwright", specifier = ">=1.64" }]
 dev = [
     { name = "hatchling", specifier = ">=1.27" },
     { name = "mypy", specifier = ">=2.4" },

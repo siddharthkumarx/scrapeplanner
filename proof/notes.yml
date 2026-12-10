@@ -1,0 +1,23 @@
+# One line per battle run where its row in proof/README.md needs context, and the pair of
+# runs that proof/README.md compares. Words only: every number in proof/ comes from
+# proof/runs/<run>.json.
+battle-2026-12-09: >-
+  calibration: the battle's own readings were corrected after this run (docs/battle.md,
+  First runs)
+battle-2026-12-09-2: >-
+  scrapeplanner 0.1.1 with the readings of that hour; two sites of its list were replaced
+  afterwards
+battle-2026-12-09-3: >-
+  cancelled by the maintainer minutes after it started, to correct a battle reading first;
+  held, as too few sites were reached
+battle-2026-12-09-4: >-
+  before: scrapeplanner 0.1.1's code (planner_ref e09ec36) on the final list and readings
+battle-2026-12-09-5: >-
+  after the fixes, but judged with a battle bug (the schema.org type of a plan was read by
+  an old rule); superseded by the next run
+battle-2026-12-09-6: >-
+  after: the fixes of 0.2.0 (rules learned from the battle) on the same list and readings
+compare:
+  before: battle-2026-12-09-4
+  after: battle-2026-12-09-6
+  title: the rules learned from the first battle runs (9 Dec 2026)

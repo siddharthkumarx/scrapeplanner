@@ -10,7 +10,9 @@ Usage::
   site (run ``HERO_RUN``); every terminal line is produced by the real report renderer
   (``scrapeplanner.output.terminal``) from the committed ``report.json``.
 * ``assets/ladder.svg`` and ``assets/ladder-still.svg``: the method ladder with the best
-  method per site of the 30-site results run (``RESULTS_RUN``).
+  method per site of the latest published battle run (its aggregate in ``proof/runs/``).
+* ``assets/battle.svg`` and ``proof/trend.svg`` (with stills): the latest published battle
+  run and every published run (``battle_visuals.py``, from ``checks/results/battle-*``).
 * ``assets/src/social-preview.svg`` and ``assets/src/linkedin-demo.svg``: rendered to
   ``assets/social-preview.png`` and ``media/linkedin-demo.mp4`` by ``media.py``.
 
@@ -20,24 +22,25 @@ Every count comes from those runs' files. Nothing is typed in by hand.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import battle_visuals as bv
 import svgkit as k
 from rich.segment import Segment
 
+from battle import publish as battle_publish
 from scrapeplanner.models import MethodPlan, Report
 from scrapeplanner.output.terminal import renderables
 
 ROOT = k.ROOT
 HERO_RUN = "009-practice"
 HERO_SITE = "webscraper-io-static"
-RESULTS_RUN = "008-sites"
 ASSETS = ROOT / "assets"
 W = 1000
 PAD = 40
@@ -46,16 +49,6 @@ PAD = 40
 def load_report(site: str, run: str = HERO_RUN) -> Report:
     path = ROOT / "checks" / "results" / run / site / "report.json"
     return Report.model_validate_json(path.read_text(encoding="utf-8"))
-
-
-def results_rows(run: str = RESULTS_RUN) -> list[Report]:
-    summary = json.loads((ROOT / "checks" / "results" / run / "summary.json").read_text("utf-8"))
-    reports = []
-    for row in summary["rows"]:
-        path = ROOT / "checks" / "results" / run / row["name"] / "report.json"
-        if path.exists():
-            reports.append(Report.model_validate_json(path.read_text(encoding="utf-8")))
-    return reports
 
 
 def day(iso: str) -> str:
@@ -333,16 +326,17 @@ RUNGS = [
 ]
 
 
-def method_counts(reports: list[Report]) -> tuple[Counter[str], int]:
-    counts: Counter[str] = Counter(r.plan.recommended for r in reports if r.plan.recommended)
-    not_fit = sum(1 for r in reports if r.plan.verdict == "not_a_fit")
-    return counts, not_fit
+RUNG_KEYS = ("feed_api", "structured_data", "embedded_json", "html", "browser")
 
 
-def ladder(reports: list[Report]) -> k.Canvas:
-    counts, not_fit = method_counts(reports)
-    total = len(reports)
-    when = day(reports[0].started_at)
+def ladder(run: dict[str, Any]) -> k.Canvas:
+    """The method ladder with the best method per site of one battle run (aggregates)."""
+    methods: dict[str, int] = run["methods"]
+    counts: Counter[str] = Counter({k: v for k, v in methods.items() if k in RUNG_KEYS})
+    not_fit = methods.get("not_a_fit", 0)
+    total = int(run["overall"]["reached"])
+    when = day(run["meta"]["finished_at"])
+    name = run["meta"]["run"]
     row_h, gap, top = 150, 22, 168
     canvas = k.Canvas(width=W, height=0, title="", desc="", duration=8.0)
     heading = "Cheapest method first"
@@ -395,7 +389,7 @@ def ladder(reports: list[Report]) -> k.Canvas:
             )
         )
         n = counts.get(key, 0)
-        stat = f"best on {n} of {total}"
+        stat = f"best on {n:,} of {total:,}"
         canvas.add(
             canvas.text(PAD + 128, y + 62, label, size=36, weight=800, fill=k.HEAD, heading=True)
         )
@@ -426,12 +420,12 @@ def ladder(reports: list[Report]) -> k.Canvas:
             x = right - (len(icons) - j) * step + (step - icon_size)
             canvas.add(k.icon(name, x, y + 84, icon_size, k.MUTED))
     foot_y = top + len(RUNGS) * (row_h + gap)
-    foot = f"{not_fit} of {total} sites not a fit: blocked, challenged or disallowed"
+    foot = f"{not_fit:,} of {total:,} not a fit: blocked, challenged, disallowed"
     canvas.add(canvas.card(PAD, foot_y, W - 2 * PAD, 96))
     canvas.add(f'<rect x="{PAD}" y="{foot_y}" width="10" height="96" rx="5" fill="{k.CHANGE}"/>')
     canvas.add(canvas.text(PAD + 36, foot_y + 59, foot, size=30, weight=700, fill=k.HEAD))
     assert PAD + 36 + k.measure(foot, 30, weight=700) <= W - PAD - 20, foot
-    source = f"Best method per site: run {RESULTS_RUN}, {total} public sites, {when}"
+    source = f"Best method per site: battle {when}, {total:,} sites reached"
     canvas.add(canvas.text(PAD, foot_y + 156, source, size=30, fill=k.MUTED, bg=k.CANVAS))
     assert PAD + k.measure(source, 30) <= W - PAD, source
     canvas.height = foot_y + 196
@@ -439,54 +433,10 @@ def ladder(reports: list[Report]) -> k.Canvas:
     canvas.desc = (
         "Five methods from cheapest to most expensive: feed or API, structured data, "
         "embedded JSON, HTML, headless browser. The first one that works and reaches every "
-        f"record is recommended. Best method per site in run {RESULTS_RUN} ({total} public "
-        f"sites, {when}): "
+        f"record is recommended. Best method per site in battle run {name} ({total:,} sites "
+        f"reached, {when}): "
         + ", ".join(f"{label} {counts.get(key, 0)}" for key, label, _, _ in RUNGS)
         + f"; {not_fit} of {total} sites were not a fit."
-    )
-    return canvas
-
-
-# -- social preview (rendered to PNG by media.py) ---------------------------------------
-
-
-def social(report: Report, reports: list[Report]) -> k.Canvas:
-    total = len(reports)
-    good = sum(1 for r in reports if r.plan.verdict == "good")
-    _, rec, html = method_estimates(report)
-    canvas = k.Canvas(width=1280, height=640, title="scrapeplanner", desc="")
-    canvas.add(
-        canvas.text(
-            80, 168, "scrapeplanner", size=96, weight=800, fill=k.HEAD, bg=k.CANVAS, heading=True
-        )
-    )
-    for i, line in enumerate(
-        ("Point it at a URL. It tells you the cheapest", "polite way to collect the data.")
-    ):
-        canvas.add(
-            canvas.text(80, 252 + i * 56, line, size=40, weight=500, fill=k.BODY, bg=k.CANVAS)
-        )
-    cards = [
-        (
-            f"{report.site}, {day(report.started_at)}",
-            f"{rec:,} requests for {report.plan.items:,}, not {html:,}",
-        ),
-        (
-            f"{total} public sites, {day(reports[0].started_at)}",
-            f"{good} good fit, {max(r.requests_used for r in reports)} requests at most",
-        ),
-    ]
-    for i, (line1, line2) in enumerate(cards):
-        x = 80 + i * 568
-        canvas.add(canvas.card(x, 400, 552, 150))
-        canvas.add(f'<rect x="{x}" y="400" width="10" height="150" rx="5" fill="{k.GOOD}"/>')
-        canvas.add(canvas.text(x + 34, 460, line1, size=30, weight=700, fill=k.HEAD))
-        canvas.add(canvas.text(x + 34, 510, line2, size=30, weight=500, fill=k.BODY))
-        for content, weight in ((line1, 700), (line2, 500)):
-            assert k.measure(content, 30, weight=weight) <= 552 - 54, content
-    canvas.desc = (
-        "scrapeplanner: point it at a URL and it tells you the cheapest polite way to collect "
-        "the data."
     )
     return canvas
 
@@ -496,13 +446,22 @@ def social(report: Report, reports: list[Report]) -> k.Canvas:
 
 def build() -> dict[Path, str]:
     report = load_report(HERO_SITE)
-    reports = results_rows()
+    runs = battle_publish.published()
+    assert runs, "no published battle run in proof/runs/"
     out: dict[Path, str] = {}
-    for name, canvas in (("hero", hero(report)), ("ladder", ladder(reports))):
+    scenes = [("hero", hero(report)), ("ladder", ladder(runs[-1]))]
+    for name, canvas in scenes:
         out[ASSETS / f"{name}.svg"] = canvas.render(animated=True)
         out[ASSETS / f"{name}-still.svg"] = canvas.render(animated=False)
     out[ASSETS / "src" / "linkedin-demo.svg"] = video_scene(report).render(animated=True)
-    out[ASSETS / "src" / "social-preview.svg"] = social(report, reports).render(animated=False)
+    # The battle: README visual, the proof trend, and the social preview's numbers.
+    for path, canvas in (
+        (ASSETS / "battle", bv.battle(runs[-1])),
+        (ROOT / "proof" / "trend", bv.trend(runs)),
+    ):
+        out[path.with_suffix(".svg")] = canvas.render(animated=True)
+        out[path.parent / f"{path.name}-still.svg"] = canvas.render(animated=False)
+    out[ASSETS / "src" / "social-preview.svg"] = bv.social(runs[-1]).render(animated=False)
     return out
 
 
@@ -516,6 +475,7 @@ def main(argv: list[str]) -> int:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(str(path.relative_to(ROOT)))
             continue
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         print(f"{path.relative_to(ROOT)}  {len(text.encode('utf-8')) / 1024:.0f} KB")
     if stale:

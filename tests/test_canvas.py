@@ -23,16 +23,19 @@ CANVAS = "#F3F8F7"
 CANVAS_RGB = (0xF3, 0xF8, 0xF7)
 SVG_NS = "{http://www.w3.org/2000/svg}"
 README_SVGS = sorted((ROOT / "assets").glob("*.svg"))
+PROOF_SVGS = sorted((ROOT / "proof").glob("*.svg"))
+"""The trend of every battle run in proof/README.md (written once a run is published)."""
 SOURCE_SVGS = sorted((ROOT / "assets" / "src").glob("*.svg"))
-ALL_SVGS = README_SVGS + SOURCE_SVGS
-ANIMATED = [p for p in README_SVGS if not p.stem.endswith("-still")]
-STILLS = [p for p in README_SVGS if p.stem.endswith("-still")]
+ALL_SVGS = README_SVGS + PROOF_SVGS + SOURCE_SVGS
+ANIMATED = [p for p in README_SVGS + PROOF_SVGS if not p.stem.endswith("-still")]
+STILLS = [p for p in README_SVGS + PROOF_SVGS if p.stem.endswith("-still")]
 PNGS = sorted(
     p
     for p in (
         *ROOT.glob("*.png"),
         *(ROOT / "assets").rglob("*.png"),
         *(ROOT / "docs").rglob("*.png"),
+        *(ROOT / "proof").rglob("*.png"),
     )
     if "icons" not in p.parts
 )
@@ -92,7 +95,7 @@ def test_svg_starts_with_the_canvas_and_is_self_contained(path: Path) -> None:
     assert "@font-face" in raw
 
 
-@pytest.mark.parametrize("path", README_SVGS, ids=_ids)
+@pytest.mark.parametrize("path", README_SVGS + PROOF_SVGS, ids=_ids)
 def test_readme_svg_is_1000_px_wide(path: Path) -> None:
     root = ET.parse(path).getroot()
     assert root.get("viewBox", "").split()[2] == "1000"

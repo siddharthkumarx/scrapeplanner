@@ -19,6 +19,9 @@ _WINDOW_STATE = re.compile(
     r"__INITIAL_DATA__|__STATE__|__DATA__|__APP_STATE__|__SERVER_DATA__)\s*=\s*"
 )
 _NUXT2 = re.compile(r"window\.__NUXT__\s*=")
+_ANY_WINDOW = re.compile(r"\bwindow\.([A-Za-z_$][\w$]*)\s*=\s*(?=[{\[])")
+"""Any other global a page assigns a JSON literal to (a framework's or a site's own state)."""
+MIN_WINDOW_JSON_BYTES = 5_000
 _NEXT_FLIGHT = "self.__next_f.push("
 
 
@@ -56,6 +59,48 @@ def _locator(script: Script) -> str:
         if attr.startswith("data-"):
             return f"script[{attr}]"
     return f"script[type={script.type}]"
+
+
+_NAME_KEYS = frozenset({"title", "name", "headline", "text"})
+
+
+def _has_records(value: Any, budget: int = 50_000) -> bool:
+    """A list of at least three objects that carry a title or name: records, not config."""
+    stack = [value]
+    while stack and budget > 0:
+        budget -= 1
+        item = stack.pop()
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            named = [v for v in item if isinstance(v, dict) and _NAME_KEYS & set(v)]
+            if len(named) >= 3:
+                return True
+            stack.extend(item)
+    return False
+
+
+def _window_json(text: str, size: int) -> EmbeddedBlob | None:
+    """``window.<name> = {...}`` with a JSON literal of 5 KB or more that holds records (a
+    list of objects with a title or name): inline state a plain HTTP client can read,
+    whatever the framework (a hosted job board, a store). Configuration objects do not count."""
+    if size < MIN_WINDOW_JSON_BYTES:
+        return None
+    for match in _ANY_WINDOW.finditer(text):
+        start = match.end()
+        try:
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+        except (json.JSONDecodeError, RecursionError):
+            continue
+        if end >= MIN_WINDOW_JSON_BYTES and _has_records(value):
+            return EmbeddedBlob(
+                kind="json_script",
+                locator=f"window.{match.group(1)}",
+                bytes=end,
+                keys=_keys(value),
+                details={"format": "json"},
+            )
+    return None
 
 
 def detect(doc: HtmlDoc) -> EmbeddedStateReport:
@@ -122,6 +167,8 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                     details={"format": "json" if value is not None else "javascript"},
                 )
             )
+        elif blob := _window_json(text, size):
+            blobs.append(blob)
         elif script.type in ("application/json", "text/json") and size >= MIN_JSON_SCRIPT_BYTES:
             value = _json_after(text, 0)
             blobs.append(

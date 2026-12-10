@@ -1,0 +1,15 @@
+# gitleaks false positives in history: cookie names with embedded vendor IDs (such as
+# _pk_id.<site>, incap_ses_<id>) in two per-site files the battle workflow committed on
+# 9 Dec 2026, before its data moved to the private vault (D-022). History is kept as is.
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:299
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:345
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:358
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:388
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:667
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:842
+3e81b80e2469bf69a0b15b3b36cfd0d40cd853b8:checks/results/battle-2026-12-09/sites.jsonl:generic-api-key:882
+9044d7d34104e404e8473d7cec723aaa8b48def8:checks/results/battle-2026-12-09-2/sites.jsonl:generic-api-key:299
+9044d7d34104e404e8473d7cec723aaa8b48def8:checks/results/battle-2026-12-09-2/sites.jsonl:generic-api-key:345
+9044d7d34104e404e8473d7cec723aaa8b48def8:checks/results/battle-2026-12-09-2/sites.jsonl:generic-api-key:667
+9044d7d34104e404e8473d7cec723aaa8b48def8:checks/results/battle-2026-12-09-2/sites.jsonl:generic-api-key:842
+9044d7d34104e404e8473d7cec723aaa8b48def8:checks/results/battle-2026-12-09-2/sites.jsonl:generic-api-key:882

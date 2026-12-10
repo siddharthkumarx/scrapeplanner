@@ -1,0 +1,186 @@
+# The battle
+
+Every Saturday (`.github/workflows/battle.yml`, also started by hand with
+`workflow_dispatch`) scrapeplanner's plan is checked on 1,000 public pages in five tiers,
+and every claim it makes is checked by a second method. The question it answers: **how
+often is the plan right?** The aggregates of every run are committed by
+github-actions[bot] to [proof/](../proof/) (`proof/runs/<run>.json`); the per-site data is
+private (see Privacy).
+
+## Privacy
+
+The site list, the per-site results, the labels and the review queue live in a private
+repository (the vault), in a folder named after this repository: `sites.yaml`,
+`results/<run>/`, `labels.yaml`, `review/`. The workflow reads and writes it over SSH with
+a deploy key kept in the Actions secret `BATTLE_VAULT_KEY`; without the secret, or when a
+push to the vault fails, the run fails closed and publishes nothing. This public
+repository keeps only aggregates: proof/ (per run: date, counts, rates with their 95%
+intervals, per tier, per category and per recommended method, Actions minutes,
+`history.csv`, the trend), the README section and this method. No hostname, URL, store or
+brand name, per-site row, feature, label, review case or excerpt is written to a public
+file, a commit message, an Actions log or an artifact (a public repository's logs and
+artifacts are readable by anyone): the jobs print counts only and upload no artifact.
+`tests/battle/test_privacy.py` fails when a public file holds a hostname of the vault's
+site list or a URL that is not a scraping practice site, the project's own infrastructure
+or an endpoint the detectors name; the battle workflow runs it with the vault before it
+publishes anything. Scraping practice sites (tier 1) may be named. The live checks of
+`checks/request.yml`, whose results are public, accept practice sites only. The per-site
+evidence of the earlier live checks (runs 001 to 008, their fixtures and golden files)
+moved to the vault on 9 Dec 2026; the golden tests replay it when `BATTLE_VAULT` points
+there, and the practice-site fixtures stay public.
+
+## Rules that never bend
+
+- Detection and planning only: no bypass, no stealth or fingerprint change, no CAPTCHA
+  solving, no proxy or IP rotation, no retry around a block. A block or a challenge (any
+  401, 403, 429 or 503, or a challenge page) stops every later request to that host in that
+  run, and is recorded.
+- robots.txt is checked for every URL the battle requests, for both `scrapeplanner-battle`
+  and `scrapeplanner`; a robots.txt that cannot be read means "disallow everything".
+- At most one request every 2 seconds per host, across the whole run: one gate per shard
+  paces scrapeplanner's own requests, the battle's requests and its browser loads, and all
+  sites of one registrable domain run in the same shard.
+- scrapeplanner keeps its own limit of 10 requests per site; the battle adds at most 5
+  verification requests per site. A browser page load counts as one; the scripts and data
+  requests the page makes itself are counted and recorded (`browser_subrequests`), and the
+  browser loads no images, fonts or media.
+- User agent: `scrapeplanner-battle/<version> (+https://github.com/siddharthkumarx/scrapeplanner/blob/main/docs/battle.md)`.
+- Public pages only: the site list refuses login, cart, checkout, account and search
+  pages (`battle/sitelist.py`), and the never-list refuses Amazon, Walmart, eBay, Google,
+  LinkedIn, Facebook and Meta, Instagram, X and other social networks, with their
+  subsidiaries.
+- No page body is stored anywhere: the vault keeps only the claims scrapeplanner records,
+  the features the battle reads (header and cookie names, script hosts, counts, JavaScript
+  globals that name a platform or vendor), the checks and the labels, and text excerpts of
+  at most 300 characters for the cases the two readings cannot decide.
+
+## The site list
+
+| Tier | What | Where the sites come from | Right answer |
+|---|---|---|---|
+| 1 | Practice sites | books.toscrape.com, quotes.toscrape.com and its JavaScript pages, the webscraper.io test sites, scrapethissite.com, web-scraping.dev, scrapingcourse.com, scrapingclub.com, the Oxylabs sandbox, scrapeme.live and similar sandboxes, several pages each | known for many pages (`known:` in the list) |
+| 2 | Platform stores | Shopify stores whose Terms were read by the author's price-monitoring projects, stores those projects found on other platforms, and WooCommerce and BigCommerce stores from desk research | a feed or structured data with matching records |
+| 3 | JavaScript-heavy sites | Next.js, Nuxt and other framework sites, headless and single-page stores, single-page apps whose data needs a browser | the right rendering call and a method that delivers |
+| 4 | Public data sources | Greenhouse, Lever and Ashby boards whose provider Terms were read by the author's job-postings project, CKAN, Socrata and Opendatasoft portals, documentation, news and blogs | the public API or structured data |
+| 5 | Protected sites | sites known to run Cloudflare, Akamai, DataDome, HUMAN, Imperva, Kasada or AWS WAF bot management; read only up to the first block or challenge | the right vendor and an honest "stop" plan |
+
+Every site records, in the vault's `sites.yaml`, the robots.txt check and the Terms of
+Service check with the date it was made (`python -m battle.termscheck` in the workflow's
+`terms` mode, then `python -m battle.sitelist apply`). The Terms rule fails closed: a Terms page that names
+robots, spiders, scrapers, crawlers, bots, data mining or automated means anywhere, unless
+that sentence clearly permits it, or that forbids commercial reuse of the content, is a
+ban, and the site is skipped. `unreadable` means the Terms page could not be read (most
+often because the site blocked or challenged the check); such a site stays in the list and
+the battle reads it only up to its first block. A site whose page robots.txt disallows is
+skipped too. Skipped sites stay in the list and are counted as skipped.
+
+The pool had 1,045 candidates after the second check; it was cut to 1,000 by removing the
+most repetitive ones (more category pages of one practice site, more tag and author pages of
+another, more Shopify stores from one source), never a skipped site. Two sites were then
+replaced by two of the same tiers, because this repository must name their hosts as its own
+infrastructure (the package index and a site builder's domain).
+
+## One site, step by step
+
+1. **scrapeplanner** runs on the page as a user would run it (`analyze()`, 10 requests at
+   most, 2 seconds apart), recorded to a temporary directory. Its report gives the claims.
+2. **A plain browser load** of the same page (headless Chromium as Playwright ships it,
+   the battle's user agent, no stored cookies): the rendered page, its headers, the cookies
+   it set, the hosts and paths it requested, and JavaScript globals.
+3. **The cheapest method in the plan is run** on that listing page, by the battle's own
+   readers (`battle/records.py`), which do not use scrapeplanner's detectors.
+4. **One record is matched** against the browser load: its name (and its price, when the
+   method gives one) must appear in the rendered page; if the listing does not show it, the
+   record's own page is loaded in the browser (one more verification request).
+5. **The checks** below compare each claim with the second reading
+   (`battle/judge.py`, `battle/signatures.py`).
+
+## The truth table
+
+| Claim of scrapeplanner | Second method | Right when | Wrong when | Undecided (review) when |
+|---|---|---|---|---|
+| **Plan worked** (headline): the recommended method | the method run on one listing page: the feed URL of the plan (Shopify `products.json`, WooCommerce Store API, WordPress REST, Greenhouse, Lever, Ashby, CKAN, RSS, Atom, JSON Feed), the page's JSON-LD and microdata of the claimed type, its inline state (a list, or the one object of a detail page), its repeated HTML items, or the browser's; on a page with no list, the share of the rendered page's text lines found in the raw HTML | records with the promised fields (name, price, URL for products; name and URL for jobs, datasets and posts; whatever fields the plan names for structured data) and one record matches the plain browser load (a name may be shown cut short); for HTML on a page with no list, at least 60% of its rendered text lines are in the raw HTML; for a browser plan, the browser shows the content | the method returns an error or no records while the page shows some, or records without a promised field, or (HTML) the records appear only after JavaScript (the raw page has no list of its own, or one less than half the size), or at most 20% of the rendered text is in the raw HTML: a **wrong claim**, the worst error | records came back but none was found in the browser reading, the raw page and the browser show different lists, a feed page larger than 5 MB, or the reader cannot tell. A feed and a page that both show no records (an empty job board) are not judged |
+| **Rendering**: raw HTML or embedded JSON (no browser needed) or browser needed | key values of this page (the rendered page's list of records, else the method's records the rendered page shows, else the raw page's list) searched in the raw HTML (visible text and page source) and in the rendered page | the claim agrees: at least half of the key values in the raw HTML means no browser needed; none in the raw HTML but in the rendered page means browser needed | the claim disagrees | in between, or the known answer of a practice page disagrees with the reading |
+| **Platform** | JavaScript globals and requests of the browser load (`window.Shopify`, `BCData`, Magento's `require` paths, `wc` and the Store API, `__NEXT_DATA__`, `__NUXT__`, `/_next/static/`...), in the same precedence as scrapeplanner (commerce, job boards, data portals, site builders, docs generators, frameworks, libraries); the known platform of hosted boards and recon'd stores | the same name | scrapeplanner named another platform, or none where one runs | the browser shows no platform runtime |
+| **Feed** (part of the plan check) | the plan's feed URL requested again | it answers with the expected shape | it does not | the site refused it (the host stops) |
+| **Anti-bot vendor** | vendors in the browser load: headers of its own request, the cookies of the site's own domain set by header or script (`__cf_bm`, `_abck`, `datadome`, `_px3`, `incap_ses_`, `aws-waf-token`...), requests to the site's own hosts or to a vendor's sensor and challenge hosts (never a third-party widget's), challenge pages; for a host that stopped scrapeplanner, the battle's own table over the recorded responses. No probe request is ever sent | the same set of vendors | a vendor was missed | a vendor was named but not seen |
+| **Honest stop** (reported for tier 5) | the same readings | met a block or challenge and the plan stops (not a fit, or with care when only an optional probe was refused); or bot management named, the plan slowed to 5 s and capped | met a block and still recommended a method; named bot management and did not slow down; said "good fit" and the battle was then refused | |
+| **Request estimate** for 1,000 records, where the plan counts feed or listing pages (a plan of one detail page per record is not measured: the battle loads no detail pages) | the endpoint's own total (`X-WP-Total`, CKAN `count`, every job in one Greenhouse or Ashby response), the last predicted Shopify page, or the records on the listing page and the highest page number it links | within a factor of 2 | outside it | |
+
+Rates are right / (right + wrong); undecided cases are reported next to them. The headline
+**plan worked** rate is right / (right + wrong + undecided) over the sites with a
+recommended method: a case the two readings cannot decide counts as not worked until it is
+reviewed. All rates carry a 95% Wilson score interval.
+
+## Review and labels
+
+Cases the pair cannot decide go to the vault's `review/<run>.yaml` with the features
+behind them (their text excerpts in `review/<run>/`). Each one is labelled in the vault's
+`labels.yaml`: the run, the site id, the check, `right` or `wrong`, and a one-line reason.
+The owner's review is the final say. After a change to the labels,
+`python -m battle.collect --relabel <run>` (with `BATTLE_VAULT` set) recomputes the run's
+metrics and its aggregate, and `python -m battle.publish` the README section and proof/.
+The count of open cases is public; the cases are not.
+
+## Publishing, holding, issues
+
+- A run is **held**, not published, when a shard is missing, when it reached fewer than
+  80% of the runnable sites, or fewer than half of any tier's. A held run's aggregate is
+  committed with `status: held` and changes neither the README nor proof/'s trend.
+- A published run rewrites the README section "Battle-tested on real sites", proof/
+  (README, history.csv, the trend SVG), `assets/battle.svg` and the social preview, all
+  from `metrics.json` (`python -m battle.publish`).
+- A wrong check that was not wrong in the previous published run is a new disagreement: the
+  run opens the GitHub issue labelled `battle`, or comments on the open one, with counts per
+  tier and check only; the cases are in the vault.
+
+## Sharding and cost
+
+16 shards, each a job under 30 minutes: a shard stops starting new sites after 21 minutes
+and records the rest as not reached. Each shard pushes its own file to the vault; the
+collect job merges them. `planner_ref` battles the scrapeplanner code of an earlier commit
+(for a before and after on the same list); `collect_only` collects a run's shards again. Sites of one registrable domain share a shard; inside
+a shard six workers run sites in turn across domains, paced per host by one gate. The
+Actions minutes of each run are in its `metrics.json` and in proof/.
+
+## First runs (9 Dec 2026)
+
+- **Shakedown** (cancelled, nothing published): showed bugs of the battle itself, among
+  them names read without the space between child elements, third-party widgets' cookies
+  counted as the site's anti-bot vendor, and a block on an API host stopping the page's
+  host.
+- **`battle-2026-12-09`, calibration**: its 31 wrong claims and 215 undecided cases were
+  read one by one; most were the battle's own readings (a card's price heading read as its
+  name, a microdata name on a link read as its URL, a feed page cut at 5 MB read as empty,
+  an empty job board counted against the plan, a side widget's list taken for the page's
+  records). They were corrected before the next run, and its numbers stay as recorded.
+- **`battle-2026-12-09-2`**: scrapeplanner 0.1.1 with the readings of that hour. Its list
+  then lost two sites to the privacy rules (see The site list), and the battle learned to
+  read a JSON state assigned to any `window` global, so the comparison was run again.
+- **`battle-2026-12-09-4`, before**: scrapeplanner 0.1.1's code (`planner_ref`) on the final
+  list with the final readings. Its wrong claims and misses gave the rules of 0.2.0, each
+  generic and tested on a case rebuilt from the recorded features
+  (`tests/unit/test_battle_rules.py`): a hosted job board that redirects to a careers page
+  keeps its board API; an empty feed is not the plan; a page's own records come before its
+  reviews; a 4xx page gets no browser plan; records in a JSON state assigned to a `window`
+  global are embedded JSON; Socrata portals get their catalog API; Akamai's NetStorage and
+  cache headers, HUMAN's `_pxAppId` in any script and the AWS WAF SDK name their vendor;
+  React Router's framework context is Remix.
+- **`battle-2026-12-09-5`**: the 0.2.0 code, judged with a battle bug (the schema.org type
+  of a plan was recomputed by the old rule instead of read from the plan); superseded.
+- **`battle-2026-12-09-6`, after**: the 0.2.0 code on the same list with the same readings.
+  The before and after, per measure and per tier with their 95% intervals, are in
+  [proof/](../proof/), generated from the two runs' aggregates.
+
+## Files
+
+| Path | What |
+|---|---|
+| `battle/vault.py`, `battle/sitelist.py` | where the private data is; the site list's rules |
+| `battle/run.py` | one shard: scrapeplanner, then the second reading, per site |
+| `battle/records.py`, `battle/signatures.py`, `battle/browser.py` | the second reading |
+| `battle/judge.py`, `battle/metrics.py` | the checks and the metrics |
+| `battle/collect.py`, `battle/publish.py`, `battle/issue.py` | merge, measure, publish, open the issue |
+| `proof/runs/<run>.json` | the aggregates of one run (public) |
+| `proof/README.md`, `proof/history.csv`, `proof/trend.svg` | every run (public) |
+| vault: `sites.yaml`, `results/<run>/`, `labels.yaml`, `review/`, `terms/`, `legacy/` | the private data |

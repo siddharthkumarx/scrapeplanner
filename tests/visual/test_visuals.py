@@ -24,8 +24,10 @@ import browser as chromium_tools  # noqa: E402
 import build  # noqa: E402
 
 pytestmark = pytest.mark.visual
-ANIMATED = ["hero", "ladder"]
 ASSETS = ROOT / "assets"
+ANIMATED = [ASSETS / "hero.svg", ASSETS / "ladder.svg"]
+# The battle visual (README) and the trend (proof/), once a battle run is published.
+ANIMATED += [p for p in (ASSETS / "battle.svg", ROOT / "proof" / "trend.svg") if p.exists()]
 
 # Computed state of every element: what a reader sees, independent of antialiasing (I-010).
 STATE_JS = """() => [...document.querySelectorAll('svg *')].map(el => {
@@ -59,19 +61,18 @@ def _states(browser: Any, svg: Path, *, motion: str, at: float | None) -> tuple[
     return count, states
 
 
-@pytest.mark.parametrize("name", ANIMATED)
-def test_reduced_motion_and_the_still_show_the_final_frame(name: str) -> None:
+@pytest.mark.parametrize("svg", ANIMATED, ids=lambda p: p.relative_to(ROOT).as_posix())
+def test_reduced_motion_and_the_still_show_the_final_frame(svg: Path) -> None:
     """Under reduced motion nothing moves and every element looks as at the end of the loop;
     the -still.svg (the README's reduced-motion source) looks the same. Compared element by
     element (computed opacity, transform and visibility), not by pixels."""
-    svg = ASSETS / f"{name}.svg"
     loop = float(ET.parse(svg).getroot().get("data-loop-seconds", "0"))
     with chromium_tools.chromium() as browser:
         moving, final = _states(browser, svg, motion="no-preference", at=loop - 0.05)
         _, early = _states(browser, svg, motion="no-preference", at=0.05)
         reduced_count, reduced = _states(browser, svg, motion="reduce", at=None)
         still_count, still = _states(
-            browser, ASSETS / f"{name}-still.svg", motion="reduce", at=None
+            browser, svg.with_name(f"{svg.stem}-still.svg"), motion="reduce", at=None
         )
     assert moving > 0
     assert reduced_count == 0

@@ -1,0 +1,3371 @@
+{
+ "meta": {
+  "run": "battle-2026-12-09-3",
+  "version": "0.1.1",
+  "commit": "90dd8d7f61eea5c035720f2e4a3b300f020f5094",
+  "planner_ref": "e09ec36",
+  "workflow_run": "https://github.com/siddharthkumarx/scrapeplanner/actions/runs/48300265308",
+  "started_at": "2026-12-09T12:20:32+00:00",
+  "finished_at": "2026-12-09T12:20:32+00:00",
+  "user_agent": "scrapeplanner-battle/0.1.1 (+https://github.com/siddharthkumarx/scrapeplanner/blob/main/docs/battle.md)",
+  "shards_seen": 0,
+  "shards_expected": 16,
+  "actions_minutes": 19.0,
+  "labels_applied": 0,
+  "hold": [
+   "16 of 16 shards missing",
+   "reached 0 of 814 runnable sites",
+   "tier 1 reached 0 of 173",
+   "tier 2 reached 0 of 190",
+   "tier 3 reached 0 of 133",
+   "tier 4 reached 0 of 197",
+   "tier 5 reached 0 of 121"
+  ],
+  "status": "held",
+  "review_queue": 0
+ },
+ "overall": {
+  "sites": 1000,
+  "skipped_robots": 65,
+  "skipped_terms": 121,
+  "runnable": 814,
+  "reached": 0,
+  "not_reached": 814,
+  "errors": 0,
+  "plan_worked": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "wrong_claims": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null
+  },
+  "rendering_accuracy": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "platform_accuracy": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "vendor_accuracy": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "estimate_accuracy": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "honest_stop": {
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": null,
+   "undecided": 0
+  },
+  "requests": {
+   "total": 0,
+   "scrapeplanner_total": 0,
+   "verification_total": 0,
+   "per_site_mean": null,
+   "per_site_max": null,
+   "scrapeplanner_max": null,
+   "browser_subrequests": 0
+  }
+ },
+ "tiers": {
+  "1": {
+   "name": "Practice sites",
+   "sites": 179,
+   "skipped_robots": 6,
+   "skipped_terms": 0,
+   "runnable": 173,
+   "reached": 0,
+   "not_reached": 173,
+   "errors": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "platform_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "vendor_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "estimate_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "honest_stop": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "requests": {
+    "total": 0,
+    "scrapeplanner_total": 0,
+    "verification_total": 0,
+    "per_site_mean": null,
+    "per_site_max": null,
+    "scrapeplanner_max": null,
+    "browser_subrequests": 0
+   }
+  },
+  "2": {
+   "name": "Platform stores",
+   "sites": 219,
+   "skipped_robots": 0,
+   "skipped_terms": 29,
+   "runnable": 190,
+   "reached": 0,
+   "not_reached": 190,
+   "errors": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "platform_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "vendor_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "estimate_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "honest_stop": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "requests": {
+    "total": 0,
+    "scrapeplanner_total": 0,
+    "verification_total": 0,
+    "per_site_mean": null,
+    "per_site_max": null,
+    "scrapeplanner_max": null,
+    "browser_subrequests": 0
+   }
+  },
+  "3": {
+   "name": "JavaScript-heavy sites",
+   "sites": 179,
+   "skipped_robots": 7,
+   "skipped_terms": 39,
+   "runnable": 133,
+   "reached": 0,
+   "not_reached": 133,
+   "errors": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "platform_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "vendor_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "estimate_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "honest_stop": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "requests": {
+    "total": 0,
+    "scrapeplanner_total": 0,
+    "verification_total": 0,
+    "per_site_mean": null,
+    "per_site_max": null,
+    "scrapeplanner_max": null,
+    "browser_subrequests": 0
+   }
+  },
+  "4": {
+   "name": "Public data sources",
+   "sites": 212,
+   "skipped_robots": 3,
+   "skipped_terms": 12,
+   "runnable": 197,
+   "reached": 0,
+   "not_reached": 197,
+   "errors": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "platform_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "vendor_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "estimate_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "honest_stop": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "requests": {
+    "total": 0,
+    "scrapeplanner_total": 0,
+    "verification_total": 0,
+    "per_site_mean": null,
+    "per_site_max": null,
+    "scrapeplanner_max": null,
+    "browser_subrequests": 0
+   }
+  },
+  "5": {
+   "name": "Protected sites",
+   "sites": 211,
+   "skipped_robots": 49,
+   "skipped_terms": 41,
+   "runnable": 121,
+   "reached": 0,
+   "not_reached": 121,
+   "errors": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "platform_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "vendor_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "estimate_accuracy": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "honest_stop": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "requests": {
+    "total": 0,
+    "scrapeplanner_total": 0,
+    "verification_total": 0,
+    "per_site_mean": null,
+    "per_site_max": null,
+    "scrapeplanner_max": null,
+    "browser_subrequests": 0
+   }
+  }
+ },
+ "methods": {},
+ "categories": {
+  "CDN library list": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "CDN site": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, apparel": {
+   "sites": 8,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, audio": {
+   "sites": 10,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, beauty": {
+   "sites": 12,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, coffee and tea": {
+   "sites": 12,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, fitness": {
+   "sites": 15,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, home and kitchen": {
+   "sites": 11,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, outdoor": {
+   "sites": 10,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, pet": {
+   "sites": 10,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, skincare": {
+   "sites": 11,
+   "reached": 0,
+   "skipped": 7,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "Shopify store, tech accessories": {
+   "sites": 9,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "airline": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "app directory": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "app store, Linux apps": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "app store, extensions": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "bank": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blockchain explorer": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blog, company": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blog, open-source project": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blog, personal": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blog, technology": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "blog, web design": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "browser support tables": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "car listings": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "card issuer": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "carmaker site": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "chart gallery": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "classifieds": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "coding practice": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "community site, SvelteKit": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "community templates": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "company blog, Next.js": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "company data": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "component library site": {
+   "sites": 10,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "computation site": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "crypto prices": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "data chart page": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "data visualisation": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "demo gallery": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "design system": {
+   "sites": 6,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "developer tool site": {
+   "sites": 9,
+   "reached": 0,
+   "skipped": 3,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, Ember": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, Hugo": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, MediaWiki": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, MkDocs": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, Next.js": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, Rust crates": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, Sphinx": {
+   "sites": 8,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, TypeScript": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, VitePress": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, charts": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, database": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, framework": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, mdBook": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, runtime": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "documentation, web platform": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "education": {
+   "sites": 6,
+   "reached": 0,
+   "skipped": 5,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "education marketplace": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "electronics maker site": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "encyclopedia article": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "extension marketplace": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "extension registry": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "extension store": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "finance analysis": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "finance data": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "food delivery": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 3,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework blog, Nuxt": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Astro theme gallery": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Capacitor": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Ember": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Gatsby plugin library": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Ionic": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Meteor": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Next.js": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Nuxt module list": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Preact": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Quasar": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Qwik": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Remix": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Solid": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Svelte": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Tailwind CSS": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, TanStack": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Vite": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, Vue": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "framework site, template gallery": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "freelance marketplace": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "game site": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "grocery delivery": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "headless store, Angular demo": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "headless store, Next.js demo": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "headless store, React demo": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "headless store, Shopify Hydrogen demo": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "headless store, demo": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "hotels": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "insurer": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "job and company reviews": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "job board": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "job board, Ashby": {
+   "sites": 50,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "job board, Greenhouse": {
+   "sites": 50,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "job board, Lever": {
+   "sites": 30,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "local business reviews": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "marketplace, handmade": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "marketplace, local": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "marketplace, second-hand": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "marketplace, sneakers": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "module registry": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "music player": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, business": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, finance": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, international": {
+   "sites": 7,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, national": {
+   "sites": 22,
+   "reached": 0,
+   "skipped": 9,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, regional": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, software": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, technology": {
+   "sites": 6,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "news, web design": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "notebook site": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, CKAN demo": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, Opendatasoft": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, city government": {
+   "sites": 7,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, humanitarian": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, national agency": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, national government": {
+   "sites": 6,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, provincial government": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, regional": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "open-data portal, state government": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "package index": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "package registry": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "package registry page": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "package tool": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "parcel delivery": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "payments": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "pharmacy": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "postal service": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, Cloudflare challenge": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, advanced": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, anti-bot challenge": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, book page": {
+   "sites": 12,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, books": {
+   "sites": 25,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, countries": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, crawler tests": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, dynamic loading": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, films": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, frames": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, hockey teams": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, index": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, large page": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, product page": {
+   "sites": 30,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, quotes": {
+   "sites": 23,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, reviews": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, store": {
+   "sites": 65,
+   "reached": 0,
+   "skipped": 5,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, table": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, tables": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "practice, testimonials": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "product updates": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "real estate listings": {
+   "sites": 9,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "rental listings": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "restaurant booking": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "search front end": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "software company site": {
+   "sites": 20,
+   "reached": 0,
+   "skipped": 8,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "software reviews": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "sports league": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "sports news": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "sports scores": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "sports statistics": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, accessories": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, apparel": {
+   "sites": 52,
+   "reached": 0,
+   "skipped": 15,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, audio": {
+   "sites": 24,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, beauty": {
+   "sites": 13,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, bedding": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, coffee & tea": {
+   "sites": 9,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, cycling apparel": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, department": {
+   "sites": 8,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, electronics": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, electronics and books": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, eyewear": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, farm and ranch": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, fitness": {
+   "sites": 18,
+   "reached": 0,
+   "skipped": 4,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, food": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, footwear": {
+   "sites": 5,
+   "reached": 0,
+   "skipped": 3,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, furniture": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, games": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, general": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, grocery": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, home & kitchen": {
+   "sites": 16,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, home improvement": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, jewelry": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, kids": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, luxury": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, office": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, oral care": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, outdoor": {
+   "sites": 15,
+   "reached": 0,
+   "skipped": 8,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, pet": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, rugs": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, skincare": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, sleep": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, sporting goods": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, sportswear": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, supplements": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, tech accessories": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, toys": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, warehouse club": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "store, wearables": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "telecom": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "telehealth store": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "template gallery": {
+   "sites": 7,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "template marketplace": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "tickets": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "tickets, resale": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "toy maker site": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel reviews": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, booking": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, flights": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, hostels": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, hotel search": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, hotels": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, rentals": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "travel, search": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "used cars": {
+   "sites": 2,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "web IDE": {
+   "sites": 4,
+   "reached": 0,
+   "skipped": 2,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "web analytics": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "web app": {
+   "sites": 3,
+   "reached": 0,
+   "skipped": 1,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  },
+  "wine marketplace": {
+   "sites": 1,
+   "reached": 0,
+   "skipped": 0,
+   "plan_worked": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null,
+    "undecided": 0
+   },
+   "wrong_claims": 0
+  }
+ }
+}
