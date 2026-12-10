@@ -7,6 +7,24 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+Round 2 of the rules learned from the battle: the wrong claims and the review queue of run
+`battle-2026-12-09-6` (9 Dec 2026), each rule generic and tested on a case rebuilt from the
+recorded features.
+
+### Fixed
+
+- Rendering: a page with under 700 characters of text whose `<noscript>` asks for
+  JavaScript, or that runs a client-side library (React, Vue, Lit, Angular) as its platform,
+  is planned for a browser. Such pages were planned as server-rendered HTML, and their lists
+  appeared only after JavaScript ran.
+- Embedded state: inline JSON named as a widget's or the site's settings (a reviews
+  widget's settings, a search box, a site builder's viewer model, translations, globals) is
+  no longer planned as the page's records.
+- A React Server Components payload on a page rendered on the server ranks after the HTML:
+  the payload is React's own wire format, and the HTML carries the same records.
+- A hosted job board's or a data portal's own API is probed before the sitemap, so a board
+  URL that redirects over several hosts no longer uses up the request budget first.
+
 ## [0.2.0] - 2026-12-11
 
 The first release measured by the battle: the rules below came from its first runs, and
