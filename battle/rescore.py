@@ -72,7 +72,9 @@ _LOCATORS = {
 }
 _TEXT_LINKS = re.compile(r"([\d,]+) characters of text, ([\d,]+) links")
 _DATA_IN = re.compile(r"(?:data in|also in) (\S+)")
-_SHARE = re.compile(r"(\d+)% of (\d+) key values in the raw HTML .*?, (\d+)% after load")
+_SHARE = re.compile(
+    r"(\d+)% of (\d+) key values in the raw HTML \((\d+)% as visible text\), (\d+)% after load"
+)
 
 
 # -- 1. the planner's inputs, rebuilt from the stored claims ---------------------------------
@@ -249,16 +251,25 @@ def _html_from_stored(row: dict[str, Any]) -> judge.Check:
     raw_items = int(f.get("raw_items") or 0)
     if not browser.get("ok"):
         return judge.Check("undecided", "re-scored: no browser reading to judge the HTML plan")
-    if items >= 3 and m and _number(m.group(2)) == min(items, 20) and int(m.group(3)) >= 50:
-        share = int(m.group(1)) / 100
-        data = {"method": "html", "records": items, "fields": ["name"], "promised": ["name"]}
-        if share >= 0.5:
+    if m and int(m.group(4)) >= 50:
+        share, visible = int(m.group(1)) / 100, int(m.group(3)) / 100
+        if items >= 3 and _number(m.group(2)) == min(items, 20):
+            data = {"method": "html", "records": items, "fields": ["name"], "promised": ["name"]}
+            if share >= 0.5:
+                return judge.Check(
+                    "right", "re-scored: the browser's records are in the raw HTML", data
+                )
+            if share <= 0.1 and (raw_items < 3 or items >= max(6, 2 * raw_items)):
+                return judge.Check(
+                    "wrong", "the page's records appear only after JavaScript runs", data
+                )
+        was = (row.get("checks") or {}).get("plan") or {}
+        if items < 3 and (was.get("label") or was.get("status")) == "right" and visible >= 0.5:
+            # no list in the browser: the key values are the stored plan's records, verified
+            # in the browser, and the raw HTML shows them as text
+            data = {"method": "html", "fields": ["name"], "promised": ["name"]}
             return judge.Check(
-                "right", "re-scored: the browser's records are in the raw HTML", data
-            )
-        if share <= 0.1 and (raw_items < 3 or items >= max(6, 2 * raw_items)):
-            return judge.Check(
-                "wrong", "the page's records appear only after JavaScript runs", data
+                "right", "re-scored: the verified records are visible text in the raw HTML", data
             )
     return judge.Check("undecided", "re-scored: the stored readings cannot judge the HTML plan")
 
@@ -345,7 +356,7 @@ def rejudge(
                 tally["browser reading thinner than the raw page"] += 1
         elif plan_check.get("status") == "wrong" and plan_check.get("method") == "html":
             m = _SHARE.search(str((checks.get("rendering") or {}).get("reason", "")))
-            if m and int(m.group(3)) < 50:
+            if m and int(m.group(4)) < 50:
                 checks["plan"] = judge.Check(
                     "undecided", "re-scored: the browser's list is not shown as text"
                 ).as_dict()

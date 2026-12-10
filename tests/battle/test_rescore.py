@@ -114,3 +114,24 @@ def test_labels_carry_only_where_the_check_is_unchanged(monkeypatch: pytest.Monk
     )
     assert rescore.carry_labels(rows, source, "r") == 2
     assert rows[0]["checks"]["rendering"]["label"] == "wrong"
+
+
+def test_an_html_replan_is_right_when_the_verified_records_are_text_in_the_raw_html() -> None:
+    row = _row(
+        recommended="embedded_json",
+        usable=["embedded_json", "html"],
+        embedded=[{"kind": "next_flight", "bytes": 40000}],
+        method_summary="self.__next_f.push (40,000 bytes)",
+        rendering_reasons=["3,000 characters of text, 40 links", "also in self.__next_f.push"],
+    )
+    row["features"]["browser"]["items"] = 0
+    row["checks"]["plan"] = {"status": "right", "reason": "one matches", "method": "embedded_json"}
+    row["checks"]["rendering"]["reason"] = (
+        "claimed raw, reading raw; 100% of 6 key values in the raw HTML (100% as visible "
+        "text), 100% after load; in the visible text"
+    )
+    out = rescore.rejudge(row, {}, Counter())
+    assert out["claims"]["recommended"] == "html"
+    assert out["checks"]["plan"]["status"] == "right"
+    row["checks"]["plan"]["status"] = "undecided"  # not verified before: cannot tell now
+    assert rescore.rejudge(row, {}, Counter())["checks"]["plan"]["status"] == "undecided"
