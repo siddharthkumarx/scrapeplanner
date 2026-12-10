@@ -330,6 +330,8 @@ def match_record(records: list[Record], text_norm: str, prices: set[str]) -> tup
         if not r.name or not rec.present(r.name, text_norm):
             continue
         number = rec.price_number(r.price) if r.price else ""
+        if number == "0.00":
+            number = ""  # a free item: the page says "free" or shows no price
         if number and number not in prices:
             cents = minor_units(r.price)
             if cents is None or cents not in prices:

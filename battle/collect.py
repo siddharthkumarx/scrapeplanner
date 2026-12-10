@@ -74,12 +74,24 @@ def complete(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+LABELS = ("right", "wrong", "undecided")
+"""A label is the reviewer's verdict on scrapeplanner's claim. ``undecided`` records a review
+whose readings cannot decide the case: it keeps the case open and counted as not worked."""
+
+
 def load_labels() -> list[dict[str, Any]]:
     path = vault.require() / "labels.yaml"
     if not path.exists():
         return []
     data = yaml.safe_load(path.read_text("utf-8")) or {}
-    return list(data.get("labels") or [])
+    labels = list(data.get("labels") or [])
+    for lab in labels:
+        if lab.get("label") not in LABELS or not str(lab.get("reason") or "").strip():
+            raise ValueError(
+                f"labels.yaml: {lab.get('run')} {lab.get('id')} {lab.get('check')}:"
+                f" a label is one of {', '.join(LABELS)}, with a reason"
+            )
+    return labels
 
 
 def apply_labels(rows: list[dict[str, Any]], run: str) -> int:
@@ -102,7 +114,7 @@ def review_queue(rows: list[dict[str, Any]], run: str) -> list[dict[str, Any]]:
     queue = []
     for row in rows:
         for check, item in (row.get("checks") or {}).items():
-            if item["status"] != "undecided" or item.get("label"):
+            if (item.get("label") or item["status"]) != "undecided":
                 continue
             claims = row.get("claims") or {}
             queue.append(
@@ -114,6 +126,7 @@ def review_queue(rows: list[dict[str, Any]], run: str) -> list[dict[str, Any]]:
                     "category": row["category"],
                     "check": check,
                     "reason": item["reason"],
+                    **({"reviewed": item["label_reason"]} if item.get("label") else {}),
                     "claim": _claim_for(check, claims),
                     "features": _features_for(check, row),
                 }
@@ -252,7 +265,7 @@ def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[
     review.parent.mkdir(parents=True, exist_ok=True)
     review.write_text(
         "# Review queue of one battle run: the checks the two readings could not decide.\n"
-        "# Label each case in ../labels.yaml (run, id, check, right or wrong, a reason).\n"
+        "# Label each case in ../labels.yaml: run, id, check, right, wrong or undecided, reason.\n"
         + yaml.safe_dump(
             {"run": run, "cases": queue}, sort_keys=False, width=100, allow_unicode=True
         ),

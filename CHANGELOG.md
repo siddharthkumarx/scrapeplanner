@@ -30,7 +30,7 @@ recorded features.
 - The battle's second reading (docs/battle.md, the truth table): a robot-check page that
   answers 200 is a challenge, and no plan is judged against it; the rendered page's list must
   be shown as text and is never a reviews carousel; inline state is read under more name
-  keys and Nuxt 3 payloads are decoded; prices kept in cents match; a record's own page
+  keys and Nuxt 3 payloads are decoded; prices kept in cents match, and a free item matches on its name; a record's own page
   that names it at another price (the visitor's currency) matches; the battle records the
   rendering inputs (links, script bytes, `<noscript>`) so a stored run can be planned again.
 
