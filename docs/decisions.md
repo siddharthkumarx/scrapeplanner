@@ -319,3 +319,36 @@ their fixtures and golden files; docs/results.md became aggregates by category. 
 live checks (`checks/request.yml`) now accept practice sites only. Where docs/decisions.md
 and docs/incidents.md named non-practice sites, the names were replaced by categories: an
 exception to "do not rewrite old entries", made for this decision.
+
+## D-023 · 2026-12-11 · Fix round 2 from the battle, and re-scored stored runs
+
+Round 2 works from the stored claims, features and verification results of the runs of
+9 Dec 2026 only: no new request, no new battle run (the weekly run on `main` measures
+afresh). The 12 wrong claims of `battle-2026-12-09-6` were all HTML plans whose records
+appeared only after JavaScript. Their causes: three thin client-rendered pages (rule: under
+700 characters with a `<noscript>` warning or a client-side library as the platform means
+a browser); a job board's API skipped for the budget (I-011, API first); three verifier
+errors (a robot-check page answered with 200, a list of logos not shown as text, a
+reviews carousel taken as the list); and five with no named signal in the recorded
+features (two headless store fronts, three thin pages without a `<noscript>` or library),
+for which the battle now records script bytes, links, `<noscript>` and the inline state's
+locators. The re-score counts 5 of the 12 as fixed; the API order and the carousel rule
+need a new reading, so they still count as wrong until the next run. Inline state named
+as settings, and a React Server Components payload on a page rendered on the server, no
+longer outrank the HTML.
+
+Of the 197 review cases, the planner was wrong in 16 (14 re-planned to HTML and now right;
+2 inline states that are a search widget's state or a dictionary of interface strings,
+labelled wrong: the stored features hold no generic signal for them yet), the verifier in
+50 (labelled right, with generic reading fixes for the next run: a record's own page at
+another price, free items, Nuxt 3 payloads, more name keys), and 130 cannot be decided
+from the stored readings (no browser reading, or no record names stored): each is
+labelled `undecided` with its reason, stays open and counts as not worked. One rendering
+claim on a practice page with a known answer is labelled wrong.
+
+A re-scored stored run (`python -m battle.rescore`) is published under the name
+`<run>-rescored`, never as a battle run; a changed plan the stored readings cannot judge
+is undecided, never right. The docs show the figures before, re-judged and with labels,
+so the effect of the code and of the review can be told apart. Protected sites keep the
+honest stop as their right answer: the re-score judges one more tier-5 page as a robot
+check (honest stop 80 of 81 before, 80 of 82 after) and no rule trades a stop for a plan.

@@ -151,3 +151,16 @@ every font face is loaded explicitly; Chromium runs with grayscale
 antialiasing; terminal text sits on whole pixels; the comparison ignores
 sub-pixel smoothing (1-pixel blur, 48-level threshold) but still fails on any
 missing or moved element. The failing renders are uploaded as a CI artifact.
+
+## I-011 · 2026-12-10 · A job board's own API was skipped for the request budget
+
+**What**: in `battle-2026-12-09-6` a Greenhouse board's URL redirected over three hosts
+before its page answered. The redirects, robots.txt of each host and the sitemap used up
+scrapeplanner's 10 requests, so the board's own API, the cheapest method, was never
+probed; the plan fell back to the page's HTML, whose list appeared only after JavaScript:
+a wrong claim.
+
+**Fix**: a hosted job board's or a data portal's own API (Greenhouse, Lever, Ashby, CKAN,
+Socrata), when it is the first feed candidate, is probed before the sitemap
+(`analyze.py`, test in `tests/unit/test_battle_rules.py`). The stored run has no answer of
+that API, so the re-score cannot count the fix; the next battle run measures it.

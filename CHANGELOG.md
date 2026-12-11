@@ -11,6 +11,15 @@ Round 2 of the rules learned from the battle: the wrong claims and the review qu
 `battle-2026-12-09-6` (9 Dec 2026), each rule generic and tested on a case rebuilt from the
 recorded features.
 
+### Added
+
+- `python -m battle.rescore --run <run>`: judges a stored battle run again with the current
+  planner and readings, without a request, and publishes it as a re-scored stored run
+  (docs/battle.md, Re-scored stored runs). The README section and proof/ show the re-score
+  of `battle-2026-12-09-6`, named as such.
+- A review label `undecided`, with its reason, for a case the reviewer's readings cannot
+  decide: it stays open and counts as not worked.
+
 ### Fixed
 
 - Rendering: a page with under 700 characters of text whose `<noscript>` asks for
@@ -28,11 +37,12 @@ recorded features.
 ### Changed
 
 - The battle's second reading (docs/battle.md, the truth table): a robot-check page that
-  answers 200 is a challenge, and no plan is judged against it; the rendered page's list must
-  be shown as text and is never a reviews carousel; inline state is read under more name
-  keys and Nuxt 3 payloads are decoded; prices kept in cents match, and a free item matches on its name; a record's own page
-  that names it at another price (the visitor's currency) matches; the battle records the
-  rendering inputs (links, script bytes, `<noscript>`) so a stored run can be planned again.
+  answers 200 is a challenge, and no plan is judged against it; the rendered page's list
+  must be shown as text and is never a reviews carousel; inline state is read under more
+  name keys and Nuxt 3 payloads are decoded; prices kept in cents match, and a free item
+  matches on its name; a record's own page that names it at another price (the visitor's
+  currency) matches; the battle records the rendering inputs (links, script bytes,
+  `<noscript>`) so a stored run can be planned again.
 
 ## [0.2.0] - 2026-12-11
 

@@ -48,3 +48,5 @@ that is not `done`.
 | 40 | Private vault: per-site data, labels and review moved; aggregates-only proof/; privacy test | done | D-022; the owner adds `BATTLE_VAULT_KEY` |
 | 41 | First improvement loop: calibration, before, fixes with feature-built tests | done | docs/battle.md, First runs; `tests/unit/test_battle_rules.py`; before and after in proof/ |
 | 42 | Release 0.2.0 prepared: version, CHANGELOG, CITATION | done | the owner reviews, merges and tags `v0.2.0` (D-018) |
+| 43 | Second improvement loop: the 12 wrong claims and the 197 review cases of `battle-2026-12-09-6` | done | D-023, I-011; `tests/unit/test_battle_rules.py`, `tests/battle/test_truth.py`; every case labelled in the vault |
+| 44 | Re-scored stored runs: `python -m battle.rescore`, published as a re-score | done | D-023; docs/battle.md, Re-scored stored runs; `tests/battle/test_rescore.py` |
