@@ -315,7 +315,7 @@ Sites: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 becau
 | 4. Public data sources | 197 of 197 | 92.9% (88.2 to 95.8%) | 1 | 96.5% | 97.2% | 99.5% |
 | 5. Protected sites | 121 of 121 | 52.7% (39.8 to 65.3%) | 1 | 94.7% | 83.7% | 96.2% |
 
-The site list and the per-site results are private: the public repository keeps the aggregates of every run ([proof/](proof/), per tier and per category) and the method. 217 cases of this run await review.
+The site list and the per-site results are private: the public repository keeps the aggregates of every run ([proof/](proof/), per tier and per category) and the method. 217 cases of this run are open: neither the two readings nor a review has decided them.
 ## How it compares with Wappalyzer, wafw00f and extruct
 
 | | scrapeplanner | Wappalyzer, BuiltWith | wafw00f | extruct | By hand in browser devtools |
