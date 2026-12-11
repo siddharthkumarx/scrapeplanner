@@ -422,3 +422,26 @@ def test_a_free_item_matches_on_its_name() -> None:
     assert judge.match_record(free, rec.norm("Acme Deploy: start for free"), set())[0]
     paid = [Record(name="Acme Deploy", price="19", url="https://acme.test/")]
     assert not judge.match_record(paid, rec.norm("Acme Deploy: start for free"), set())[0]
+
+
+def test_a_rescored_run_is_named_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    m = metrics.compute([_row(t, s) for t in (1, 2, 3, 4, 5) for s in ("right", "wrong")])
+    runs = tmp_path / "proof" / "runs"
+    runs.mkdir(parents=True)
+    when = "2026-12-12T08:00:00+00:00"
+    base = {"run": "battle-x", "finished_at": when, "status": "published"}
+    again = {**base, "run": "battle-x-rescored", "rescore_of": "battle-x"}
+    again["rescored_at"] = "2026-12-13"
+    for meta in (again, base):
+        (runs / f"{meta['run']}.json").write_text(json.dumps({"meta": meta, **m}), "utf-8")
+    monkeypatch.setattr(publish, "RUNS", runs)
+    monkeypatch.setattr(publish, "ROOT", tmp_path)
+    pub = publish.published()
+    assert [r["meta"]["run"] for r in pub] == ["battle-x", "battle-x-rescored"]
+    section = publish.readme_section(pub)
+    assert "re-scored stored run" in section
+    assert "latest published run" not in section
+    assert [r["meta"]["run"] for r in publish.measured(pub)] == ["battle-x"]
+    doc = publish.rescored_section(publish.runs())
+    assert "### `battle-x-rescored`, re-scored on 13 Dec 2026" in doc
+    assert "| re-scored |" in publish.proof_readme(publish.runs(), pub)
