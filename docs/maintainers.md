@@ -127,7 +127,7 @@ scrapeplanner 0.2.0 is on PyPI: tag `v0.2.0`, released 11 Dec 2026
 (https://pypi.org/project/scrapeplanner/0.2.0/), the first release measured by the battle.
 `main` moves to the next development version after each tag (D-018).
 
-The battle (build-progress items 37 to 42, D-021, D-022, [docs/battle.md](battle.md)) runs
+The battle (build-progress items 37 to 44, D-021 to D-023, [docs/battle.md](battle.md)) runs
 on `main`: 1,000 public sites in five tiers, checked every Saturday by
 `.github/workflows/battle.yml`. Its per-site data is private, in the vault repository
 (folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/).
@@ -146,13 +146,19 @@ After each battle run:
 1. Clone the vault next to this repository and set
    `BATTLE_VAULT=<vault>/scrapeplanner` for every command below.
 2. Read `review/<run>.yaml` there (excerpts in `review/<run>/`) and label each case in the
-   vault's `labels.yaml` (run, site id, check, `right` or `wrong`, a one-line reason). The
-   owner's review is the final say.
+   vault's `labels.yaml` (run, site id, check, `right`, `wrong` or `undecided`, a one-line
+   reason). The owner's review is the final say.
 3. Recompute and publish: `uv run python -m battle.collect --relabel <run>` (with the
    visual group: `uv run --group visual ...`); commit the vault, then proof/, README.md
    and assets/ here. `uv run pytest tests/battle/test_privacy.py` must pass first.
 4. For every wrong claim or miss, fix the detector or the planner with a test rebuilt from
    the recorded features (no third-party page body), never a rule that names one host.
+
+Round 2 of the fixes (D-023, branch `plan-fix-2`) is re-scored on the stored run of 9 Dec:
+`uv run python -m battle.rescore --run battle-2026-12-09-6` writes
+`battle-2026-12-09-6-rescored` (vault and proof/), then `battle.publish` as above. The
+Saturday run of 12 Dec 2026 is the first fresh measurement of round 2: compare it with
+the re-score (proof/README.md) and label its queue as above.
 
 Check new sites' robots.txt and Terms by dispatching `battle.yml` with `mode: terms` (or
 pushing `battle/request.yml` with `mode: terms`); `python -m battle.termscheck --all`
