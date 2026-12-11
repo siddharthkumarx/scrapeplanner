@@ -48,8 +48,10 @@ def previous_published(results: Path, run: str) -> Path | None:
             continue
         if meta["finished_at"] >= mine:
             continue
-        if best is None or meta["finished_at"] > best[0]:
-            best = (meta["finished_at"], path.parent)
+        # a re-scored stored run shares its run's time and carries the corrected readings
+        key = f"{meta['finished_at']} {1 if meta.get('rescore_of') else 0}"
+        if best is None or key > best[0]:
+            best = (key, path.parent)
     return best[1] if best else None
 
 

@@ -35,7 +35,11 @@ def battle(run: dict[str, Any]) -> k.Canvas:
     canvas.add(
         canvas.text(PAD, 82, head, size=44, weight=800, fill=k.HEAD, bg=k.CANVAS, heading=True)
     )
-    sub = f"Run {meta['run']} · {day(meta['finished_at'])} · weekly"
+    sub = (
+        f"{meta['rescore_of']} re-scored · readings of {day(meta['finished_at'])}"
+        if meta.get("rescore_of")
+        else f"Run {meta['run']} · {day(meta['finished_at'])} · weekly"
+    )
     canvas.add(canvas.text(PAD, 130, sub, size=30, fill=k.MUTED, bg=k.CANVAS))
     for content, size, weight in ((head, 44, 800), (sub, 30, 500)):
         assert k.measure(content, size, weight=weight) <= W - 2 * PAD, content
@@ -117,13 +121,27 @@ def battle(run: dict[str, Any]) -> k.Canvas:
         )
     foot_y = y0 + box_h + 52
     req = o["requests"]
-    foot = f"{o['reached']:,} sites reached, {req['total']:,} requests, 2 s apart per host"
+    foot = (
+        f"{o['reached']:,} sites reached, {req['total']:,} stored requests, none new"
+        if meta.get("rescore_of")
+        else f"{o['reached']:,} sites reached, {req['total']:,} requests, 2 s apart per host"
+    )
     canvas.add(canvas.text(PAD, foot_y, foot, size=30, fill=k.MUTED, bg=k.CANVAS))
     assert k.measure(foot, 30) <= W - 2 * PAD, foot
     canvas.height = int(foot_y + 40)
-    canvas.title = f"scrapeplanner battle run {meta['run']}"
+    name = (
+        f"Re-scored stored run {meta['run']} (the readings of {meta['rescore_of']},"
+        f" {day(meta['finished_at'])}, judged again without a new request)"
+        if meta.get("rescore_of")
+        else f"Battle run {meta['run']}, {day(meta['finished_at'])}"
+    )
+    canvas.title = (
+        f"scrapeplanner re-scored stored run {meta['run']}"
+        if meta.get("rescore_of")
+        else f"scrapeplanner battle run {meta['run']}"
+    )
     canvas.desc = (
-        f"Battle run {meta['run']}, {day(meta['finished_at'])}: on {o['plan_worked']['n']} "
+        f"{name}: on {o['plan_worked']['n']} "
         f"sites with a recommended method the cheapest method delivered matching records on "
         f"{pct(o['plan_worked']['rate'])} ({_ci(o['plan_worked'])}); "
         f"{o['wrong_claims']['k']} wrong claims. Plan worked per tier: "

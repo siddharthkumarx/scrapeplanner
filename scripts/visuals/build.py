@@ -457,7 +457,7 @@ def build() -> dict[Path, str]:
     # The battle: README visual, the proof trend, and the social preview's numbers.
     for path, canvas in (
         (ASSETS / "battle", bv.battle(runs[-1])),
-        (ROOT / "proof" / "trend", bv.trend(runs)),
+        (ROOT / "proof" / "trend", bv.trend(battle_publish.measured(runs))),
     ):
         out[path.with_suffix(".svg")] = canvas.render(animated=True)
         out[path.parent / f"{path.name}-still.svg"] = canvas.render(animated=False)

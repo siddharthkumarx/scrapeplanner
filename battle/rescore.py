@@ -38,7 +38,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import urljoin
 
-from battle import collect, judge, signatures, vault
+from battle import collect, judge, metrics, signatures, vault
 from battle.run import ITEMS
 from scrapeplanner.detectors import rendering
 from scrapeplanner.models import (
@@ -387,12 +387,18 @@ def rejudge(
 # -- 3. labels, metrics, files ---------------------------------------------------------------
 
 
-def carry_labels(rows: list[dict[str, Any]], source: list[dict[str, Any]], run: str) -> int:
+def carry_labels(
+    rows: list[dict[str, Any]], source: list[dict[str, Any]], run: str, own_labels: bool = True
+) -> int:
     """The source run's labels hold where the claim and the reading are unchanged; the
     re-scored run's own labels (labels.yaml, run <run>-rescored) replace them."""
     before = {r["id"]: r for r in source}
     labels = collect.load_labels()
-    own = {(lab["id"], lab["check"]): lab for lab in labels if lab.get("run") == run + SUFFIX}
+    own = {
+        (lab["id"], lab["check"]): lab
+        for lab in labels
+        if own_labels and lab.get("run") == run + SUFFIX
+    }
     old = {(lab["id"], lab["check"]): lab for lab in labels if lab.get("run") == run}
     applied = 0
     for row in rows:
@@ -477,7 +483,19 @@ def rescore(run: str) -> dict[str, Any]:
         "actions_minutes": None,
         "rescore": {"requests": 0, "changes": dict(sorted(tally.items()))},
     }
+    judged = copy.deepcopy(rows)
+    carry_labels(judged, source, run, own_labels=False)
+    m = metrics.compute(judged)
+    meta["rescore"]["judged_only"] = {  # before the re-score's own labels
+        "overall": {k: m["overall"][k] for k in ("plan_worked", "wrong_claims")},
+        "tiers": {
+            t: {k: m["tiers"][t][k] for k in ("plan_worked", "wrong_claims")} for t in m["tiers"]
+        },
+    }
     meta["labels_applied"] = carry_labels(rows, source, run)
+    meta["rescore"]["own_labels"] = sum(
+        1 for lab in collect.load_labels() if lab.get("run") == name
+    )
     payload = collect.measure(rows, meta, name)
     return payload
 

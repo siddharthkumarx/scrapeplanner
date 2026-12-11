@@ -1,4 +1,4 @@
-# One line per battle run where its row in proof/README.md needs context, and the pair of
+# One line per battle run where its row in proof/README.md needs context, and the pairs of
 # runs that proof/README.md compares. Words only: every number in proof/ comes from
 # proof/runs/<run>.json.
 battle-2026-12-09: >-
@@ -17,7 +17,13 @@ battle-2026-12-09-5: >-
   an old rule); superseded by the next run
 battle-2026-12-09-6: >-
   after: the fixes of 0.2.0 (rules learned from the battle) on the same list and readings
+battle-2026-12-09-6-rescored: >-
+  re-scored stored run: the readings of battle-2026-12-09-6 judged again with the second
+  round of fixes and the reviewed labels, without a new request
 compare:
-  before: battle-2026-12-09-4
-  after: battle-2026-12-09-6
-  title: the rules learned from the first battle runs (9 Dec 2026)
+  - before: battle-2026-12-09-4
+    after: battle-2026-12-09-6
+    title: the rules learned from the first battle runs (9 Dec 2026)
+  - before: battle-2026-12-09-6
+    after: battle-2026-12-09-6-rescored
+    title: the second round of fixes, re-scored on the stored run of 9 Dec 2026
