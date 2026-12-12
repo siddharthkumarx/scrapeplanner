@@ -5,12 +5,13 @@ One row per run of the weekly battle (`.github/workflows/battle.yml`, method in 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./trend-still.svg">
-    <img src="./trend.svg" width="760" alt="Plan worked, run by run (published battle runs): battle-2026-12-09 65.0%; battle-2026-12-09-2 79.7%; battle-2026-12-09-4 79.1%; battle-2026-12-09-5 80.9%; battle-2026-12-09-6 83.0%.">
+    <img src="./trend.svg" width="760" alt="Plan worked, run by run (published battle runs): battle-2026-12-09 65.0%; battle-2026-12-09-2 79.7%; battle-2026-12-09-4 79.1%; battle-2026-12-09-5 80.9%; battle-2026-12-09-6 83.0%; battle-2026-12-12 83.3%.">
   </picture>
 </p>
 
 | Run | Date | Status | Sites reached | Requests | Plan worked (95% interval) | Wrong claims (95% interval) | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Actions minutes | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [battle-2026-12-12](runs/battle-2026-12-12.json) | 2026-12-12 | published | 810 of 1,000 | 4,378 | 83.3% (80.3 to 85.9%) | 11 (0.9 to 2.8%) | 93.7%, 2 wrong | 82.6%, 3 wrong | 69.0%, 4 wrong | 92.9%, 1 wrong | 52.7%, 1 wrong | 82 |  |
 | [battle-2026-12-09-6](runs/battle-2026-12-09-6.json) | 2026-12-09 | published | 808 of 1,000 | 4,396 | 83.0% (80.0 to 85.6%) | 12 (1.0 to 3.0%) | 93.7%, 2 wrong | 83.2%, 4 wrong | 67.3%, 4 wrong | 91.8%, 1 wrong | 54.5%, 1 wrong | 84 | after: the fixes of 0.2.0 (rules learned from the battle) on the same list and readings |
 | [battle-2026-12-09-5](runs/battle-2026-12-09-5.json) | 2026-12-09 | published | 808 of 1,000 | 4,384 | 80.9% (77.8 to 83.7%) | 28 (2.8 to 5.8%) | 84.3%, 17 wrong | 82.0%, 5 wrong | 66.4%, 4 wrong | 92.3%, 1 wrong | 60.0%, 1 wrong | 86 | after the fixes, but judged with a battle bug (the schema.org type of a plan was read by an old rule); superseded by the next run |
 | [battle-2026-12-09-4](runs/battle-2026-12-09-4.json) | 2026-12-09 | published | 806 of 1,000 | 4,329 | 79.1% (75.9 to 82.0%) | 16 (1.4 to 3.7%) | 81.4%, 2 wrong | 83.3%, 4 wrong | 67.5%, 4 wrong | 88.0%, 5 wrong | 55.0%, 1 wrong | 83 | before: scrapeplanner 0.1.1's code (planner_ref e09ec36) on the final list and readings |
@@ -41,7 +42,7 @@ One row per run of the weekly battle (`.github/workflows/battle.yml`, method in 
 | Tier 5, plan worked | 55.0% (42.5 to 66.9%) | 54.5% (41.5 to 67.0%) |
 | Tier 5, wrong claims | 1 of 60 | 1 of 55 |
 
-## By category, run `battle-2026-12-09-6`
+## By category, run `battle-2026-12-12`
 
 Categories describe sites without naming them (such as "Shopify store, audio").
 
@@ -49,8 +50,8 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 |---|---|---|---|---|---|
 | CDN library list | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | CDN site | 2 | 2 | 0 | 50.0% of 2 (9.4 to 90.5%) | 0 |
-| Shopify store, apparel | 8 | 8 | 0 | 87.5% of 8 (52.9 to 97.8%) | 0 |
-| Shopify store, audio | 10 | 10 | 0 | 80.0% of 10 (49.0 to 94.3%) | 0 |
+| Shopify store, apparel | 8 | 8 | 0 | 75.0% of 8 (40.9 to 92.8%) | 0 |
+| Shopify store, audio | 10 | 10 | 0 | 90.0% of 10 (59.6 to 98.2%) | 0 |
 | Shopify store, beauty | 12 | 12 | 0 | 100.0% of 12 (75.8 to 100.0%) | 0 |
 | Shopify store, coffee and tea | 12 | 12 | 0 | 100.0% of 12 (75.8 to 100.0%) | 0 |
 | Shopify store, fitness | 15 | 15 | 0 | 100.0% of 15 (79.6 to 100.0%) | 0 |
@@ -114,7 +115,7 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | extension store | 2 | 2 | 0 | 0.0% of 2 (0.0 to 65.8%) | 2 |
 | finance analysis | 1 | 1 | 0 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | finance data | 4 | 3 | 1 | - | 0 |
-| food delivery | 5 | 2 | 3 | 0.0% of 2 (0.0 to 65.8%) | 0 |
+| food delivery | 5 | 2 | 3 | 50.0% of 2 (9.4 to 90.5%) | 0 |
 | framework blog, Nuxt | 1 | 1 | 0 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | framework site | 2 | 2 | 0 | 100.0% of 2 (34.2 to 100.0%) | 0 |
 | framework site, Astro theme gallery | 1 | 0 | 1 | - | 0 |
@@ -149,8 +150,8 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | job and company reviews | 1 | 1 | 0 | - | 0 |
 | job board | 3 | 2 | 1 | - | 0 |
 | job board, Ashby | 50 | 50 | 0 | 100.0% of 49 (92.7 to 100.0%) | 0 |
-| job board, Greenhouse | 50 | 50 | 0 | 90.9% of 44 (78.8 to 96.4%) | 1 |
-| job board, Lever | 30 | 30 | 0 | 96.4% of 28 (82.3 to 99.4%) | 0 |
+| job board, Greenhouse | 50 | 50 | 0 | 93.0% of 43 (81.4 to 97.6%) | 1 |
+| job board, Lever | 30 | 30 | 0 | 100.0% of 28 (87.9 to 100.0%) | 0 |
 | local business reviews | 1 | 0 | 1 | - | 0 |
 | marketplace, handmade | 1 | 1 | 0 | - | 0 |
 | marketplace, local | 1 | 0 | 1 | - | 0 |
@@ -161,7 +162,7 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | news, business | 5 | 3 | 2 | - | 0 |
 | news, finance | 1 | 0 | 1 | - | 0 |
 | news, international | 7 | 3 | 4 | 100.0% of 2 (34.2 to 100.0%) | 0 |
-| news, national | 22 | 13 | 9 | 57.1% of 7 (25.1 to 84.2%) | 0 |
+| news, national | 22 | 13 | 9 | 62.5% of 8 (30.6 to 86.3%) | 0 |
 | news, regional | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | news, software | 2 | 1 | 1 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | news, technology | 6 | 4 | 2 | 75.0% of 4 (30.1 to 95.4%) | 0 |
@@ -175,7 +176,7 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | open-data portal, national government | 6 | 6 | 0 | 80.0% of 5 (37.5 to 96.4%) | 0 |
 | open-data portal, provincial government | 2 | 2 | 0 | 100.0% of 2 (34.2 to 100.0%) | 0 |
 | open-data portal, regional | 2 | 2 | 0 | 50.0% of 2 (9.4 to 90.5%) | 0 |
-| open-data portal, state government | 5 | 5 | 0 | 100.0% of 4 (51.0 to 100.0%) | 0 |
+| open-data portal, state government | 5 | 5 | 0 | 100.0% of 5 (56.5 to 100.0%) | 0 |
 | package index | 1 | 0 | 1 | - | 0 |
 | package registry | 4 | 4 | 0 | 100.0% of 3 (43.9 to 100.0%) | 0 |
 | package registry page | 5 | 1 | 4 | 0.0% of 1 (0.0 to 79.3%) | 0 |
@@ -200,26 +201,26 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | practice, product page | 30 | 29 | 1 | 96.2% of 26 (81.1 to 99.3%) | 0 |
 | practice, quotes | 23 | 23 | 0 | 95.7% of 23 (79.0 to 99.2%) | 0 |
 | practice, reviews | 1 | 1 | 0 | 0.0% of 1 (0.0 to 79.3%) | 1 |
-| practice, store | 65 | 57 | 5 | 86.5% of 52 (74.7 to 93.3%) | 1 |
-| practice, table | 1 | 0 | 0 | - | 0 |
+| practice, store | 65 | 58 | 5 | 86.5% of 52 (74.7 to 93.3%) | 1 |
+| practice, table | 1 | 1 | 0 | - | 0 |
 | practice, tables | 2 | 2 | 0 | 100.0% of 2 (34.2 to 100.0%) | 0 |
 | practice, testimonials | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | product updates | 1 | 0 | 1 | - | 0 |
-| real estate listings | 9 | 5 | 4 | 0.0% of 1 (0.0 to 79.3%) | 0 |
+| real estate listings | 9 | 5 | 4 | 0.0% of 2 (0.0 to 65.8%) | 0 |
 | rental listings | 1 | 0 | 1 | - | 0 |
 | restaurant booking | 1 | 0 | 1 | - | 0 |
 | search front end | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | software company site | 20 | 12 | 8 | 70.0% of 10 (39.7 to 89.2%) | 0 |
 | software reviews | 1 | 1 | 0 | - | 0 |
 | sports league | 3 | 1 | 2 | 0.0% of 1 (0.0 to 79.3%) | 0 |
-| sports news | 2 | 2 | 0 | 100.0% of 2 (34.2 to 100.0%) | 0 |
+| sports news | 2 | 2 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | sports scores | 2 | 0 | 2 | - | 0 |
 | sports statistics | 2 | 1 | 1 | - | 0 |
 | store, accessories | 1 | 1 | 0 | - | 0 |
-| store, apparel | 52 | 37 | 15 | 46.2% of 26 (28.8 to 64.5%) | 3 |
-| store, audio | 24 | 20 | 4 | 70.0% of 20 (48.1 to 85.5%) | 1 |
+| store, apparel | 52 | 37 | 15 | 50.0% of 26 (32.1 to 67.9%) | 3 |
+| store, audio | 24 | 20 | 4 | 68.4% of 19 (46.0 to 84.6%) | 0 |
 | store, beauty | 13 | 9 | 4 | 100.0% of 8 (67.6 to 100.0%) | 0 |
-| store, bedding | 1 | 1 | 0 | 0.0% of 1 (0.0 to 79.3%) | 0 |
+| store, bedding | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | store, coffee & tea | 9 | 5 | 4 | 80.0% of 5 (37.5 to 96.4%) | 0 |
 | store, cycling apparel | 1 | 1 | 0 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | store, department | 8 | 6 | 2 | 50.0% of 2 (9.4 to 90.5%) | 0 |
@@ -227,14 +228,14 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | store, electronics and books | 1 | 0 | 1 | - | 0 |
 | store, eyewear | 1 | 0 | 1 | - | 0 |
 | store, farm and ranch | 1 | 1 | 0 | - | 0 |
-| store, fitness | 18 | 14 | 4 | 78.6% of 14 (52.4 to 92.4%) | 0 |
+| store, fitness | 18 | 14 | 4 | 71.4% of 14 (45.4 to 88.3%) | 0 |
 | store, food | 1 | 1 | 0 | - | 0 |
 | store, footwear | 5 | 2 | 3 | 50.0% of 2 (9.4 to 90.5%) | 0 |
 | store, furniture | 4 | 3 | 1 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | store, games | 1 | 0 | 1 | - | 0 |
 | store, general | 2 | 0 | 2 | - | 0 |
 | store, grocery | 2 | 1 | 1 | - | 0 |
-| store, home & kitchen | 16 | 16 | 0 | 64.3% of 14 (38.8 to 83.7%) | 0 |
+| store, home & kitchen | 16 | 16 | 0 | 60.0% of 15 (35.8 to 80.2%) | 0 |
 | store, home improvement | 2 | 1 | 1 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | store, jewelry | 1 | 1 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
 | store, kids | 1 | 0 | 1 | - | 0 |
@@ -268,7 +269,7 @@ Categories describe sites without naming them (such as "Shopify store, audio").
 | travel, hotels | 3 | 3 | 0 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | travel, rentals | 2 | 1 | 1 | - | 0 |
 | travel, search | 1 | 0 | 1 | - | 0 |
-| used cars | 2 | 2 | 0 | 100.0% of 1 (20.6 to 100.0%) | 0 |
+| used cars | 2 | 2 | 0 | - | 0 |
 | web IDE | 4 | 2 | 2 | 100.0% of 2 (34.2 to 100.0%) | 0 |
 | web analytics | 1 | 0 | 1 | - | 0 |
 | web app | 3 | 2 | 1 | 100.0% of 1 (20.6 to 100.0%) | 0 |
