@@ -1,6 +1,6 @@
 # Check 009-practice
 
-- scrapeplanner 0.1.1.dev0 at commit `b5ad63147327`
+- scrapeplanner 0.1.1.dev0
 - runner: Linux 7.0.0-1020-azure (Linux), Python 3.12.3
 - started 2026-12-08T22:56:27+00:00, finished 2026-12-08T22:56:57+00:00
 

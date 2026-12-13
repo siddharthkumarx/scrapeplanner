@@ -11,7 +11,7 @@ battle-2026-12-09-3: >-
   cancelled by the maintainer minutes after it started, to correct a battle reading first;
   held, as too few sites were reached
 battle-2026-12-09-4: >-
-  before: scrapeplanner 0.1.1's code (planner_ref e09ec36) on the final list and readings
+  before: scrapeplanner 0.1.1's code, battled from an earlier commit, on the final list and readings
 battle-2026-12-09-5: >-
   after the fixes, but judged with a battle bug (the schema.org type of a plan was read by
   an old rule); superseded by the next run

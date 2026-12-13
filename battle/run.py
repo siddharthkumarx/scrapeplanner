@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from battle import judge, net, signatures
+from battle import judge, net, provenance, signatures
 from battle import records as rec
 from battle.judge import MethodRun
 from battle.sitelist import Site, load, registrable, skip_reason
@@ -774,6 +774,7 @@ def main(argv: list[str] | None = None) -> int:
         "shard": args.shard,
         "shards": args.shards,
         "version": __version__,
+        "code": provenance.digest(),
         "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (args.out / "meta.json").write_text(json.dumps(meta) + "\n", "utf-8")

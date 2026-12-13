@@ -29,7 +29,7 @@ from typing import Any
 
 import yaml
 
-from battle.metrics import ci_text, pct
+from battle.metrics import MIN_CATEGORY_SITES, ci_text, pct
 from battle.sitelist import ROOT, TIER_NAMES, TIERS
 
 PROOF = ROOT / "proof"
@@ -505,12 +505,14 @@ def proof_readme(rs: list[dict[str, Any]], pub: list[dict[str, Any]]) -> str:
             "",
             f"## By category, run `{last['meta']['run']}`",
             "",
-            'Categories describe sites without naming them (such as "Shopify store, audio").',
+            "A category is a kind of site, never a name. A kind with fewer than"
+            f' {MIN_CATEGORY_SITES} listed sites is counted in "other", so that no row'
+            " narrows to one site.",
             "",
             "| Category | Sites | Reached | Skipped | Plan worked (95% interval) | Wrong claims |",
             "|---|---|---|---|---|---|",
         ]
-        for category, c in sorted(last.get("categories", {}).items()):
+        for category, c in last.get("categories", {}).items():
             pw = c["plan_worked"]
             worked = f"{pct(pw['rate'])} of {pw['n']} ({ci_text(pw)})" if pw["n"] else "-"
             lines.append(

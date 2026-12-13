@@ -34,7 +34,6 @@ def import_target(check_id: str, target: str) -> Path:
         "url": report["input_url"],
         "recorded_at": report["started_at"],
         "source": f"checks/results/{check_id}/{target}",
-        "commit": summary["meta"].get("commit"),
         "options": {
             key: options[key] for key in ("max_requests", "delay", "items") if key in options
         },

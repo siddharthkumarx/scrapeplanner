@@ -37,7 +37,7 @@ posts, for 1,000 items.
 **Fix**: the runner renders into a `StringIO` console. A thin page counts as
 browser-dependent only with an app shell or heavy scripts. Methods that
 reach only part of N are marked `partial` and are recommended only when
-nothing else works. (Commit `911e622`.)
+nothing else works. (Fixed the same day.)
 
 ## I-004 · 2026-11-04 · First 30-site run (002-sites): four planner bugs
 
@@ -58,7 +58,7 @@ recorded exchanges showed:
 Also, two requests that timed out (one sitemap, one robots.txt) were not
 recorded, so they could not be replayed.
 
-**Fix**: commit `0c4ae55` (see D-011), then a fresh run `003-sites` on the
+**Fix**: the same day (see D-011), then a fresh run `003-sites` on the
 fixed code. (Runs 002 to 005 used an earlier list of sites and were later
 removed from the tree; see I-007.)
 
