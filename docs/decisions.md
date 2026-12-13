@@ -384,5 +384,7 @@ printed as plain text without control characters; bounded patterns and a nesting
 hostile pages linear; no request to a non-public address unless the user's URL is one;
 wall-clock deadlines per request and per run; a site's own CAPTCHA check only on a page
 with little else; an empty page is unknown and a script shell needs a browser; no
-connection is "unknown" with exit code 3, not a robots.txt refusal. What is left is in
-[audit-followup.md](audit-followup.md).
+connection is "unknown" with exit code 3, not a robots.txt refusal. The README's recorded
+outputs, which are also the PyPI page, replay through the current code
+(`scripts/real_run.py`; `tests/test_readme_runs.py` fails when they are stale). What is
+left is in [audit-followup.md](audit-followup.md).
