@@ -22,7 +22,7 @@
   <a href="#a-real-run">A real run</a> ·
   <a href="#what-scrapeplanner-detects">What it detects</a> ·
   <a href="#how-it-picks-a-scraping-method">How it decides</a> ·
-  <a href="#battle-tested-on-real-sites">Battle-tested</a> ·
+  <a href="#battle-tested-on-real-pages">Battle-tested</a> ·
   <a href="#how-it-compares-with-wappalyzer-wafw00f-and-extruct">How it compares</a> ·
   <a href="#faq">FAQ</a>
 </p>
@@ -265,7 +265,7 @@ seconds between requests, and the plan follows it:
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/ladder-still.svg">
-    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per site in battle run battle-2026-12-12 (810 sites reached, 12 Dec 2026): Feed / API 201, Structured data 81, Embedded JSON 120, HTML 261, Browser 33; 101 of 810 sites were not a fit.">
+    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per page in battle run battle-2026-12-12 (810 pages reached, 12 Dec 2026): Feed / API 201, Structured data 81, Embedded JSON 120, HTML 261, Browser 33; 101 of 810 pages were not a fit.">
   </picture>
 </p>
 
@@ -284,38 +284,45 @@ seconds between requests, and the plan follows it:
 The rules and thresholds are in [docs/architecture.md](docs/architecture.md) and the
 reasons behind them in [docs/decisions.md](docs/decisions.md).
 
-## Battle-tested on real sites
+## Battle-tested on real pages
 
-Every Saturday a GitHub Actions run checks scrapeplanner's plan on 1,000 public sites in five tiers, from scraping practice sites to sites behind bot management, and checks every claim by a second method: it runs the cheapest method in the plan on one listing page and matches a record against a plain browser load ([how](docs/battle.md)). The latest published run is [`battle-2026-12-12`](proof/runs/battle-2026-12-12.json) (12 Dec 2026); every run is in **[proof/](proof/)**.
+A GitHub Actions workflow runs scrapeplanner on 1,000 public pages on 704 hosts, sorted into five tiers that are kinds of site (from scraping practice sites to sites behind bot management), and checks each claim by a second method: it runs the recommended method on one listing page and looks for one of its records in a plain browser load of the same page ([how](docs/battle.md)). It runs every Saturday; the first scheduled run is [`battle-2026-12-12`](proof/runs/battle-2026-12-12.json). The latest published run is [`battle-2026-12-12`](proof/runs/battle-2026-12-12.json) (12 Dec 2026); every run is in **[proof/](proof/)**.
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/battle-still.svg">
-    <img src="assets/battle.svg" width="760" alt="Battle run battle-2026-12-12, 12 Dec 2026: on 693 sites with a recommended method, the cheapest method in the plan delivered matching records on 83.3% (95% interval 80.3 to 85.9%); 11 wrong claims. Per tier: practice sites 93.7%; platform stores 82.6%; javascript-heavy sites 69.0%; public data sources 92.9%; protected sites 52.7%.">
+    <img src="assets/battle.svg" width="760" alt="Battle run battle-2026-12-12, 12 Dec 2026: on 693 judged pages on 429 hosts, the recommended method returned records with one shown in the browser on 83.3% (95% interval 80.3 to 85.9% over pages, 77.2 to 87.7% over domains); 11 wrong claims and 105 undecided cases. Measured on the pages the rules were written from. Per tier: practice sites 93.7%; platform stores 82.6%; javascript-heavy sites 69.0%; public data sources 92.9%; protected sites 52.7%.">
   </picture>
 </p>
 
-| Measure | Run `battle-2026-12-12`, 12 Dec 2026 | 95% interval |
-|---|---|---|
-| Plan worked: the cheapest method delivered matching records | **83.3%** (577 of 693) | 80.3 to 85.9% |
-| Wrong claims: a feed or method that did not work | **1.6%** (11 of 693) | 0.9 to 2.8% |
-| Rendering (raw HTML or browser) right | **96.2%** (612 of 636) | 94.5 to 97.5% |
-| Platform right | **95.1%** (621 of 653) | 93.2 to 96.5% |
-| Anti-bot vendor right | **98.4%** (751 of 763) | 97.3 to 99.1% |
-| Request estimate within a factor of 2 | **98.6%** (205 of 208) | 95.9 to 99.5% |
-| Honest stop on protected sites (tier 5) | **97.6%** (82 of 84) | 91.7 to 99.3% |
+**Read these numbers with care.**
 
-Sites: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 because their Terms forbid automated access, 810 reached. Requests: 4,378 in total (3,402 by scrapeplanner, at most 10 on a site; 976 to verify), 5.4 per site on average, two seconds apart per host. Plan worked counts cases the two readings could not decide as not worked until they are reviewed.
+- **Measured on known pages.** The rules of 0.2.0 and of the second round of fixes were written from the failures of runs on these same pages, and no page was held out, so every rate here is measured on pages the code was tuned on. It is not yet measured on pages the code has not seen; the first run on pages added after the rules will be.
+- **Pages are not independent.** The 693 judged pages sit on 429 hosts and 420 registrable domains; the 7 largest domains hold 246 of them, and 147 are pages on one platform (shopify) that the tool reads alike. The Wilson interval treats every page as independent; resampling whole domains gives 77.2 to 87.7% for the first row.
+- **Undecided cases are shown, never counted as right.** 105 cases could not be decided by the two readings or a review: the first row counts them as not worked, and wrong claims are 11 of 693 (1.6%) if none of them is wrong and 116 (16.7%) if every one is.
 
-| Tier | Sites reached | Plan worked (95% interval) | Wrong claims | Rendering | Platform | Vendor |
+| Measure | Run `battle-2026-12-12`, 12 Dec 2026 | Undecided | 95% interval |
+|---|---|---|---|
+| Plan worked: the recommended method returned records, and one of them is shown in the browser load | **83.3%** (577 of 693) | 105 | 80.3 to 85.9% (pages); 77.2 to 87.7% (domains) |
+| Wrong claims: the method returned nothing or no matching records while the page shows some | **11 of 693** (1.6%) | 105 | 0.9 to 2.8%; up to 16.7% if every undecided case is wrong |
+| Rendering: pages that need a browser, found as such | **45.7%** (16 of 35) | 69 | 30.5 to 61.8% |
+| Platform right, on pages where either reading names one | **92.8%** (410 of 442) | 26 | 90.0 to 94.8% |
+| Anti-bot vendor right, on pages where the browser load saw one | **96.7%** (347 of 359) | 12 named but not seen | 94.2 to 98.1% |
+
+All rendering answers together are right on 96.2%, but always answering "raw HTML" would score 94.5%: the row above is the part that tells them apart. Two checks are not shown as rates because most of their cases compare the tool with itself: the request estimate (the battle reuses the tool's page sizes and formula) and the honest stop on protected sites (most cases are the tool's own stop or its own delay). Their counts stay in proof/runs/.
+
+Pages: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 because their Terms forbid automated access, 810 reached on 528 hosts. Requests: 4,378 in total (3,402 by scrapeplanner, at most 10 on a page; 976 to verify), 5.4 per page on average, two seconds apart per host. The battle's browser loads also made 51,045 requests of their own (the scripts and data the pages load), which are counted but not paced.
+
+| Tier (a kind of site) | Pages reached | Hosts reached | Judged | Plan worked (95% interval) | Undecided | Wrong claims |
 |---|---|---|---|---|---|---|
-| 1. Practice sites | 169 of 173 | 93.7% (88.8 to 96.5%) | 2 | 98.7% | 100.0% | 100.0% |
-| 2. Platform stores | 190 of 190 | 82.6% (76.5 to 87.4%) | 3 | 95.3% | 98.2% | 97.9% |
-| 3. JavaScript-heavy sites | 133 of 133 | 69.0% (60.0 to 76.8%) | 4 | 94.1% | 84.4% | 97.6% |
-| 4. Public data sources | 197 of 197 | 92.9% (88.2 to 95.8%) | 1 | 96.5% | 97.2% | 99.5% |
-| 5. Protected sites | 121 of 121 | 52.7% (39.8 to 65.3%) | 1 | 94.7% | 83.7% | 96.2% |
+| 1. Practice sites | 169 of 173 | 16 | 159 | 93.7% (88.8 to 96.5%) | 8 | 2 |
+| 2. Platform stores | 190 of 190 | 190 | 184 | 82.6% (76.5 to 87.4%) | 29 | 3 |
+| 3. JavaScript-heavy sites | 133 of 133 | 131 | 113 | 69.0% (60.0 to 76.8%) | 31 | 4 |
+| 4. Public data sources | 197 of 197 | 70 | 182 | 92.9% (88.2 to 95.8%) | 12 | 1 |
+| 5. Protected sites | 121 of 121 | 121 | 55 | 52.7% (39.8 to 65.3%) | 25 | 1 |
 
-The site list and the per-site results are private: the public repository keeps the aggregates of every run ([proof/](proof/), per tier and per category) and the method. 217 cases of this run are open: neither the two readings nor a review has decided them.
+The site list and the per-site results are kept in a private repository ([privacy](docs/battle.md#privacy)): this repository keeps the aggregates of every run ([proof/](proof/), per tier and per kind of site) and the method. 217 cases of this run are open: neither the two readings nor a review has decided them.
+
 ## How it compares with Wappalyzer, wafw00f and extruct
 
 | | scrapeplanner | Wappalyzer, BuiltWith | wafw00f | extruct | By hand in browser devtools |

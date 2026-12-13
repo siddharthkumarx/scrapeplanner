@@ -86,6 +86,53 @@
    "per_site_max": null,
    "scrapeplanner_max": null,
    "browser_subrequests": 0
+  },
+  "scope": {
+   "listed_hosts": 704,
+   "reached_hosts": 0,
+   "judged_hosts": 0,
+   "domains_judged": 0,
+   "largest_domains": [],
+   "largest_platforms": [],
+   "plan_worked_ci95_domains": null,
+   "wrong_claims_if_undecided_wrong": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_needs_browser": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "rendering_always_raw": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "vendor_present": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "vendor_named_not_seen": 0,
+   "vendor_read_from_recorded_responses": 0,
+   "bot_management_agrees": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   },
+   "platform_present": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": null
+   }
   }
  },
  "tiers": {
@@ -154,6 +201,53 @@
     "per_site_max": null,
     "scrapeplanner_max": null,
     "browser_subrequests": 0
+   },
+   "scope": {
+    "listed_hosts": 16,
+    "reached_hosts": 0,
+    "judged_hosts": 0,
+    "domains_judged": 0,
+    "largest_domains": [],
+    "largest_platforms": [],
+    "plan_worked_ci95_domains": null,
+    "wrong_claims_if_undecided_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_needs_browser": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_always_raw": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 0,
+    "bot_management_agrees": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "platform_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    }
    }
   },
   "2": {
@@ -221,6 +315,53 @@
     "per_site_max": null,
     "scrapeplanner_max": null,
     "browser_subrequests": 0
+   },
+   "scope": {
+    "listed_hosts": 219,
+    "reached_hosts": 0,
+    "judged_hosts": 0,
+    "domains_judged": 0,
+    "largest_domains": [],
+    "largest_platforms": [],
+    "plan_worked_ci95_domains": null,
+    "wrong_claims_if_undecided_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_needs_browser": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_always_raw": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 0,
+    "bot_management_agrees": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "platform_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    }
    }
   },
   "3": {
@@ -288,6 +429,53 @@
     "per_site_max": null,
     "scrapeplanner_max": null,
     "browser_subrequests": 0
+   },
+   "scope": {
+    "listed_hosts": 174,
+    "reached_hosts": 0,
+    "judged_hosts": 0,
+    "domains_judged": 0,
+    "largest_domains": [],
+    "largest_platforms": [],
+    "plan_worked_ci95_domains": null,
+    "wrong_claims_if_undecided_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_needs_browser": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_always_raw": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 0,
+    "bot_management_agrees": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "platform_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    }
    }
   },
   "4": {
@@ -355,6 +543,53 @@
     "per_site_max": null,
     "scrapeplanner_max": null,
     "browser_subrequests": 0
+   },
+   "scope": {
+    "listed_hosts": 85,
+    "reached_hosts": 0,
+    "judged_hosts": 0,
+    "domains_judged": 0,
+    "largest_domains": [],
+    "largest_platforms": [],
+    "plan_worked_ci95_domains": null,
+    "wrong_claims_if_undecided_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_needs_browser": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_always_raw": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 0,
+    "bot_management_agrees": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "platform_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    }
    }
   },
   "5": {
@@ -422,6 +657,53 @@
     "per_site_max": null,
     "scrapeplanner_max": null,
     "browser_subrequests": 0
+   },
+   "scope": {
+    "listed_hosts": 210,
+    "reached_hosts": 0,
+    "judged_hosts": 0,
+    "domains_judged": 0,
+    "largest_domains": [],
+    "largest_platforms": [],
+    "plan_worked_ci95_domains": null,
+    "wrong_claims_if_undecided_wrong": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_needs_browser": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "rendering_always_raw": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 0,
+    "bot_management_agrees": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "platform_present": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    }
    }
   }
  },
@@ -622,19 +904,6 @@
    },
    "wrong_claims": 0
   },
-  "package registry page": {
-   "sites": 5,
-   "reached": 0,
-   "skipped": 4,
-   "plan_worked": {
-    "k": 0,
-    "n": 0,
-    "rate": null,
-    "ci95": null,
-    "undecided": 0
-   },
-   "wrong_claims": 0
-  },
   "practice": {
    "sites": 179,
    "reached": 0,
@@ -727,9 +996,9 @@
    "wrong_claims": 0
   },
   "other": {
-   "sites": 120,
+   "sites": 125,
    "reached": 0,
-   "skipped": 39,
+   "skipped": 43,
    "plan_worked": {
     "k": 0,
     "n": 0,

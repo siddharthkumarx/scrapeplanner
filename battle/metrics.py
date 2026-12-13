@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
+import random
 import re
 from collections import Counter
 from collections.abc import Iterable
 from typing import Any
 
-from battle.sitelist import TIER_NAMES, TIERS
+from battle.sitelist import TIER_NAMES, TIERS, registrable
 
 Z95 = 1.959964
 CHECKS = ("plan", "rendering", "platform", "vendor", "honest_stop", "estimate")
@@ -117,8 +118,9 @@ def methods(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 MIN_CATEGORY_SITES = 5
-"""A category is published only with at least this many listed sites; smaller ones are
-folded into "other" (audit P-02: a category of one or two sites is a per-site row)."""
+"""A category is published only with at least this many listed pages on as many registrable
+domains; smaller ones are folded into "other" (audit P-02: a category of one or two sites is
+a per-site row, and so is one of five pages on one domain)."""
 OTHER = "other"
 
 
@@ -130,17 +132,22 @@ def public_category(category: str) -> str:
     return kind or OTHER
 
 
+def _breadth(rows: list[dict[str, Any]]) -> int:
+    """How many sites a group stands for: its pages, but no more than its domains."""
+    return min(len(rows), len({registrable(str(r.get("host", ""))) for r in rows}))
+
+
 def category_groups(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """Rows by published category; every kind under MIN_CATEGORY_SITES goes to "other",
-    and while "other" itself is under it, the smallest kind joins it."""
+    """Rows by published category; every kind under MIN_CATEGORY_SITES pages or domains goes
+    to "other", and while "other" itself is under it, the smallest kind joins it."""
     kinds: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
         kinds.setdefault(public_category(str(r.get("category", ""))), []).append(r)
     other = kinds.pop(OTHER, [])
-    for kind in [k for k, v in kinds.items() if len(v) < MIN_CATEGORY_SITES]:
+    for kind in [k for k, v in kinds.items() if _breadth(v) < MIN_CATEGORY_SITES]:
         other += kinds.pop(kind)
-    while other and len(other) < MIN_CATEGORY_SITES and kinds:
-        smallest = min(kinds, key=lambda k: (len(kinds[k]), k))
+    while other and _breadth(other) < MIN_CATEGORY_SITES and kinds:
+        smallest = min(kinds, key=lambda k: (_breadth(kinds[k]), len(kinds[k]), k))
         other += kinds.pop(smallest)
     if other:
         kinds[OTHER] = other
@@ -164,10 +171,118 @@ def by_category(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+BOOTSTRAP_ROUNDS = 2000
+BOOTSTRAP_SEED = 20261211
+
+
+def domain_interval(rows: list[dict[str, Any]], check: str = "plan") -> tuple[float, float] | None:
+    """95% interval of a check's right / (right + wrong + undecided) when whole registrable
+    domains are resampled (a percentile bootstrap, fixed seed): pages of one domain, such as
+    one job-board vendor's boards, are not independent (audit P-04)."""
+    per: dict[str, list[int]] = {}
+    for r in rows:
+        s = status_of(r, check) if "claims" in r else None
+        if s not in ("right", "wrong", "undecided"):
+            continue
+        k_n = per.setdefault(registrable(str(r.get("host", ""))), [0, 0])
+        k_n[0] += s == "right"
+        k_n[1] += 1
+    groups = list(per.values())
+    if len(groups) < 2:
+        return None
+    rng = random.Random(BOOTSTRAP_SEED)  # noqa: S311 (a reproducible statistic, not a secret)
+    rates = []
+    for _ in range(BOOTSTRAP_ROUNDS):
+        pick = [groups[rng.randrange(len(groups))] for _ in groups]
+        n = sum(g[1] for g in pick)
+        rates.append(sum(g[0] for g in pick) / n if n else 0.0)
+    rates.sort()
+    lo = rates[int(0.025 * (BOOTSTRAP_ROUNDS - 1))]
+    hi = rates[math.ceil(0.975 * (BOOTSTRAP_ROUNDS - 1))]
+    return round(lo, 4), round(hi, 4)
+
+
+def _decided(r: dict[str, Any], check: str) -> str | None:
+    s = status_of(r, check)
+    return s if s in ("right", "wrong") else None
+
+
+def scope(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """What a rate rests on and what it can be compared with (audit P-04, P-08 to P-11):
+    hosts and domains, the largest domains' share, an interval that resamples domains, the
+    wrong-claim rate if every undecided case were wrong, the rendering answer "needs a
+    browser" against always answering "raw HTML", the vendor rate where a vendor was seen,
+    and the platform rate where a platform exists."""
+    reached = [r for r in rows if not r.get("skipped") and "claims" in r]
+    judged = [r for r in reached if status_of(r, "plan") in ("right", "wrong", "undecided")]
+    domains = Counter(registrable(str(r.get("host", ""))) for r in judged)
+    out: dict[str, Any] = {
+        "listed_hosts": len({r.get("host") for r in rows}),
+        "reached_hosts": len({r.get("host") for r in reached}),
+        "judged_hosts": len({r.get("host") for r in judged}),
+        "domains_judged": len(domains),
+        "largest_domains": sorted(domains.values(), reverse=True)[:7],
+        "largest_platforms": [  # judged pages that one platform reader handles alike
+            [name, n]
+            for name, n in Counter(
+                str((r.get("claims") or {}).get("platform") or "unknown") for r in judged
+            ).most_common()
+            if name != "unknown" and n >= MIN_CATEGORY_SITES
+        ][:4],
+        "plan_worked_ci95_domains": domain_interval(rows),
+    }
+    plan = Counter(status_of(r, "plan") for r in judged)
+    out["wrong_claims_if_undecided_wrong"] = rate(plan["wrong"] + plan["undecided"], len(judged))
+    rendering = [(r, _decided(r, "rendering")) for r in reached]
+    rendering = [(r, s) for r, s in rendering if s and r["checks"]["rendering"].get("truth")]
+    browser = [s for r, s in rendering if r["checks"]["rendering"]["truth"] == "browser"]
+    raw = sum(1 for r, _ in rendering if r["checks"]["rendering"]["truth"] == "raw")
+    out["rendering_needs_browser"] = rate(browser.count("right"), len(browser))
+    out["rendering_always_raw"] = rate(raw, len(rendering))
+    vendor_rows = [r for r in reached if (r.get("checks") or {}).get("vendor", {}).get("source")]
+    present = [  # a real second reading only: not the tool's own responses read again
+        _decided(r, "vendor")
+        for r in vendor_rows
+        if r["checks"]["vendor"]["truth"] and r["checks"]["vendor"]["source"] == "browser load"
+    ]
+    present = [s for s in present if s]
+    out["vendor_present"] = rate(present.count("right"), len(present))
+    out["vendor_named_not_seen"] = sum(
+        1
+        for r in vendor_rows
+        if r["checks"]["vendor"]["claimed"] and not r["checks"]["vendor"]["truth"]
+    )
+    out["vendor_read_from_recorded_responses"] = sum(
+        1 for r in vendor_rows if r["checks"]["vendor"]["source"] != "browser load"
+    )
+    agree = [  # where both readings name a vendor: do they agree on bot management?
+        r["checks"]["vendor"].get("bot_management_agrees")
+        for r in vendor_rows
+        if r["checks"]["vendor"]["claimed"] and r["checks"]["vendor"]["truth"]
+    ]
+    out["bot_management_agrees"] = rate(agree.count(True), agree.count(True) + agree.count(False))
+    platform = [
+        _decided(r, "platform")
+        for r in reached
+        if "truth" in (r.get("checks") or {}).get("platform", {})
+        and not (
+            r["claims"].get("platform") == "unknown"
+            and r["checks"]["platform"]["truth"] == "unknown"
+        )
+    ]
+    platform = [s for s in platform if s]
+    out["platform_present"] = rate(platform.count("right"), len(platform))
+    return out
+
+
 def compute(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    overall = summarise(rows)
+    overall = {**summarise(rows), "scope": scope(rows)}
     tiers = {
-        str(t): {"name": TIER_NAMES[t], **summarise([r for r in rows if r.get("tier") == t])}
+        str(t): {
+            "name": TIER_NAMES[t],
+            **summarise(tier_rows := [r for r in rows if r.get("tier") == t]),
+            "scope": scope(tier_rows),
+        }
         for t in TIERS
     }
     return {

@@ -27,11 +27,28 @@ def _ci(item: dict[str, Any]) -> str:
     return f"95% interval {ci[0] * 100:.0f} to {ci[1] * 100:.0f}%"
 
 
+def _hosts(o: dict[str, Any]) -> str:
+    hosts = (o.get("scope") or {}).get("listed_hosts")
+    return f" on {hosts:,} hosts" if hosts else ""
+
+
+def _domains(o: dict[str, Any]) -> str:
+    ci = (o.get("scope") or {}).get("plan_worked_ci95_domains")
+    return f"{ci[0] * 100:.0f} to {ci[1] * 100:.0f}% by domain" if ci else "no domain interval"
+
+
+def _undecided(o: dict[str, Any]) -> str:
+    return f"+ {o['plan_worked'].get('undecided', 0):,} undecided"
+
+
+KNOWN = "Measured on the pages its rules were written from"
+
+
 def battle(run: dict[str, Any]) -> k.Canvas:
     o = run["overall"]
     meta = run["meta"]
     canvas = k.Canvas(width=W, height=0, title="", desc="", duration=8.0)
-    head = f"Battle-tested on {o['sites']:,} real sites"
+    head = f"Battle: {o['sites']:,} pages{_hosts(o)}"
     canvas.add(
         canvas.text(PAD, 82, head, size=44, weight=800, fill=k.HEAD, bg=k.CANVAS, heading=True)
     )
@@ -46,16 +63,21 @@ def battle(run: dict[str, Any]) -> k.Canvas:
 
     # two headline cards
     cards = [
-        ("Plan worked", pct(o["plan_worked"]["rate"]), _ci(o["plan_worked"]), k.GOOD),
+        (
+            "Plan worked",
+            pct(o["plan_worked"]["rate"]),
+            (_ci(o["plan_worked"]), _domains(o)),
+            k.GOOD,
+        ),
         (
             "Wrong claims",
             f"{o['wrong_claims']['k']} of {o['wrong_claims']['n']}",
-            _ci(o["wrong_claims"]),
+            (_ci(o["wrong_claims"]), _undecided(o)),
             k.CHANGE,
         ),
     ]
-    card_w, card_h, top = (W - 2 * PAD - 24) / 2, 210, 170
-    for i, (label, value, ci, mark) in enumerate(cards):
+    card_w, card_h, top = (W - 2 * PAD - 24) / 2, 250, 170
+    for i, (label, value, notes, mark) in enumerate(cards):
         x = PAD + i * (card_w + 24)
         cls = canvas.appear(0.3 + i * 0.5)
         canvas.group(
@@ -66,11 +88,15 @@ def battle(run: dict[str, Any]) -> k.Canvas:
                 canvas.text(
                     x + 34, top + 130, value, size=64, weight=800, fill=k.HEAD, heading=True
                 ),
-                canvas.text(x + 34, top + 180, ci, size=30, weight=500, fill=k.BODY),
+                *(
+                    canvas.text(x + 34, top + 180 + j * 42, note, size=30, weight=500, fill=k.BODY)
+                    for j, note in enumerate(notes)
+                ),
             ],
             cls,
         )
-        assert k.measure(ci, 30) <= card_w - 50, ci
+        for note in notes:
+            assert k.measure(note, 30) <= card_w - 50, note
     # per-tier bars
     y0 = top + card_h + 40
     row_h = 92
@@ -122,13 +148,15 @@ def battle(run: dict[str, Any]) -> k.Canvas:
     foot_y = y0 + box_h + 52
     req = o["requests"]
     foot = (
-        f"{o['reached']:,} sites reached, {req['total']:,} stored requests, none new"
+        f"{o['reached']:,} pages reached, {req['total']:,} stored requests, none new"
         if meta.get("rescore_of")
-        else f"{o['reached']:,} sites reached, {req['total']:,} requests, 2 s apart per host"
+        else f"{o['reached']:,} pages reached, {req['total']:,} requests, 2 s apart per host"
     )
     canvas.add(canvas.text(PAD, foot_y, foot, size=30, fill=k.MUTED, bg=k.CANVAS))
+    canvas.add(canvas.text(PAD, foot_y + 46, KNOWN, size=30, fill=k.MUTED, bg=k.CANVAS))
     assert k.measure(foot, 30) <= W - 2 * PAD, foot
-    canvas.height = int(foot_y + 40)
+    assert k.measure(KNOWN, 30) <= W - 2 * PAD, KNOWN
+    canvas.height = int(foot_y + 86)
     name = (
         f"Re-scored stored run {meta['run']} (the readings of {meta['rescore_of']},"
         f" {day(meta['finished_at'])}, judged again without a new request)"
@@ -141,10 +169,11 @@ def battle(run: dict[str, Any]) -> k.Canvas:
         else f"scrapeplanner battle run {meta['run']}"
     )
     canvas.desc = (
-        f"{name}: on {o['plan_worked']['n']} "
-        f"sites with a recommended method the cheapest method delivered matching records on "
-        f"{pct(o['plan_worked']['rate'])} ({_ci(o['plan_worked'])}); "
-        f"{o['wrong_claims']['k']} wrong claims. Plan worked per tier: "
+        f"{name}: on {o['plan_worked']['n']} judged pages{_hosts(o)} listed, the recommended"
+        f" method returned records with one shown in the browser on"
+        f" {pct(o['plan_worked']['rate'])} ({_ci(o['plan_worked'])}, {_domains(o)});"
+        f" {o['wrong_claims']['k']} wrong claims and {o['plan_worked'].get('undecided', 0)}"
+        f" undecided cases, counted as not worked. {KNOWN}. Plan worked per tier: "
         + "; ".join(
             f"{TIER_NAMES[t]} {pct(run['tiers'][str(t)]['plan_worked']['rate'])}" for t in TIERS
         )
@@ -252,7 +281,7 @@ def social(run: dict[str, Any]) -> k.Canvas:
     for i, line in enumerate(
         (
             "Point it at a URL: the cheapest polite way to collect the",
-            f"data. Battle-tested every week on {o['sites']:,} real sites.",
+            f"data. Checked weekly on {o['sites']:,} pages{_hosts(o)}.",
         )
     ):
         canvas.add(
@@ -264,7 +293,7 @@ def social(run: dict[str, Any]) -> k.Canvas:
         (
             "Wrong claims",
             f"{o['wrong_claims']['k']} of {o['wrong_claims']['n']}",
-            _ci(o["wrong_claims"]),
+            _undecided(o),
             k.CHANGE,
         ),
     ]
@@ -276,11 +305,13 @@ def social(run: dict[str, Any]) -> k.Canvas:
         canvas.add(canvas.text(x + 34, 482, value, size=56, weight=800, fill=k.HEAD, heading=True))
         canvas.add(canvas.text(x + 34, 532, ci, size=30, weight=500, fill=k.BODY))
         assert k.measure(ci, 30) <= 552 - 54, ci
-    note = f"Run {run['meta']['run']}, {day(run['meta']['finished_at'])}"
+    note = f"Run {run['meta']['run']} · rules written from these pages"
     canvas.add(canvas.text(80, 610, note, size=30, fill=k.MUTED, bg=k.CANVAS))
+    assert k.measure(note, 30) <= 1280 - 160, note
     canvas.desc = (
-        f"scrapeplanner, battle-tested on {o['sites']:,} real sites: plan worked "
-        f"{pct(o['plan_worked']['rate'])}, {o['wrong_claims']['k']} wrong claims "
-        f"(run {run['meta']['run']})."
+        f"scrapeplanner, checked on {o['sites']:,} pages{_hosts(o)}: plan worked "
+        f"{pct(o['plan_worked']['rate'])} ({_ci(o['plan_worked'])}),"
+        f" {o['wrong_claims']['k']} wrong claims and {o['plan_worked'].get('undecided', 0)}"
+        f" undecided (run {run['meta']['run']}). {KNOWN}."
     )
     return canvas

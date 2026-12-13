@@ -1,5 +1,8 @@
-# One line per battle run where its row in proof/README.md needs context, and the pairs of
-# runs that proof/README.md compares. Words only: every number in proof/ comes from
+# One line per battle run where its row in proof/README.md needs context, what the list is
+# measured against (list), and the pairs of runs that proof/README.md compares. A pair is
+# compared only when the battle's own code is the same on both sides or the difference is
+# named: battle-2026-12-09-4 and -6 are not compared, because four files of the battle's
+# own code changed between them. Words only: every number in proof/ comes from
 # proof/runs/<run>.json.
 battle-2026-12-09: >-
   calibration: the battle's own readings were corrected after this run (docs/battle.md,
@@ -9,21 +12,33 @@ battle-2026-12-09-2: >-
   afterwards
 battle-2026-12-09-3: >-
   cancelled by the maintainer minutes after it started, to correct a battle reading first;
-  held, as too few sites were reached
+  held, as too few pages were reached
 battle-2026-12-09-4: >-
-  before: scrapeplanner 0.1.1's code, battled from an earlier commit, on the final list and readings
+  scrapeplanner 0.1.1's code, battled from an earlier commit, on the final list with the
+  readings of that hour
 battle-2026-12-09-5: >-
   after the fixes, but judged with a battle bug (the schema.org type of a plan was read by
   an old rule); superseded by the next run
 battle-2026-12-09-6: >-
-  after: the fixes of 0.2.0 (rules learned from the battle) on the same list and readings
+  the fixes of 0.2.0 (rules written from the runs on this list) on the same list; four
+  files of the battle's own code changed since battle-2026-12-09-4, so the difference from
+  that run is not the tool's alone
 battle-2026-12-09-6-rescored: >-
   re-scored stored run: the readings of battle-2026-12-09-6 judged again with the second
   round of fixes and the reviewed labels, without a new request
+battle-2026-12-12: >-
+  the first scheduled weekly run, on main: scrapeplanner 0.2.0 on the same list
+list:
+  first_weekly_run: battle-2026-12-12
+  note: >-
+    The rules of 0.2.0 and of the second round of fixes were written from the failures of
+    runs on these same pages, and no page was held out, so every rate here is measured on
+    pages the code was tuned on. It is not yet measured on pages the code has not seen;
+    the first run on pages added after the rules will be.
 compare:
-  - before: battle-2026-12-09-4
-    after: battle-2026-12-09-6
-    title: the rules learned from the first battle runs (9 Dec 2026)
   - before: battle-2026-12-09-6
     after: battle-2026-12-09-6-rescored
     title: the second round of fixes, re-scored on the stored run of 9 Dec 2026
+    caveat: >-
+      Both the fixes and the owner's labels of the review queue come from these same
+      readings, so the gain is measured on the pages it was made from.

@@ -7,7 +7,7 @@ Usage::
 
 Every number comes from the aggregate ``proof/runs/<run>.json`` of each run (written by
 battle.collect); nothing is typed by hand, and no site is named.
-The README section is found by its heading, ``## Battle-tested on real sites``, and runs to
+The README section is found by its heading, ``## Battle-tested on real pages``, and runs to
 the next ``## `` heading; so is the section ``## Re-scored stored runs`` of docs/battle.md.
 A run named ``<run>-rescored`` (``python -m battle.rescore``) is a re-scored stored run: the
 readings of a battle run judged again with later code, without a new request. It is named so
@@ -36,7 +36,7 @@ PROOF = ROOT / "proof"
 RUNS = PROOF / "runs"
 README = ROOT / "README.md"
 BATTLE_DOC = ROOT / "docs" / "battle.md"
-HEADING = "## Battle-tested on real sites"
+HEADING = "## Battle-tested on real pages"
 RESCORED_HEADING = "## Re-scored stored runs"
 REPO = "https://github.com/siddharthkumarx/scrapeplanner"
 
@@ -154,6 +154,8 @@ def _visual(name: str, alt: str, width: int, base: str = "assets") -> str:
 
 def battle_alt(r: dict[str, Any]) -> str:
     o = r["overall"]
+    sc = o.get("scope") or {}
+    pw = o["plan_worked"]
     tiers = "; ".join(
         f"{TIER_NAMES[t].lower()} {pct(r['tiers'][str(t)]['plan_worked']['rate'])}" for t in TIERS
     )
@@ -163,12 +165,14 @@ def battle_alt(r: dict[str, Any]) -> str:
         if rescored(r)
         else f"Battle run {r['meta']['run']}, {day(r['meta']['finished_at'])}"
     )
+    known = " Measured on the pages the rules were written from." if list_note() else ""
     return (
-        f"{name}: on "
-        f"{o['plan_worked']['n']} sites with a recommended method, the cheapest method in the "
-        f"plan delivered matching records on {pct(o['plan_worked']['rate'])} (95% interval "
-        f"{ci_text(o['plan_worked'])}); {o['wrong_claims']['k']} wrong claims. Per tier: "
-        f"{tiers}."
+        f"{name}: on {pw['n']} judged pages on {sc.get('judged_hosts', '-')} hosts, the"
+        f" recommended method returned records with one shown in the browser on"
+        f" {pct(pw['rate'])} (95% interval {ci_text(pw)} over pages,"
+        f" {_domains_text(sc.get('plan_worked_ci95_domains'))} over domains);"
+        f" {o['wrong_claims']['k']} wrong claims and {pw.get('undecided', 0)} undecided"
+        f" cases.{known} Per tier: {tiers}."
     )
 
 
@@ -179,19 +183,47 @@ def trend_alt(rs: list[dict[str, Any]]) -> str:
     return f"Plan worked, run by run (published battle runs, re-scores left out): {points}."
 
 
-def _measure_row(label: str, item: dict[str, Any], note: str = "") -> str:
-    value = pct(item["rate"])
-    extra = f" ({item['k']:,} of {item['n']:,}{note})" if item["n"] else ""
-    return f"| {label} | **{value}**{extra} | {ci_text(item)} |"
+def _n(value: int) -> str:
+    return f"{value:,}"
+
+
+def _interval(item: dict[str, Any] | None) -> str:
+    return ci_text(item) if item else "-"
+
+
+def _domains_text(ci: list[float] | None) -> str:
+    return "-" if not ci else f"{ci[0] * 100:.1f} to {ci[1] * 100:.1f}%"
+
+
+def _platform_text(platforms: list[list[Any]] | None) -> str:
+    """The most common platform among judged pages: its pages share one reading path."""
+    if not platforms:
+        return ""
+    name, n = platforms[0]
+    return f", and {_n(int(n))} are pages on one platform ({name}) that the tool reads alike"
+
+
+def list_note() -> str:
+    """How the site list relates to the code it measures (proof/notes.yml, ``list``)."""
+    spec = _notes_file().get("list")
+    return " ".join(str(spec.get("note", "")).split()) if isinstance(spec, dict) else ""
+
+
+def first_weekly() -> str | None:
+    spec = _notes_file().get("list")
+    run = spec.get("first_weekly_run") if isinstance(spec, dict) else None
+    return str(run) if run else None
 
 
 def readme_section(rs: list[dict[str, Any]]) -> str:
     r = rs[-1]
     o = r["overall"]
+    sc = o.get("scope") or {}
     meta = r["meta"]
     when = day(meta["finished_at"])
     link = f"[`{meta['run']}`]({r['dir']})"
     req = o["requests"]
+    pw, wc = o["plan_worked"], o["wrong_claims"]
     if rescored(r):
         src = meta["rescore_of"]
         latest = (
@@ -199,67 +231,116 @@ def readme_section(rs: list[dict[str, Any]]) -> str:
             f" [`{src}`](proof/runs/{src}.json) stored on {when}, judged again with the planner"
             " and readings corrected since and with the reviewed labels, without a new request"
             " ([re-scored stored runs](docs/battle.md#re-scored-stored-runs)). The next"
-            " Saturday run measures afresh"
+            " weekly run measures afresh"
         )
         column = f"Re-scored stored run `{meta['run']}`"
         made = (
-            f"{req['per_site_mean']} per site on average, two seconds apart per host, all made"
+            f"{req['per_site_mean']} per page on average, two seconds apart per host, all made"
             f" by `{src}` on {when}; the re-score made none"
         )
     else:
         latest = f"The latest published run is {link} ({when})"
         column = f"Run `{meta['run']}`, {when}"
-        made = f"{req['per_site_mean']} per site on average, two seconds apart per host"
+        made = f"{req['per_site_mean']} per page on average, two seconds apart per host"
+    weekly = first_weekly()
+    since = (
+        f" It runs every Saturday; the first scheduled run is"
+        f" [`{weekly}`](proof/runs/{weekly}.json)."
+        if weekly
+        else ""
+    )
+    upper = sc.get("wrong_claims_if_undecided_wrong") or {}
+    needs = sc.get("rendering_needs_browser") or {"k": 0, "n": 0, "rate": None}
+    always_raw = sc.get("rendering_always_raw") or {"rate": None}
+    plat = sc.get("platform_present") or {"k": 0, "n": 0, "rate": None}
+    vend = sc.get("vendor_present") or {"k": 0, "n": 0, "rate": None}
+    largest = sc.get("largest_domains") or []
     lines = [
         HEADING,
         "",
-        f"Every Saturday a GitHub Actions run checks scrapeplanner's plan on {o['sites']:,}"
-        " public sites in five tiers, from scraping practice sites to sites behind bot"
-        " management, and checks every claim by a second method: it runs the cheapest method"
-        " in the plan on one listing page and matches a record against a plain browser load"
-        f" ([how](docs/battle.md)). {latest}; every run is in **[proof/](proof/)**.",
+        f"A GitHub Actions workflow runs scrapeplanner on {_n(o['sites'])} public pages on"
+        f" {_n(sc.get('listed_hosts', 0))} hosts, sorted into five tiers that are kinds of site (from"
+        " scraping practice sites to sites behind bot management), and checks each claim by a"
+        " second method: it runs the recommended method on one listing page and looks for one"
+        " of its records in a plain browser load of the same page"
+        f" ([how](docs/battle.md)).{since} {latest}; every run is in **[proof/](proof/)**.",
         "",
         _visual("battle", battle_alt(r), 760),
         "",
-        f"| Measure | {column} | 95% interval |",
-        "|---|---|---|",
-        _measure_row(
-            "Plan worked: the cheapest method delivered matching records", o["plan_worked"]
-        ),
-        _measure_row("Wrong claims: a feed or method that did not work", o["wrong_claims"]),
-        _measure_row("Rendering (raw HTML or browser) right", o["rendering_accuracy"]),
-        _measure_row("Platform right", o["platform_accuracy"]),
-        _measure_row("Anti-bot vendor right", o["vendor_accuracy"]),
-        _measure_row("Request estimate within a factor of 2", o["estimate_accuracy"]),
-        _measure_row("Honest stop on protected sites (tier 5)", r["tiers"]["5"]["honest_stop"]),
+        "**Read these numbers with care.**",
         "",
-        f"Sites: {o['sites']:,} listed, {o['skipped_robots']} skipped because robots.txt"
+        f"- **Measured on known pages.** {list_note()}" if list_note() else "",
+        f"- **Pages are not independent.** The {_n(pw['n'])} judged pages sit on"
+        f" {_n(sc.get('judged_hosts', 0))} hosts and {_n(sc.get('domains_judged', 0))}"
+        f" registrable domains; the {len(largest)} largest domains hold {_n(sum(largest))} of"
+        f" them{_platform_text(sc.get('largest_platforms'))}. The Wilson interval treats every"
+        " page as independent; resampling whole domains gives"
+        f" {_domains_text(sc.get('plan_worked_ci95_domains'))} for the first row.",
+        f"- **Undecided cases are shown, never counted as right.** {_n(pw.get('undecided', 0))}"
+        " cases could not be decided by the two readings or a review: the first row counts"
+        f" them as not worked, and wrong claims are {_n(wc['k'])} of {_n(wc['n'])}"
+        f" ({pct(wc['rate'])}) if none of them is wrong and"
+        f" {_n(upper.get('k', wc['k']))} ({pct(upper.get('rate'))}) if every one is.",
+        "",
+        f"| Measure | {column} | Undecided | 95% interval |",
+        "|---|---|---|---|",
+        f"| Plan worked: the recommended method returned records, and one of them is shown in"
+        f" the browser load | **{pct(pw['rate'])}** ({_n(pw['k'])} of {_n(pw['n'])}) |"
+        f" {_n(pw.get('undecided', 0))} | {ci_text(pw)} (pages);"
+        f" {_domains_text(sc.get('plan_worked_ci95_domains'))} (domains) |",
+        f"| Wrong claims: the method returned nothing or no matching records while the page"
+        f" shows some | **{_n(wc['k'])} of {_n(wc['n'])}** ({pct(wc['rate'])}) |"
+        f" {_n(pw.get('undecided', 0))} | {ci_text(wc)}; up to {pct(upper.get('rate'))} if"
+        " every undecided case is wrong |",
+        f"| Rendering: pages that need a browser, found as such | **{pct(needs['rate'])}**"
+        f" ({_n(needs['k'])} of {_n(needs['n'])}) |"
+        f" {_n(o['rendering_accuracy'].get('undecided', 0))} | {_interval(needs)} |",
+        f"| Platform right, on pages where either reading names one | **{pct(plat['rate'])}**"
+        f" ({_n(plat['k'])} of {_n(plat['n'])}) |"
+        f" {_n(o['platform_accuracy'].get('undecided', 0))} | {_interval(plat)} |",
+        f"| Anti-bot vendor right, on pages where the browser load saw one |"
+        f" **{pct(vend['rate'])}** ({_n(vend['k'])} of {_n(vend['n'])}) |"
+        f" {_n(sc.get('vendor_named_not_seen', 0))} named but not seen | {_interval(vend)} |",
+        "",
+        f"All rendering answers together are right on"
+        f' {pct(o["rendering_accuracy"]["rate"])}, but always answering "raw HTML" would'
+        f" score {pct(always_raw.get('rate'))}: the row above is the part that tells them"
+        " apart. Two checks are not shown as rates because most of their cases compare the"
+        " tool with itself: the request estimate (the battle reuses the tool's page sizes and"
+        " formula) and the honest stop on protected sites (most cases are the tool's own stop"
+        " or its own delay). Their counts stay in proof/runs/.",
+        "",
+        f"Pages: {_n(o['sites'])} listed, {o['skipped_robots']} skipped because robots.txt"
         f" disallows the page, {o['skipped_terms']} because their Terms forbid automated"
-        f" access, {o['reached']:,} reached. Requests: {req['total']:,} in total"
-        f" ({req['scrapeplanner_total']:,} by scrapeplanner, at most"
-        f" {req['scrapeplanner_max']} on a site; {req['verification_total']:,} to verify),"
-        f" {made}."
-        " Plan worked counts cases the two readings could not decide as not worked until"
-        " they are reviewed.",
+        f" access, {_n(o['reached'])} reached on {_n(sc.get('reached_hosts', 0))} hosts."
+        f" Requests: {_n(req['total'])} in total ({_n(req['scrapeplanner_total'])} by"
+        f" scrapeplanner, at most {req['scrapeplanner_max']} on a page;"
+        f" {_n(req['verification_total'])} to verify), {made}. The battle's browser loads also"
+        f" made {_n(req.get('browser_subrequests', 0))} requests of their own (the scripts and"
+        " data the pages load), which are counted but not paced.",
         "",
-        "| Tier | Sites reached | Plan worked (95% interval) | Wrong claims | Rendering |"
-        " Platform | Vendor |",
+        "| Tier (a kind of site) | Pages reached | Hosts reached | Judged | Plan worked (95%"
+        " interval) | Undecided | Wrong claims |",
         "|---|---|---|---|---|---|---|",
     ]
+    lines = [line for i, line in enumerate(lines) if line or not (i and lines[i - 1] == "")]
     for t in TIERS:
         m = r["tiers"][str(t)]
+        ts = m.get("scope") or {}
         lines.append(
-            f"| {t}. {TIER_NAMES[t]} | {m['reached']} of {m['runnable']} | "
-            f"{pct(m['plan_worked']['rate'])} ({ci_text(m['plan_worked'])}) | "
-            f"{m['wrong_claims']['k']} | {pct(m['rendering_accuracy']['rate'])} | "
-            f"{pct(m['platform_accuracy']['rate'])} | {pct(m['vendor_accuracy']['rate'])} |"
+            f"| {t}. {TIER_NAMES[t]} | {m['reached']} of {m['runnable']} |"
+            f" {ts.get('reached_hosts', '-')} | {m['plan_worked']['n']} |"
+            f" {pct(m['plan_worked']['rate'])} ({ci_text(m['plan_worked'])}) |"
+            f" {m['plan_worked'].get('undecided', 0)} | {m['wrong_claims']['k']} |"
         )
     lines += [
         "",
-        "The site list and the per-site results are private: the public repository keeps"
-        " the aggregates of every run ([proof/](proof/), per tier and per category) and the"
-        f" method. {meta.get('review_queue', 0)} cases of this run are open: neither the two"
-        " readings nor a review has decided them.",
+        "The site list and the per-site results are kept in a private repository"
+        " ([privacy](docs/battle.md#privacy)): this repository keeps the aggregates of every"
+        " run ([proof/](proof/), per tier and per kind of site) and the method."
+        f" {meta.get('review_queue', 0)} cases of this run are open: neither the two readings"
+        " nor a review has decided them.",
+        "",
         "",
     ]
     return "\n".join(lines)
@@ -282,9 +363,9 @@ def ladder_alt(r: dict[str, Any]) -> str:
     return (
         "Five methods from cheapest to most expensive: feed or API, structured data, embedded"
         " JSON, HTML, headless browser. The first one that works and reaches every record is"
-        f" recommended. Best method per site in battle run {r['meta']['run']} ({reached:,}"
-        f" sites reached, {day(r['meta']['finished_at'])}): {counts};"
-        f" {methods.get('not_a_fit', 0)} of {reached:,} sites were not a fit."
+        f" recommended. Best method per page in battle run {r['meta']['run']} ({reached:,}"
+        f" pages reached, {day(r['meta']['finished_at'])}): {counts};"
+        f" {methods.get('not_a_fit', 0)} of {reached:,} pages were not a fit."
     )
 
 
@@ -313,11 +394,12 @@ def notes() -> dict[str, str]:
 COMPARE_ROWS = (
     ("Plan worked", "plan_worked"),
     ("Wrong claims", "wrong_claims"),
-    ("Rendering right", "rendering_accuracy"),
-    ("Platform right", "platform_accuracy"),
-    ("Vendor right", "vendor_accuracy"),
-    ("Estimate within a factor of 2", "estimate_accuracy"),
+    ("Rendering: pages that need a browser, found", "rendering_needs_browser"),
+    ("Platform right, where either reading names one", "platform_present"),
+    ("Vendor right, where the browser load saw one", "vendor_present"),
 )
+"""The request estimate and the honest stop are left out: most of their cases compare the
+tool with itself (audit P-05, P-06). Their counts stay in proof/runs/."""
 
 
 def _compares() -> list[dict[str, Any]]:
@@ -327,8 +409,9 @@ def _compares() -> list[dict[str, Any]]:
 
 
 def _cell(r: dict[str, Any], key: str, tier: str | None = None) -> str:
-    item = (r["tiers"][tier] if tier else r["overall"])[key]
-    if not item["n"]:
+    part = r["tiers"][tier] if tier else r["overall"]
+    item = part.get(key) or (part.get("scope") or {}).get(key)
+    if not item or not item["n"]:
         return "-"
     if key == "wrong_claims":
         return f"{item['k']} of {item['n']} ({ci_text(item)})"
@@ -349,24 +432,20 @@ def compare_section(rs: list[dict[str, Any]]) -> list[str]:
             f"`{a}` re-scores the readings `{b}` stored, with the changed code and readings and"
             " the reviewed labels, without a new request."
             if after["meta"].get("rescore_of") == b
-            else f"`{b}` battled the earlier code, `{a}` the changed code, on the same list"
-            " with the same readings."
+            else f"`{b}` battled the earlier code, `{a}` the changed code, on the same list."
         )
+        caveat = " ".join(str(spec.get("caveat", "")).split())
         lines += [
             "",
             f"## Before and after: {spec.get('title', '')}".rstrip(": "),
             "",
-            how,
+            how + (f" {caveat}" if caveat else ""),
             "",
             f"| Measure | Before (`{b}`) | After (`{a}`) |",
             "|---|---|---|",
         ]
         for label, key in COMPARE_ROWS:
             lines.append(f"| {label} | {_cell(before, key)} | {_cell(after, key)} |")
-        lines.append(
-            f"| Honest stop on protected sites (tier 5) | {_cell(before, 'honest_stop', '5')} |"
-            f" {_cell(after, 'honest_stop', '5')} |"
-        )
         for t in TIERS:
             for label, key in (("plan worked", "plan_worked"), ("wrong claims", "wrong_claims")):
                 lines.append(
@@ -432,10 +511,6 @@ def rescored_section(rs: list[dict[str, Any]]) -> str:
         ]
         for label, key in COMPARE_ROWS[2:]:
             lines.append(f"| {label} | {_cell(src, key)} | {_cell(r, key)} |")
-        lines.append(
-            f"| Honest stop on protected sites (tier 5) | {_cell(src, 'honest_stop', '5')} |"
-            f" {_cell(r, 'honest_stop', '5')} |"
-        )
         lines += [
             "",
             "Judgements the fixed code and readings changed: "
@@ -456,25 +531,34 @@ def replace_doc_section(doc: str, section: str) -> str:
 
 
 def proof_readme(rs: list[dict[str, Any]], pub: list[dict[str, Any]]) -> str:
+    known = list_note()
+    latest = (rs[-1]["overall"].get("scope") or {}).get("listed_hosts", "-")
     lines = [
         "# Proof: every battle run",
         "",
         "One row per run of the weekly battle (`.github/workflows/battle.yml`, method in"
         " [docs/battle.md](../docs/battle.md)). Generated by `python -m battle.publish` from"
-        " the aggregates in [runs/](runs/) (per tier, per category, per recommended method);"
-        " nothing here is typed by hand, and no site is named: the site list and the per-site"
-        " results are private. The same rows are in [history.csv](history.csv). A held run"
-        " reached too few sites and is not published. A run named `<run>-rescored` is a"
-        " re-scored stored run: the readings that battle run stored, judged again with later"
-        " code and the reviewed labels, without a new request"
+        " the aggregates in [runs/](runs/) (per tier, per kind of site, per recommended"
+        " method); nothing here is typed by hand, and no site is named: the site list and the"
+        " per-site results are kept in a private repository. The same rows are in"
+        " [history.csv](history.csv). A held run reached too few pages and is not published."
+        " A run named `<run>-rescored` is a re-scored stored run: the readings that battle run"
+        " stored, judged again with later code and the reviewed labels, without a new request"
         " ([how](../docs/battle.md#re-scored-stored-runs)); its requests are the stored run's,"
         " and the trend leaves it out.",
+        "",
+        f"Every run so far uses one list of {_n(rs[-1]['overall']['sites'])} pages on"
+        f" {latest} hosts."
+        + (f" {known}" if known else "")
+        + " The intervals treat pages as independent; each run's file also gives an interval"
+        " that resamples whole registrable domains (`plan_worked_ci95_domains`), which is"
+        " wider. Undecided cases count as not worked.",
         "",
     ]
     if measured(pub):
         lines += [_visual("trend", trend_alt(measured(pub)), 760, base="."), ""]
     lines += [
-        "| Run | Date | Status | Sites reached | Requests | Plan worked (95% interval) |"
+        "| Run | Date | Status | Pages reached | Requests | Plan worked (95% interval) |"
         " Wrong claims (95% interval) | "
         + " | ".join(f"Tier {t}" for t in TIERS)
         + " | Actions minutes | Note |",
@@ -506,10 +590,11 @@ def proof_readme(rs: list[dict[str, Any]], pub: list[dict[str, Any]]) -> str:
             f"## By category, run `{last['meta']['run']}`",
             "",
             "A category is a kind of site, never a name. A kind with fewer than"
-            f' {MIN_CATEGORY_SITES} listed sites is counted in "other", so that no row'
+            f" {MIN_CATEGORY_SITES} listed pages, or on fewer than {MIN_CATEGORY_SITES}"
+            ' registrable domains, is counted in "other", so that no row'
             " narrows to one site.",
             "",
-            "| Category | Sites | Reached | Skipped | Plan worked (95% interval) | Wrong claims |",
+            "| Category | Pages | Reached | Skipped | Plan worked (95% interval) | Wrong claims |",
             "|---|---|---|---|---|---|",
         ]
         for category, c in last.get("categories", {}).items():
