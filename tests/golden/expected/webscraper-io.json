@@ -124,6 +124,7 @@
   },
   "rendering": {
     "app_shell": false,
+    "external_scripts": 2,
     "html_bytes": 30199,
     "links": 52,
     "noscript_warning": false,

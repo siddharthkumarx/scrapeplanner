@@ -591,6 +591,11 @@
           "title": "App Shell",
           "type": "boolean"
         },
+        "external_scripts": {
+          "default": 0,
+          "title": "External Scripts",
+          "type": "integer"
+        },
         "html_bytes": {
           "default": 0,
           "title": "Html Bytes",
@@ -952,7 +957,9 @@
             "robots",
             "budget",
             "blocked",
-            "crawl_delay"
+            "crawl_delay",
+            "address",
+            "deadline"
           ],
           "title": "Reason",
           "type": "string"

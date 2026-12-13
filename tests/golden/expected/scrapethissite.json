@@ -123,6 +123,7 @@
   },
   "rendering": {
     "app_shell": false,
+    "external_scripts": 6,
     "html_bytes": 203728,
     "links": 7,
     "noscript_warning": false,

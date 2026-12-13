@@ -17,6 +17,12 @@ from scrapeplanner.models import Report
 PROFILE_VERSION = 1
 
 
+def _scheme(report: Report) -> str:
+    """The scheme the site was read over: an http-only site stays on http."""
+    final = report.page.final_url or report.input_url
+    return "http" if final.startswith("http://") else "https"
+
+
 def build_profile(report: Report) -> dict[str, Any]:
     plan = report.plan
     method = next((m for m in plan.methods if m.name == plan.recommended), None)
@@ -38,7 +44,7 @@ def build_profile(report: Report) -> dict[str, Any]:
         "profile_version": PROFILE_VERSION,
         "generated_by": f"scrapeplanner {report.tool.version}",
         "generated_at": report.started_at,
-        "site": f"https://{report.site}",
+        "site": f"{_scheme(report)}://{report.site}",
         "verdict": plan.verdict,
         "method": plan.recommended,
         "source": source,

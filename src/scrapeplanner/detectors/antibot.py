@@ -34,6 +34,8 @@ class Signal:
     label: str
 
 
+WIDGET = "CAPTCHA widget"
+
 SIGNALS: tuple[Signal, ...] = (
     # Cloudflare. As a CDN it is everywhere; that alone is "present".
     Signal("cloudflare", "header", "cf-ray", "header cf-ray"),
@@ -139,12 +141,17 @@ SIGNALS: tuple[Signal, ...] = (
     # A site's own bot check (no vendor named): CAPTCHA forms and "are you a robot" pages.
     # Like every challenge marker these count only on a small or 4xx/5xx page.
     Signal("own_check", "challenge", r"/errors(?:_page)?/validateCaptcha", "validateCaptcha form"),
-    Signal("own_check", "challenge", r"""<form[^>]+action=["'][^"']*captcha""", "CAPTCHA form"),
+    Signal(
+        "own_check",
+        "challenge",
+        r"""<form\b[^<>]{1,2000}action=["'][^"']*captcha""",
+        "CAPTCHA form",
+    ),
     Signal(
         "own_check",
         "challenge",
         r"g-recaptcha|class=[\"']h-captcha|cf-turnstile|challenges\.cloudflare\.com/turnstile",
-        "CAPTCHA widget",
+        WIDGET,
     ),
     Signal(
         "own_check",
@@ -171,6 +178,29 @@ CDN_ONLY_EVIDENCE = frozenset(
 """Signals that show a CDN in front of the site, not its bot management."""
 INTERSTITIAL_MAX_CHARS = 30_000
 """Challenge markers in a large 2xx page are an embedded script, not a block."""
+OWN_CHECK_MAX_TEXT = 1_500
+"""A site's own bot check on a 2xx page is a page with little else to read: at most this
+many characters of visible text, and no records marked up on it."""
+_STRIP_RE = re.compile(r"(?is)<(script|style|noscript|template)\b.*?</\1\s*>|<[^<>]{0,4000}>")
+_RECORDS_RE = re.compile(r"(?i)\bitemscope\b|application/ld\+json")
+
+
+def _feed_or_api(content_type: str, text: str) -> bool:
+    """A feed or an API answer: its text is data (a post may be titled "Are you a robot?")."""
+    kind = content_type.split(";", maxsplit=1)[0].strip().lower()
+    if any(word in kind for word in ("json", "xml", "rss", "atom", "javascript", "csv")):
+        return True
+    head = text.lstrip()[:200].lower()
+    return head.startswith(("{", "[", "<?xml", "<rss", "<feed", "<urlset", "<sitemapindex"))
+
+
+def _little_else(text: str) -> bool:
+    if _RECORDS_RE.search(text):
+        return False
+    visible = " ".join(_STRIP_RE.sub(" ", text).split())
+    return len(visible) <= OWN_CHECK_MAX_TEXT
+
+
 BLOCK_STATUSES = frozenset({401, 403, 429, 503})
 
 _COMPILED: dict[str, re.Pattern[str]] = {}
@@ -193,9 +223,14 @@ def detect(
     """Vendors seen in one response."""
     lowered = {key.lower(): value for key, value in headers.items()}
     interstitial = status >= 400 or len(text) <= INTERSTITIAL_MAX_CHARS
+    # A site's own check (no vendor named) counts only on a page that is little else: never
+    # on a feed or an API answer, and on a 2xx page only with little text and no records.
+    own_check = not _feed_or_api(lowered.get("content-type", ""), text) and (
+        status >= 400 or (interstitial and _little_else(text))
+    )
     hits: dict[str, VendorHit] = {}
     for signal in SIGNALS:
-        if signal.vendor == "own_check" and not interstitial:
+        if signal.vendor == "own_check" and not own_check:
             continue  # a CAPTCHA widget in a normal page (e.g. a newsletter form) is no block
         fired = False
         challenge = False
@@ -220,6 +255,9 @@ def detect(
             hit.evidence.append(signal.label)
         if challenge:
             hit.status = "challenge"
+    own = hits.get("own_check")
+    if own is not None and status < 400 and own.evidence == [WIDGET]:
+        del hits["own_check"]  # a widget alone on a served page is a form's, not a wall
     if status == 429 and "kasada" in hits:
         hits["kasada"].status = "challenge"
     for hit in hits.values():

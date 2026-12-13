@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import re
 import zlib
 from typing import cast
 from xml.etree.ElementTree import Element, ParseError, XMLPullParser
@@ -34,6 +35,7 @@ def _maybe_gunzip(body: bytes) -> tuple[bytes, bool]:
 
 
 MAX_CHILDREN_KEPT = 500
+_DTD_RE = re.compile(rb"<!(?:doctype|entity)", re.IGNORECASE)
 
 
 def parse(body: bytes, *, truncated: bool = False) -> tuple[SitemapReport, list[str]]:
@@ -45,8 +47,7 @@ def parse(body: bytes, *, truncated: bool = False) -> tuple[SitemapReport, list[
     locs: list[str] = []
     xml, cut = _maybe_gunzip(body)
     report.truncated = truncated or cut
-    head = xml[:2048].lower()
-    if b"<!doctype" in head or b"<!entity" in head:
+    if _DTD_RE.search(xml):  # anywhere: a comment before it must not hide it (audit P-29)
         report.kind = "invalid"
         report.note = "DTD or entity declarations refused"
         return report, []

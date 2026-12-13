@@ -7,12 +7,18 @@ Guarantees, per run:
 * at most ``max_requests`` requests in total, counting each redirect hop;
 * at least ``delay`` seconds (or the robots.txt crawl-delay) between requests;
 * the first block or challenge stops the run; later calls raise ``BlockedError``;
+* a request is cut off after a wall-clock deadline, and the run stops sending once its
+  network time is spent;
+* no request goes to a loopback, private, link-local or reserved address (a redirect, a
+  sitemap URL) unless the user's own URL is on one;
 * no cookie jar, no proxies, no JavaScript.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,10 +33,10 @@ from scrapeplanner.detectors.antibot import classify_block
 from scrapeplanner.models import RequestLogEntry, SkippedRequest, StopInfo
 from scrapeplanner.record import Recorder
 
-SkipReason = Literal["robots", "budget", "blocked", "crawl_delay"]
+SkipReason = Literal["robots", "budget", "blocked", "crawl_delay", "address", "deadline"]
 ROBOTS_MAX_BYTES = 512_000  # RFC 9309 §2.5: parse at least 500 KiB
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
-_CHARSET_RE = re.compile(rb"""<meta[^>]+charset=["']?([A-Za-z0-9_\-]+)""", re.IGNORECASE)
+_CHARSET_RE = re.compile(rb"""<meta\b[^<>]{1,2000}charset=["']?([A-Za-z0-9_\-]+)""", re.IGNORECASE)
 
 
 class FetchError(Exception):
@@ -53,6 +59,73 @@ class CrawlDelayTooLong(FetchError):
     pass
 
 
+class UnsafeAddress(FetchError):
+    """The URL's host is, or resolves to, a non-public address."""
+
+
+class DeadlinePassed(FetchError):
+    """The run's network time is spent."""
+
+
+CONNECT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.ProxyError)
+"""No connection at all: the host does not resolve, refuses, or TLS fails."""
+LOCAL_NAMES = ("localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback")
+
+
+def _non_public(address: str) -> bool:
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return not ip.is_global or ip.is_multicast
+
+
+def non_public_host(url: str, *, resolve: bool = False) -> str | None:
+    """Why the host of ``url`` is not a public internet host, or ``None`` if it is.
+
+    An IP literal is checked as written; a name is checked by its own spelling
+    (``localhost``, ``*.localhost``) and, with ``resolve``, by every address it resolves
+    to. A name that does not resolve is left to the request to fail."""
+    try:
+        host = (urlsplit(url).hostname or "").rstrip(".").lower()
+    except ValueError:
+        return "not a valid URL"
+    if not host:
+        return "no host"
+    if host in LOCAL_NAMES or host.endswith(".localhost"):
+        return f"{host} is a local name"
+    try:
+        return f"{host} is not a public address" if _non_public(host) else None
+    except ValueError:
+        pass  # a name, not an IP literal
+    if not resolve:
+        return None
+    try:
+        infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
+    except (OSError, UnicodeError):
+        return None
+    for info in infos:
+        address = str(info[4][0])
+        try:
+            if _non_public(address):
+                return f"{host} resolves to a non-public address"
+        except ValueError:
+            continue
+    return None
+
+
+def follow_location(current: str, location: str) -> str | None:
+    """The absolute http(s) URL a redirect points to, or ``None`` for a malformed one."""
+    try:
+        target = urljoin(current, location.strip())
+        parts = urlsplit(target)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            return None
+        httpx.URL(target)
+    except (ValueError, httpx.InvalidURL):
+        return None
+    return target
+
+
 @dataclass
 class FetchedPage:
     """A response as the detectors see it (already decoded and size-capped)."""
@@ -67,6 +140,8 @@ class FetchedPage:
     elapsed_ms: int = 0
     redirects: list[str] = field(default_factory=list)
     too_many_redirects: bool = False
+    bad_redirect: str | None = None
+    """A redirect whose Location is not a valid http(s) URL (it is not followed)."""
 
     @property
     def content_type(self) -> str:
@@ -103,7 +178,7 @@ def decode_body(body: bytes, content_type: str) -> str:
     for encoding in candidates:
         try:
             return body.decode(encoding)
-        except (LookupError, UnicodeDecodeError):
+        except (LookupError, UnicodeError):  # "undefined" raises a bare UnicodeError
             continue
     return body.decode("utf-8", errors="replace")
 
@@ -118,6 +193,8 @@ class HostRobots:
     disallow_all: bool
     text: str = ""
     note: str | None = None
+    unreachable: bool = False
+    """No connection could be made to the host at all."""
 
     def allowed(self, url: str) -> bool:
         if self.disallow_all:
@@ -135,7 +212,11 @@ class HostRobots:
 
 
 def host_key(url: str) -> str:
-    parts = urlsplit(url)
+    """``scheme://host`` of ``url``; "" for a malformed URL (it matches no host)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
     return f"{parts.scheme}://{parts.netloc.lower()}"
 
 
@@ -151,12 +232,20 @@ class PoliteFetcher:
         recorder: Recorder | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        allow_private: bool = False,
+        run_transfer_seconds: float = config.RUN_TRANSFER_SECONDS,
     ) -> None:
         if not 1 <= max_requests <= config.MAX_REQUESTS_CAP:
             raise ValueError(f"max_requests must be between 1 and {config.MAX_REQUESTS_CAP}")
         self.max_requests = max_requests
         self.base_delay = max(0.0, delay)
         self.max_body_bytes = max_body_bytes
+        self.request_deadline = timeout * config.REQUEST_DEADLINE_FACTOR
+        self.run_transfer_seconds = run_transfer_seconds
+        self.transfer_seconds = 0.0
+        self.allow_private = allow_private
+        """The user's own URL is on a non-public address: such hosts may be requested."""
+        self._resolve = transport is None  # a mock transport has no DNS to ask
         self.recorder = recorder
         self._sleep = sleep
         self._clock = clock
@@ -216,8 +305,20 @@ class PoliteFetcher:
         robots_url = f"{key}/robots.txt"
         try:
             page = self._get(robots_url, "robots", max_bytes=ROBOTS_MAX_BYTES, follow=True)
+        except CONNECT_ERRORS as exc:
+            state = HostRobots(robots_url, None, None, True, note=f"could not connect: {exc}")
+            state.unreachable = True
         except httpx.HTTPError as exc:
             state = HostRobots(robots_url, None, None, True, note=f"network error: {exc}")
+        except (UnsafeAddress, DeadlinePassed, BudgetExceeded) as exc:
+            reason = {
+                UnsafeAddress: "robots.txt is on, or redirected to, a non-public address",
+                DeadlinePassed: "the run's network time was spent",
+                BudgetExceeded: "the request budget was spent",
+            }[type(exc)]
+            state = HostRobots(
+                robots_url, None, None, True, note=f"{reason}: treated as disallow-all"
+            )
         else:
             state = self._robots_from_response(robots_url, page)
         self.robots[key] = state
@@ -276,7 +377,11 @@ class PoliteFetcher:
     ) -> FetchedPage:
         redirects: list[str] = []
         current = url
+        if follow_location(url, url) is None:  # a malformed URL from the site
+            self._skip(url, purpose, "address")
+            raise UnsafeAddress(url)
         for _hop in range(config.MAX_REDIRECTS + 1):
+            self._check_address(current, purpose)
             if check_robots:
                 self._check_robots(current, purpose)
             page = self._send(current, purpose, max_bytes or self.max_body_bytes)
@@ -286,12 +391,23 @@ class PoliteFetcher:
                 return page
             location = page.headers.get("location")
             if follow and page.status in REDIRECT_CODES and location:
+                target = follow_location(current, location)
+                if target is None:
+                    page.bad_redirect = location[:200]
+                    return page  # a malformed Location: the redirect is not followed
                 redirects.append(current)
-                current = urljoin(current, location)
+                current = target
                 continue
             return page
         page.too_many_redirects = True
         return page
+
+    def _check_address(self, url: str, purpose: str) -> None:
+        if self.allow_private:
+            return
+        if non_public_host(url, resolve=self._resolve) is not None:
+            self._skip(url, purpose, "address")
+            raise UnsafeAddress(url)
 
     def _check_robots(self, url: str, purpose: str) -> None:
         if self.stopped is not None:
@@ -320,6 +436,9 @@ class PoliteFetcher:
         if self.requests_used >= self.max_requests:
             self._skip(url, purpose, "budget")
             raise BudgetExceeded(url)
+        if self.transfer_seconds >= self.run_transfer_seconds:
+            self._skip(url, purpose, "deadline")
+            raise DeadlinePassed(url)
         self._wait(url)
         self._client.cookies.clear()  # never send cookies back
         started = self._clock()
@@ -330,12 +449,19 @@ class PoliteFetcher:
                 chunks: list[bytes] = []
                 size = 0
                 truncated = False
+                limit = min(
+                    self.request_deadline, self.run_transfer_seconds - self.transfer_seconds
+                )
                 for chunk in response.iter_bytes():
                     chunks.append(chunk)
                     size += len(chunk)
                     if size > max_bytes:
                         truncated = True
                         break
+                    if self._clock() - started > limit:
+                        raise httpx.ReadTimeout(
+                            f"no complete answer within {limit:g}s", request=response.request
+                        )
                 body = b"".join(chunks)[:max_bytes]
                 status = response.status_code
                 headers = response.headers
@@ -347,6 +473,7 @@ class PoliteFetcher:
             raise
         finally:
             self._last_request = self._clock()
+            self.transfer_seconds += self._last_request - started
         entry.status = status
         entry.bytes = len(body)
         entry.elapsed_ms = int((self._clock() - started) * 1000)
