@@ -13,7 +13,9 @@ maintainer's approval:
   data commits of the checks workflow kept unchanged.
 
 Do not rewrite or force-push `main` again: clones, forks and links to
-commits depend on it.
+commits depend on it. The one exception is the owner's clean-up of the old commits that
+held the battle's private data (audit P-01): [maintainers-leak-cleanup.md](maintainers-leak-cleanup.md)
+recommends re-creating the repository instead of a rewrite in place.
 
 ## Still to do in GitHub settings
 

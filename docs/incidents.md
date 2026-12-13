@@ -31,8 +31,8 @@ Run it before every commit, including after mechanical edits.
 **What**: in `checks/results/001-smoke`, `report.txt` files were empty (rich
 `Console.capture()` swallowed the recording), and the IANA documentation domain (577 bytes,
 no scripts) was judged "needs a browser" only because its text is short.
-react.dev's plan recommended its RSS feed, which holds only the latest 24
-posts, for 1,000 items.
+A documentation site's plan recommended its RSS feed, which holds only the latest
+24 posts, for 1,000 items.
 
 **Fix**: the runner renders into a `StringIO` console. A thin page counts as
 browser-dependent only with an app shell or heavy scripts. Methods that
