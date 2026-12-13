@@ -5,23 +5,54 @@ All notable changes are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The JSON output has its own
 `schema_version`; a breaking change to it is a major version.
 
-## [Unreleased]
+## [0.2.1] - not yet released
 
-Round 2 of the rules learned from the battle: the wrong claims and the review queue of run
-`battle-2026-12-09-6` (9 Dec 2026), each rule generic and tested on a case rebuilt from the
-recorded features.
+The fixes after the independent audit of 11 Dec 2026 (docs/decisions.md D-024; what is left
+is in docs/audit-followup.md), and round 2 of the rules learned from the battle: the wrong
+claims and the review queue of run `battle-2026-12-09-6` (9 Dec 2026), each rule generic
+and tested on a case rebuilt from the recorded features. The `--json` output keeps
+`schema_version` 1: it gains two skip reasons and one key (docs/output-formats.md says
+which additions keep the version).
 
-### Added
+### Security
 
-- `python -m battle.rescore --run <run>`: judges a stored battle run again with the current
-  planner and readings, without a request, and publishes it as a re-scored stored run
-  (docs/battle.md, Re-scored stored runs). The README section and proof/ show the re-score
-  of `battle-2026-12-09-6`, named as such.
-- A review label `undecided`, with its reason, for a case the reviewer's readings cannot
-  decide: it stays open and counts as not worked.
+- Internal addresses: a redirect, a sitemap entry or a link that leads to a loopback,
+  private, link-local or other non-public address is not requested, and the addresses a
+  host resolves to are checked before every request. A run started on such an address
+  itself may still use it. Skipped requests carry the reason `address`.
+- Time limits: every request has a deadline as a whole (four times `--timeout`), not only
+  per socket read, and a run stops sending after 180 seconds of transfer; a server that
+  sends one byte at a time can no longer hold a run. Skipped requests carry the reason
+  `deadline`.
+- Hostile pages: HTML nested deeper than 512 elements is read to that depth; the patterns
+  that took quadratic time on repeated tags are bounded; JSON-LD nested deeper than 100
+  levels is skipped; a DOCTYPE anywhere in a sitemap is refused, not only in its first 2 KB.
+- Text from a page or from the command line is printed as text: rich markup in it is shown
+  as written, and terminal control characters are removed.
+- The battle workflow: the jobs that load third-party pages hold a read-only key to the
+  private data and run Chromium with its sandbox; their output reaches the job that writes
+  as an encrypted artifact; a push starts the battle on `main` only.
 
 ### Fixed
 
+- One malformed URL on a page (a link, a redirect, a sitemap entry) is skipped; it stopped
+  the run with a traceback after requests were sent.
+- A charset the codec cannot use (`charset=undefined`) falls back to the page's
+  `<meta charset>`, then UTF-8; it stopped the run.
+- Challenge pages: a page that answers 2xx with a challenge widget or marker among ordinary
+  content is not called a challenge page; a challenge needs an error status or a page that
+  is the check and little else.
+- A page shell with almost no text and an external script is planned for a browser,
+  whatever the id of its root element; a page with no text, script or link gets rendering
+  `unknown`.
+- A host that cannot be reached (no DNS answer, a TLS failure, a refused connection) gets
+  verdict `unknown` and the risk "could not connect", not "not a fit" from a robots.txt
+  treated as disallow-all; the risk says proxy settings are not used.
+- A page that redirects to a URL robots.txt disallows is not a fit, as the README says; it
+  was `unknown`.
+- The profile keeps `http://` for a site served over http only.
+- An unwritable `--profile` path is reported before any request is sent; it raised a
+  traceback after the run.
 - Rendering: a page with under 700 characters of text whose `<noscript>` asks for
   JavaScript, or that runs a client-side library (React, Vue, Lit, Angular) as its platform,
   is planned for a browser. Such pages were planned as server-rendered HTML, and their lists
@@ -36,6 +67,28 @@ recorded features.
 
 ### Changed
 
+- Exit codes: 0 for a good fit or a fit with care, 3 for unknown, 4 for not a fit, 2 for a
+  usage error, 1 for a failure. Every verdict exited 0 before; a script that treats any
+  non-zero code as a failure now sees 3 and 4 for those verdicts (README, Rules).
+- `--json`: the skip reasons `address` and `deadline`, and `rendering.external_scripts`
+  (the number of external scripts on the page).
+- The README section is now "Battle-tested on real pages": 1,000 pages on 704 hosts, not
+  "1,000 sites". Every rate is marked as measured on the pages the rules were written from
+  until a run measures pages added after them. Undecided cases are shown and never counted
+  as right; wrong claims are also given with every undecided case counted wrong; the plan
+  rate has a second interval over whole domains; rendering is shown against the score of
+  always answering "raw HTML"; the vendor and platform rows count only pages where one is
+  named. The request estimate and the honest stop are no longer shown as rates: most of
+  their cases compare the tool with itself.
+- proof/ holds aggregates only: every category spans at least 5 pages on 5 registrable
+  domains (smaller ones are folded into "other"), no label names a site, and the proof files
+  carry a digest of the battle's code instead of a commit id.
+- The README's recorded outputs (quick start and "A real run") replay the responses
+  recorded on 8 Dec 2026 through the current code (`scripts/real_run.py`; a test fails when
+  they are stale). "A real run" still showed what 0.1.1.dev0 printed: 200 requests from five
+  Review records, where 0.2.0 plans 1,000 from the page's one Product.
+- The README intro and FAQ quote the battle run of 12 Dec 2026 instead of run `008-sites`
+  of 4 Nov 2026, whose per-site files are private.
 - The battle's second reading (docs/battle.md, the truth table): a robot-check page that
   answers 200 is a challenge, and no plan is judged against it; the rendered page's list
   must be shown as text and is never a reviews carousel; inline state is read under more
@@ -43,21 +96,37 @@ recorded features.
   matches on its name; a record's own page that names it at another price (the visitor's
   currency) matches; the battle records the rendering inputs (links, script bytes,
   `<noscript>`) so a stored run can be planned again.
+- The live checks workflow runs on a push to `main` only, and only its one job may write.
+- The code on `main` carries `0.2.1.dev0` until the owner tags (D-018).
+
+### Added
+
+- `python -m battle.rescore --run <run>`: judges a stored battle run again with the current
+  planner and readings, without a request, and publishes it as a re-scored stored run
+  (docs/battle.md, Re-scored stored runs). proof/ shows the re-score of
+  `battle-2026-12-09-6`, named as such.
+- A review label `undecided`, with its reason, for a case the reviewer's readings cannot
+  decide: it stays open and counts as not worked.
+- docs/output-formats.md: which additions keep `schema_version` 1, and that the command
+  line and the two output formats are the only stable interface.
 
 ## [0.2.0] - 2026-12-11
 
-The first release measured by the battle: the rules below came from its first runs, and
-the before and after on the same 1,000 sites are in `proof/README.md` (runs of 9 Dec 2026).
+The first release measured by the battle: the rules below came from its first runs, on
+1,000 pages on 704 hosts (runs of 9 Dec 2026). Corrected in 0.2.1: the before and after
+this release showed were judged by different versions of the battle's own code, and every
+rate was measured on the pages the rules were written from.
 The `--json` output keeps `schema_version` 1; a feed kind was added (`socrata_api`).
 
 ### Added
 
-- The battle: every Saturday a GitHub Actions run checks scrapeplanner's plan on 1,000
-  public sites in five tiers (practice sites, platform stores, JavaScript-heavy sites,
-  public data sources, protected sites) and checks every claim by a second method: the
-  cheapest method in the plan is run and one record is matched against a plain browser
-  load. Rates with 95% intervals per tier and per category are in `proof/`; the README
-  section "Battle-tested on real sites" shows the latest run. The per-site data is private.
+- The battle: every Saturday (the first scheduled run was on 12 Dec 2026) a GitHub
+  Actions run checks scrapeplanner's plan on 1,000 public pages on 704 hosts in five tiers
+  (practice sites, platform stores, JavaScript-heavy sites, public data sources, protected
+  sites) and checks every claim by a second method: the recommended method is run and one
+  record is matched against a plain browser load. Rates with 95% intervals per tier and per
+  category are in `proof/`; the README section (named "Battle-tested on real pages" since
+  0.2.1) shows the latest run. The per-site data is private.
 - Socrata portals: the catalog API (`/api/catalog/v1`) is probed and planned, as CKAN's
   `package_search` is.
 - Embedded state: a JSON value of 5 KB or more assigned to any `window` global that holds
