@@ -116,20 +116,44 @@ def methods(rows: list[dict[str, Any]]) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+MIN_CATEGORY_SITES = 5
+"""A category is published only with at least this many listed sites; smaller ones are
+folded into "other" (audit P-02: a category of one or two sites is a per-site row)."""
+OTHER = "other"
+
+
 def public_category(category: str) -> str:
-    """The published grain: the description without its parenthetical detail ("store,
-    apparel (Next.js)" -> "store, apparel"), so that no group narrows to one known site."""
-    return re.sub(r"\s*\([^)]*\)", "", category).strip() or "other"
+    """The published grain: the kind of site only, the part of the description before its
+    first comma, without any parenthetical detail ("Shopify store, audio (Next.js)" ->
+    "Shopify store"). The detail after the comma can name a product or a brand."""
+    kind = re.sub(r"\s*\([^)]*\)", "", category).split(",")[0].strip()
+    return kind or OTHER
+
+
+def category_groups(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Rows by published category; every kind under MIN_CATEGORY_SITES goes to "other",
+    and while "other" itself is under it, the smallest kind joins it."""
+    kinds: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        kinds.setdefault(public_category(str(r.get("category", ""))), []).append(r)
+    other = kinds.pop(OTHER, [])
+    for kind in [k for k, v in kinds.items() if len(v) < MIN_CATEGORY_SITES]:
+        other += kinds.pop(kind)
+    while other and len(other) < MIN_CATEGORY_SITES and kinds:
+        smallest = min(kinds, key=lambda k: (len(kinds[k]), k))
+        other += kinds.pop(smallest)
+    if other:
+        kinds[OTHER] = other
+    return kinds
 
 
 def by_category(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Short numbers per category (such as "Shopify store, audio"): no site is named."""
+    """Short numbers per kind of site (such as "Shopify store"), each of at least
+    MIN_CATEGORY_SITES listed sites: no site is named and no row narrows to one site."""
     out: dict[str, Any] = {}
-    groups: dict[str, list[dict[str, Any]]] = {}
-    for r in rows:
-        groups.setdefault(public_category(str(r.get("category", ""))), []).append(r)
-    for category, members in sorted(groups.items()):
-        m = summarise(members)
+    groups = category_groups(rows)
+    for category in sorted(groups, key=lambda c: (c == OTHER, c.lower())):
+        m = summarise(groups[category])
         out[category] = {
             "sites": m["sites"],
             "reached": m["reached"],

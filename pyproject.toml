@@ -84,7 +84,19 @@ path = "src/scrapeplanner/__init__.py"
 path = "hatch_build.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["src/scrapeplanner", "LICENSE", "README.md", "CHANGELOG.md", "hatch_build.py"]
+# Anchored paths: a bare "README.md" also matched proof/README.md (audit P-42).
+include = [
+    "/src/scrapeplanner",
+    "/LICENSE",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/hatch_build.py",
+    # the unit tests run from the sdist alone: pytest tests/unit
+    "/tests/__init__.py",
+    "/tests/sitekit.py",
+    "/tests/unit",
+]
+exclude = ["/tests/**/__pycache__"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scrapeplanner"]

@@ -165,7 +165,7 @@ def build(check_id: str) -> str:
         ),
         "Do not edit by hand.",
         "",
-        f"- scrapeplanner {meta['version']}, commit `{meta['commit'][:12]}`",
+        f"- scrapeplanner {meta['version']}",
         f"- GitHub Actions runner ({meta['runner']}), Python {meta['python']}",
         f"- run started {meta['started_at']}, finished {meta['finished_at']} (UTC)",
         f"- options: {', '.join(f'{k}={v}' for k, v in sorted(meta['options'].items()))}",

@@ -8,7 +8,12 @@ The public repository keeps aggregates only. These tests fail when a public file
   in the battle workflow before anything is published;
 * a URL whose host is neither a practice site, nor a reserved test domain, nor the
   project's own infrastructure and references, nor an endpoint a detector names;
-* a per-site file of the battle: the site list, labels, review queue, per-site results.
+* a per-site file of the battle: the site list, labels, review queue, per-site results;
+* a per-site value in proof/: a category of fewer than ``MIN_CATEGORY_SITES`` sites, or a
+  category label that is more than a kind of site (a product, brand or site name);
+* a git commit id in a public aggregate, or any of the old commits whose trees or parents
+  held the site list or per-site results (audit P-01; matched by hash, so this file does
+  not name them either).
 
 A failure prints counts only, because a public repository's CI log is public; set
 ``BATTLE_PRIVACY_VERBOSE=1`` locally to see what was found.
@@ -21,14 +26,17 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
 
 from battle import vault
-from battle.sitelist import PRACTICE_HOSTS
+from battle.metrics import MIN_CATEGORY_SITES
+from battle.provenance import PRIVATE_META
+from battle.sitelist import PRACTICE_HOSTS, registrable
+from scrapeplanner.models import PlatformName
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = (".gz", ".png", ".mp4", ".woff2", ".ttf", ".otf", ".ico", ".jpg", ".pyc")
@@ -144,6 +152,65 @@ def test_proof_holds_aggregates_only() -> None:
         assert not keys & {"id", "url", "host", "hosts", "sites_list", "features", "claims"}
 
 
+def test_proof_names_no_commit() -> None:
+    """A commit id can still be fetched after a history rewrite: proof names code by digest."""
+    for path in (ROOT / "proof" / "runs").glob("*.json"):
+        meta = json.loads(path.read_text("utf-8"))["meta"]
+        assert not set(meta) & set(PRIVATE_META), f"{path.name}: a commit id in a public file"
+
+
+def test_proof_categories_are_aggregates() -> None:
+    """No category narrows to a handful of sites, and a label is a kind, never a name."""
+    for path in (ROOT / "proof" / "runs").glob("*.json"):
+        categories = json.loads(path.read_text("utf-8"))["categories"]
+        small = [c for c, v in categories.items() if v["sites"] < MIN_CATEGORY_SITES]
+        assert not small, f"{path.name}: {len(small)} categories under {MIN_CATEGORY_SITES}"
+        detailed = [c for c in categories if re.search(r"[,()/:]", c)]
+        assert not detailed, f"{path.name}: {len(detailed)} labels are more than a kind"
+
+
+OLD_COMMITS = frozenset(
+    {
+        "75559f411fb8c9de165c18e7",
+        "de30d38097e5b770c5c7e6c9",
+        "3e183e7713fbed901e392c7e",
+        "abdf720768282dcd96a6c9b4",
+        "4c73855b3ca73569b9c45c1b",
+        "e60d36c4f03ac01a8cb89a32",
+        "c220f2af86ce39d4098ad5fd",
+        "0c6c3fb822bd959e40a6cb32",
+        "3cb972a804d6ba3a88e6c4d9",
+        "6412cebd2fa2cd428ef6fd73",
+        "a4199c52892b8dd6b7100035",
+        "6eb5840bc288ffa139bd1140",
+        "66411745dc072606668966d8",
+        "af5219841d6e5f4a00e53d5b",
+        "69eb348c3f626fd19984ef19",
+        "e1f39966c26ea5a63f5d0a04",
+        "a7023f156131fcf34d1fc3f4",
+        "19207dda14a258c11d15bd50",
+    }
+)
+"""sha256 (first 24 hex digits) of the 7-digit prefix of every commit that held, or whose
+history held, the battle's site list or per-site results of live checks, as listed in the
+vault's audit of 11 Dec 2026 (E-01, E-03) and the tags of that date."""
+HEX = re.compile(r"(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])")
+
+
+def test_no_old_commit_is_named() -> None:
+    import hashlib
+
+    found: dict[str, set[str]] = {}
+    for path in _public_files():
+        text = _read(path)
+        if text is None:
+            continue
+        for m in HEX.finditer(text.lower()):
+            if hashlib.sha256(m.group(0)[:7].encode()).hexdigest()[:24] in OLD_COMMITS:
+                found.setdefault(path.relative_to(ROOT).as_posix(), set()).add(m.group(0)[:7])
+    assert not found, _report("ids of commits that held private data", found)
+
+
 def test_every_public_url_is_a_practice_site_or_infrastructure() -> None:
     found: dict[str, set[str]] = {}
     for path in _public_files():
@@ -217,3 +284,28 @@ def test_no_vault_hostname_in_a_commit_message() -> None:
     ).stdout
     hits = _hits(log, ids)
     assert not hits, _report("hostnames of the private site list", {"commit messages": hits})
+
+
+def test_no_category_label_names_a_listed_site() -> None:
+    """A published category label holds no host, and no word that is a listed site's name."""
+    root = vault.root()
+    if root is None:
+        pytest.skip("the site list is private: set BATTLE_VAULT to check it")
+    sites = yaml.safe_load((root / "sites.yaml").read_text("utf-8"))["sites"]
+    platforms = {p.replace("_", "") for p in get_args(PlatformName)}
+    names: set[str] = set()
+    for site in sites:
+        host = str(site["host"]).lower()
+        if host in PRACTICE_HOSTS or host in MULTI_TENANT:
+            continue
+        name = registrable(host).split(".")[0]
+        if len(name) >= 4 and name not in platforms:  # a platform's name is a kind of store
+            names.add(name)
+    found: dict[str, set[str]] = {}
+    for path in (ROOT / "proof" / "runs").glob("*.json"):
+        for label in json.loads(path.read_text("utf-8"))["categories"]:
+            words = set(re.findall(r"[a-z0-9-]+", label.lower()))
+            hits = words & names
+            if hits:
+                found.setdefault(path.name, set()).update(hits)
+    assert not found, _report("category labels that name a listed site", found)

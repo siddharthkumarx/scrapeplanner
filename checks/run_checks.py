@@ -35,6 +35,7 @@ import yaml
 from rich.console import Console
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from battle.provenance import digest as code_digest
 from battle.sitelist import PRACTICE_HOSTS
 from scrapeplanner import __version__
 from scrapeplanner.models import (
@@ -146,7 +147,7 @@ def write_markdown(path: Path, meta: dict[str, Any], rows: list[dict[str, Any]])
     lines = [
         f"# Check {meta['id']}",
         "",
-        f"- scrapeplanner {meta['version']} at commit `{meta['commit'][:12]}`",
+        f"- scrapeplanner {meta['version']}, code {meta.get('code') or '-'}",
         f"- runner: {meta['runner']}, Python {meta['python']}",
         f"- started {meta['started_at']}, finished {meta['finished_at']}",
         "",
@@ -214,7 +215,7 @@ def main() -> int:
     meta = {
         "id": request["id"],
         "version": __version__,
-        "commit": os.environ.get("GITHUB_SHA", "local"),
+        "code": code_digest(),
         "runner": f"{platform.system()} {platform.release()} ({os.environ.get('RUNNER_OS', '?')})",
         "python": platform.python_version(),
         "started_at": started.isoformat(timespec="seconds"),

@@ -38,7 +38,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import urljoin
 
-from battle import collect, judge, metrics, signatures, vault
+from battle import collect, judge, metrics, provenance, signatures, vault
 from battle.run import ITEMS
 from scrapeplanner.detectors import rendering
 from scrapeplanner.models import (
@@ -477,6 +477,7 @@ def rescore(run: str) -> dict[str, Any]:
         "rescore_of": run,
         "rescored_at": datetime.now(UTC).date().isoformat(),
         "version": __import__("scrapeplanner").__version__,
+        "code": provenance.digest(),
         "commit": _commit(),
         "planner_ref": None,
         "workflow_run": None,

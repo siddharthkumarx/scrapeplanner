@@ -26,7 +26,7 @@ from typing import Any
 import httpx
 import yaml
 
-from battle import metrics, net, vault
+from battle import metrics, net, provenance, vault
 from battle.sitelist import ROOT, TIER_NAMES, load, skip_reason
 
 PROOF_RUNS = ROOT / "proof" / "runs"
@@ -36,19 +36,25 @@ def results_dir() -> Path:
     return vault.require() / "results"
 
 
-def read_shards(directory: Path) -> tuple[list[dict[str, Any]], int, str | None]:
+def read_shards(
+    directory: Path,
+) -> tuple[list[dict[str, Any]], int, str | None, list[str | None]]:
+    """The shards' rows, how many shards there are, the first start, each shard's code."""
     rows: list[dict[str, Any]] = []
     shards = 0
     started: list[str] = []
+    codes: list[str | None] = []
     for path in sorted(directory.glob("shard-*/sites.jsonl")):
         shards += 1
         meta = path.parent / "meta.json"
         if meta.exists():
-            started.append(json.loads(meta.read_text("utf-8")).get("started_at", ""))
+            shard_meta = json.loads(meta.read_text("utf-8"))
+            started.append(shard_meta.get("started_at", ""))
+            codes.append(shard_meta.get("code"))
         for line in path.read_text("utf-8").splitlines():
             if line.strip():
                 rows.append(json.loads(line))
-    return rows, shards, min((s for s in started if s), default=None)
+    return rows, shards, min((s for s in started if s), default=None), codes
 
 
 def complete(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -221,7 +227,8 @@ def summary_md(name: str, meta: dict[str, Any], m: dict[str, Any]) -> str:
         "",
         f"- status: **{meta['status']}**"
         + (f" ({'; '.join(meta['hold'])})" if meta["hold"] else ""),
-        f"- scrapeplanner {meta['version']} at commit `{meta['commit'][:12]}`"
+        f"- scrapeplanner {meta['version']}, code {meta.get('code') or '-'}"
+        + (f", commit `{str(meta['commit'])[:12]}`" if meta.get("commit") else "")
         + (f", planner code of `{meta['planner_ref']}`" if meta.get("planner_ref") else ""),
         f"- {meta['started_at']} to {meta['finished_at']} (UTC); Actions minutes: "
         f"{meta.get('actions_minutes') or '-'}",
@@ -252,6 +259,7 @@ def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[
     """Write the private run files and the public aggregate; return the aggregate."""
     m = metrics.compute(rows)
     meta["hold"] = metrics.hold_reasons(m, meta["shards_seen"], meta["shards_expected"])
+    meta["hold"] += meta.pop("code_hold", [])
     meta["status"] = "held" if meta["hold"] else "published"
     out = results_dir() / run
     out.mkdir(parents=True, exist_ok=True)
@@ -274,9 +282,11 @@ def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[
     payload = {"meta": meta, **m}
     (out / "metrics.json").write_text(json.dumps(payload, indent=1) + "\n", "utf-8")
     (out / "summary.md").write_text(summary_md(run, meta, m), "utf-8")
+    # the public aggregate names no commit (provenance.PRIVATE_META) and no site
+    public = {"meta": provenance.public_meta(meta), **m}
     PROOF_RUNS.mkdir(parents=True, exist_ok=True)
-    (PROOF_RUNS / f"{run}.json").write_text(json.dumps(payload, indent=1) + "\n", "utf-8")
-    return payload
+    (PROOF_RUNS / f"{run}.json").write_text(json.dumps(public, indent=1) + "\n", "utf-8")
+    return public
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -294,12 +304,15 @@ def main(argv: list[str] | None = None) -> int:
         meta = old["meta"]
     else:
         run = args.run or run_name(datetime.now(UTC).date().isoformat())
-        raw, seen, started = read_shards(results_dir() / run / "shards")
+        raw, seen, started, codes = read_shards(results_dir() / run / "shards")
         rows = complete(raw)
         now = datetime.now(UTC)
+        code, code_hold = provenance.shard_code(codes)
         meta = {
             "run": run,
             "version": __import__("scrapeplanner").__version__,
+            "code": code,
+            "code_hold": code_hold,
             "commit": os.environ.get("GITHUB_SHA", "local"),
             "planner_ref": os.environ.get("PLANNER_REF") or None,
             "workflow_run": os.environ.get("RUN_URL"),
