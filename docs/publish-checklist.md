@@ -54,3 +54,17 @@ Released: `v0.1.0` on 2026-11-22 (D-018), https://pypi.org/project/scrapeplanner
 - [x] Add the PyPI version badge to the README; the
       `pipx install scrapeplanner` line loses its "after the first release" note.
 - [x] Add a Python versions badge to the README (0.1.1).
+
+## 5. Every release (the owner tags; D-018)
+
+- [ ] Set `__version__` to the release (`0.2.1`), move the CHANGELOG entries under it with
+      the date.
+- [ ] `uv run python scripts/real_run.py`: the README's recorded outputs replay through the
+      code with the new version in their titles; `tests/test_readme_runs.py` fails until
+      they do (audit P-25). The PyPI page is this README, so check it before the tag.
+- [ ] `uv run python -m battle.publish --check` and the full CI on the release commit.
+- [ ] Update "Continue here" in `docs/maintainers.md`: what is on PyPI, which tag, what
+      main carries next (audit P-30).
+- [ ] Tag, push the tag, approve the `pypi` environment.
+- [ ] After the release, set `__version__` on main to the next `.dev0` and run
+      `scripts/real_run.py` again.
