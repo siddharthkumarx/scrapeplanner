@@ -35,7 +35,7 @@ import yaml
 from battle import vault
 from battle.metrics import MIN_CATEGORY_SITES
 from battle.provenance import PRIVATE_META
-from battle.sitelist import PRACTICE_HOSTS, registrable
+from battle.sitelist import DENY_DOMAINS, PRACTICE_HOSTS, registrable
 from scrapeplanner.models import PlatformName
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,6 +98,7 @@ ALLOWED_SUFFIXES = (".awswaf.com",)
 """Vendor sensor hosts the detectors name, with per-customer subdomains."""
 ALLOWED_PREFIXES = ("www.google.com/schemas/",)
 """XML namespace URLs, not sites."""
+RESERVED = frozenset({"example.com", "example.org", "example.net"})
 RESERVED_TLD = re.compile(r"\.(?:test|example|invalid|localhost)$")
 URL = re.compile(r"https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})(/[^\s\"'<>)\]]*)?")
 TOKEN = re.compile(r"(?<![a-z0-9.-])[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+(?:/[a-z0-9._%-]+)?")
@@ -240,10 +241,14 @@ def _vault_identifiers() -> set[str]:
     if root is None:
         pytest.skip("the site list is private: set BATTLE_VAULT to check it")
     sites = yaml.safe_load((root / "sites.yaml").read_text("utf-8"))["sites"]
+    # the sites of the live checks 001 to 008 too, whose evidence moved to the vault
+    for report in (root / "legacy").rglob("report.json"):
+        url = json.loads(report.read_text("utf-8")).get("input_url") or ""
+        sites.append({"host": urlsplit(url).hostname or "", "url": url})
     ids: set[str] = set()
     for site in sites:
         host = str(site["host"]).lower()
-        if host in PRACTICE_HOSTS:
+        if not host or host in PRACTICE_HOSTS or host in DENY_DOMAINS or host in RESERVED:
             continue
         if host in MULTI_TENANT:
             ids.add((host + urlsplit(site["url"]).path).lower().rstrip("/"))
