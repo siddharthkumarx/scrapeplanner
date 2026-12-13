@@ -4,12 +4,14 @@ name: checks
 
 on:
   push:
+    # main only: the job pushes its results to the branch it ran on (audit P-40)
+    branches: [main]
     paths:
       - checks/request.yml
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -19,6 +21,8 @@ jobs:
   run:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: write # the one job that commits checks/results
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

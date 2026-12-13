@@ -87,7 +87,10 @@ checked by `tests/test_canvas.py` and `tests/visual/test_visuals.py`:
 Every number in a public file comes from a committed run, with its date and a link
 (docs/readme-plan.md). `tests/test_public_words.py` fails on the words that announce
 made-up content in README.md, CHANGELOG.md, CONTRIBUTING.md, docs/ and SVG text; write
-"such as" in prose. Name only scraping practice sites; any other site by category only.
+"such as" in prose. The test skips the keys of the `--json` report and its schema,
+such as `sample_urls`: they are part of the stable output format, renamed only with a
+new `schema_version` (audit P-36). Name only scraping practice sites; any other site by
+category only.
 
 ## Live checks
 
@@ -95,9 +98,10 @@ The dev sandbox cannot reach most sites. Never test against live sites from
 the sandbox. Every live check:
 
 1. Edit `checks/request.yml` (new `id`, options, targets).
-2. Commit and push. The push triggers `.github/workflows/checks.yml`.
-3. The workflow commits results under `checks/results/<id>/` to the same
-   branch. `git pull` to read them.
+2. Commit and push to `main` (a push to another branch does not start it; dispatch the
+   workflow on that branch by hand instead). The push triggers `.github/workflows/checks.yml`.
+3. The workflow commits results under `checks/results/<id>/` to the branch it ran on.
+   `git pull` to read them.
 4. Import fixtures with `uv run python scripts/import_fixture.py <id> <target>`.
 
 ## Commands
@@ -127,11 +131,15 @@ uv run python -m battle.publish --check   # README section and proof/ current
 
 scrapeplanner 0.2.0 is on PyPI: tag `v0.2.0`, released 11 Dec 2026
 (https://pypi.org/project/scrapeplanner/0.2.0/), the first release measured by the battle.
-`main` moves to the next development version after each tag (D-018).
+`main` moves to the next development version after each tag (D-018): the code now carries
+`0.2.1.dev0`. 0.2.1 is prepared in CHANGELOG.md (the fixes after the independent audit of
+11 Dec 2026, D-024) and not tagged; [audit-followup.md](audit-followup.md) lists what that
+audit found and this release does not fix, and the owner's steps before the tag. Update this
+section at every release (docs/publish-checklist.md, section 5).
 
 The battle (build-progress items 37 to 44, D-021 to D-023, [docs/battle.md](battle.md)) runs
 on `main` only: 1,000 public pages on 704 hosts in five tiers, checked every Saturday by
-`.github/workflows/battle.yml`. Its per-site data is private, in the vault repository
+`.github/workflows/battle.yml` (the first scheduled run: 12 Dec 2026). Its per-site data is private, in the vault repository
 (folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/).
 
 The workflow needs three secrets and fails closed without any of them (audit P-26: the jobs
@@ -164,11 +172,13 @@ After each battle run:
 4. For every wrong claim or miss, fix the detector or the planner with a test rebuilt from
    the recorded features (no third-party page body), never a rule that names one host.
 
-Round 2 of the fixes (D-023, branch `plan-fix-2`) is re-scored on the stored run of 9 Dec:
+Round 2 of the fixes (D-023) is re-scored on the stored run of 9 Dec:
 `uv run python -m battle.rescore --run battle-2026-12-09-6` writes
 `battle-2026-12-09-6-rescored` (vault and proof/), then `battle.publish` as above. The
-Saturday run of 12 Dec 2026 is the first fresh measurement of round 2: compare it with
-the re-score (proof/README.md) and label its queue as above.
+Saturday run of 12 Dec 2026 ran the code of 0.2.0, before round 2 reached `main`; the first
+Saturday run after this branch is merged is the first fresh measurement of round 2 and of
+the audit fixes. Label its queue as above. Every run so far is measured on the pages the
+rules were written from (docs/battle.md, "What the numbers can and cannot say").
 
 Check new sites' robots.txt and Terms by dispatching `battle.yml` with `mode: terms` (or
 pushing `battle/request.yml` with `mode: terms`); `python -m battle.termscheck --all`

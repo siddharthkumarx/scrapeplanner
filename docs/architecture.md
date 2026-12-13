@@ -169,7 +169,8 @@ the plan still uses the page already fetched; the verdict drops to
 The dev sandbox cannot reach most sites. Live runs go through
 `.github/workflows/checks.yml`:
 
-1. Edit `checks/request.yml` (an `id`, options, a list of targets) and push.
+1. Edit `checks/request.yml` (an `id`, options, a list of targets) and push to `main`
+   (or dispatch the workflow by hand on another branch).
 2. The workflow runs `checks/run_checks.py`, which calls the CLI on each
    target with `--json --record`, and writes `checks/results/<id>/`:
    `summary.json`, `summary.md`, and per target `report.json`,

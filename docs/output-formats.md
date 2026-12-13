@@ -13,6 +13,18 @@ The JSON Schema is [report.schema.json](report.schema.json) (generated from
 current). `schema_version` changes only on a breaking change, which is also a
 major version of the package.
 
+What counts as breaking (audit P-37): removing or renaming a key, changing a key's type,
+or removing a value from a closed list. Adding a key, or adding a value to a closed list
+(0.2.0 added the method `socrata_api`; 0.2.1 adds the skip reasons `address` and
+`deadline` and the key `rendering.external_scripts`), keeps `schema_version` "1". A
+consumer should ignore keys it does not know and accept values it does not know, or
+validate with the schema of the version that wrote the report (`tool.version`).
+
+The command line and these two formats are the only stable interface (audit P-38). The
+Python modules under `scrapeplanner` are importable, and the battle imports some of them,
+but their names and signatures can change in any release; `py.typed` is there for type
+checkers, not as a promise of a Python API.
+
 | Key | Type | Meaning |
 |---|---|---|
 | `schema_version` | `"1"` | Version of this format |

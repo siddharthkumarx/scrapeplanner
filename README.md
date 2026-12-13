@@ -39,9 +39,9 @@ store that publishes `products.json`, CSS selectors for a job board with a publi
 week of work on a site that blocks every automated request anyway. Those answers are usually
 on the first page.
 
-On 30 public sites (run [`008-sites`](docs/results.md), 4 Nov 2026) scrapeplanner needed 1
-to 8 requests per site, 122 in total, never more than its cap of 10, and a median of 4.5
-seconds. On the webscraper.io practice store (run
+In the battle run of 12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json),
+version 0.2.0) scrapeplanner sent 3,402 requests to the 810 public pages it reached, never
+more than its cap of 10 on a page. On the webscraper.io practice store (run
 [`009-practice`](checks/results/009-practice/), 8 Dec 2026) it found Product records in
 microdata: about 334 requests for 1,000 products, against 1,008 for page-by-page HTML.
 
@@ -70,14 +70,15 @@ scrapeplanner https://webscraper.io/test-sites/e-commerce/static --json > report
 scrapeplanner https://webscraper.io/test-sites/e-commerce/static --profile profile.yaml # starter config
 ```
 
-The outputs below are from the recorded run of that page on 8 Dec 2026,
-[`checks/results/009-practice/webscraper-io-static/`](checks/results/009-practice/webscraper-io-static/)
-(scrapeplanner 0.1.1.dev0, from GitHub Actions).
+The outputs below replay the responses recorded from that page on 8 Dec 2026
+([`checks/results/009-practice/webscraper-io-static/`](checks/results/009-practice/webscraper-io-static/))
+through the current code, with the timings of that run. `scripts/real_run.py` writes them,
+and a test fails when the code would print something else.
 
 **Report** (first panel; the plan is in the hero above):
 
 ```text
-╭─ scrapeplanner 0.1.1.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
+╭─ scrapeplanner 0.2.1.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
@@ -117,14 +118,13 @@ scrapeplanner https://webscraper.io/test-sites/e-commerce/static --json \
 }
 ```
 
-**`--profile profile.yaml`**, what the profile writer makes of that report (two parts
-shortened, marked `# ...`):
+**`--profile profile.yaml`**, what the profile writer makes of that report:
 
 ```yaml
 # Starter profile written by scrapeplanner. Review before use.
 # Every value comes from one analysis run; re-run to refresh it.
 profile_version: 1
-generated_by: scrapeplanner 0.1.1.dev0
+generated_by: scrapeplanner 0.2.1.dev0
 generated_at: '2026-12-08T22:56:35+00:00'
 site: https://webscraper.io
 verdict: good
@@ -137,13 +137,28 @@ fields:
 - name
 - image
 - description
-# ... 2 more fields ...
+- offers.price
+- offers.priceCurrency
 rate:
   delay_seconds: 1.0
   concurrency: 1
   max_requests_per_day: null
   reason: default 1s between requests
-# ... politeness: user agent, robots.txt, stop rules ...
+politeness:
+  user_agent: scrapeplanner/0.2.1.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)
+  respect_robots_txt: true
+  crawl_delay: null
+  stop_on:
+  - challenge page
+  - HTTP 401
+  - HTTP 403
+  - HTTP 429
+  - HTTP 503
+  'no':
+  - proxies
+  - CAPTCHA solving
+  - logins
+  - personal data
 estimate:
   items: 1000
   requests: 334
@@ -159,13 +174,14 @@ Run `scrapeplanner --help` for all.
 
 ## A real run
 
-The web-scraping.dev practice product page, from the recorded run
-[`checks/results/009-practice/web-scraping-dev-product/report.txt`](checks/results/009-practice/web-scraping-dev-product/report.txt)
-(8 Dec 2026, 100-column terminal; scroll sideways on a phone). Its robots.txt asks for 2
-seconds between requests, and the plan follows it:
+The web-scraping.dev practice product page: the responses recorded on 8 Dec 2026
+([`checks/results/009-practice/web-scraping-dev-product/`](checks/results/009-practice/web-scraping-dev-product/))
+replayed through the current code, with that run's timings (100-column terminal; scroll
+sideways on a phone). What the version of that day printed is kept in its `report.txt`. Its
+robots.txt asks for 2 seconds between requests, and the plan follows it:
 
 ```text
-╭─ scrapeplanner 0.1.1.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
+╭─ scrapeplanner 0.2.1.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
@@ -179,10 +195,11 @@ seconds between requests, and the plan follows it:
 │   #   Method            Status        Req. for 1,000     Time   Details                          │
 │  ──────────────────────────────────────────────────────────────────────────────────────────────  │
 │   1   Feed / API        no                         -        -   no public feed found             │
-│   2   Structured data   recommended              200    7 min   Review in json-ld (5 on the      │
+│   2   Structured data   recommended            1,000   34 min   Product in json-ld (1 on the     │
 │                                                                 page)                            │
-│                                                                 - 5 records on the analysed      │
-│                                                                 page: about 200 listing pages    │
+│                                                                 - one detail page per record;    │
+│                                                                 URLs from listing pages (count   │
+│                                                                 not measured)                    │
 │   3   Embedded JSON     no                         -        -   no large inline state            │
 │   4   HTML              usable                 1,000   34 min   CSS selectors on                 │
 │                                                                 server-rendered HTML (1,611      │
@@ -236,8 +253,9 @@ seconds between requests, and the plan follows it:
   works), `NOT A FIT` (blocked, challenged, or disallowed by robots.txt).
 - **Plan**: every method, cheapest first. *Recommended* is the first one that can reach all
   N records; *usable* ones are fallbacks. "Req. for 1,000" is the number of requests for
-  1,000 records (`--items`); here 200 pages of JSON-LD against 1,000 detail pages for HTML,
-  at the 2 s robots.txt asks for.
+  1,000 records (`--items`). Here both are 1,000: the page holds one product, so either
+  method reads one detail page per record, 34 minutes at the 2 s robots.txt asks for.
+  Structured data comes earlier in the plan's order, so it is the one recommended.
 - **Rules**: what robots.txt allows for the paths the plan would use, its crawl-delay, and
   the sitemap it found. A disallowed path is never requested.
 - **Data found**: the evidence: feeds that answered, schema.org records with their filled
@@ -396,17 +414,16 @@ evasion code and gives no evasion advice.
 
 **What does "not a fit" mean?**
 The site blocked or challenged the tool, or robots.txt disallows the page. The honest next
-step is to ask the owner for access, an API key or a data export. In run `008-sites`
-(4 Nov 2026, [results](docs/results.md)), 6 of 30 sites were not a fit: 5 served a block or
-challenge page and 1 disallows the page in robots.txt.
+step is to ask the owner for access, an API key or a data export. In the battle run of
+12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json), version 0.2.0), 101 of
+the 810 pages reached were not a fit.
 
 **How accurate is platform detection?**
-In run `008-sites` (4 Nov 2026, [results](docs/results.md)) it named a platform on 15 of the
-24 sites that served a page. 15 sites had an expected platform written down before the run;
-14 of them served a page and 13 matched. The one miss was a wrong label: a US government
-open-data catalog was expected to run CKAN, but the page it served shows no CKAN markers.
-The other 9 served pages were custom stacks or static sites with no public marker, and they
-are reported as `unknown` rather than guessed.
+In the battle run of 12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json),
+version 0.2.0), on the 442 decided pages where the tool or the browser load named a platform,
+the two agreed on 410 (92.8%, 95% interval 90.0 to 94.8%), measured on the pages the rules
+were written from. Pages with no public marker are reported as `unknown` rather than
+guessed.
 
 **Does it run JavaScript or a browser?**
 No. It reads the raw HTML and tells you when a browser would be needed, as it did for
