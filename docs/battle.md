@@ -38,9 +38,13 @@ per-site data is private (see Privacy).
 
 The site list, the per-site results, the labels and the review queue live in a private
 repository (the vault), in a folder named after this repository: `sites.yaml`,
-`results/<run>/`, `labels.yaml`, `review/`. The workflow reads and writes it over SSH with
-a deploy key kept in the Actions secret `BATTLE_VAULT_KEY`; without the secret, or when a
-push to the vault fails, the run fails closed and publishes nothing. A public aggregate
+`results/<run>/`, `labels.yaml`, `review/`. The workflow reads it over SSH: the jobs that
+load third-party pages (the shards, with Chromium's sandbox on, and the terms check) hold
+only a read-only deploy key (`BATTLE_VAULT_READ_KEY`) and never push; their output leaves
+them encrypted (AES-256, passphrase in `BATTLE_SHARD_KEY`) as an artifact kept one day, and
+only the jobs that load no third-party page hold the write key (`BATTLE_VAULT_KEY`) and push
+to the vault. The battle runs from `main` only. Without the secrets, or when a push to the
+vault fails, the run fails closed and publishes nothing. A public aggregate
 names the code it measured by a digest of `src/scrapeplanner/` and `battle/`
 (`meta.code`, `python -m battle.provenance` prints it for a checkout), never by a commit
 id, so no public file points at a commit that is not on main. Until the clean-up of 13 Dec
@@ -52,7 +56,8 @@ intervals, per tier, per category and per recommended method, Actions minutes,
 `history.csv`, the trend), the README section and this method. No hostname, URL, store or
 brand name, per-site row, feature, label, review case or excerpt is written to a public
 file, a commit message, an Actions log or an artifact (a public repository's logs and
-artifacts are readable by anyone): the jobs print counts only and upload no artifact.
+artifacts are readable by anyone): the jobs print counts only, and the only artifacts are
+encrypted.
 `tests/battle/test_privacy.py` fails when a public file holds a hostname of the vault's
 site list or a URL that is not a scraping practice site, the project's own infrastructure
 or an endpoint the detectors name; the battle workflow runs it with the vault before it

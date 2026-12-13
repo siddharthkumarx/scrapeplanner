@@ -2,8 +2,11 @@
 
 Plain means: headless Chromium as Playwright ships it, the battle's own user agent, no
 stealth plugin, no changed fingerprint, no proxy, no stored cookies, no CAPTCHA solving.
-Images, fonts and media are not loaded. Requests to the site's own hosts are checked
-against its robots.txt and dropped when disallowed. A load counts as one verification
+Chromium runs with its sandbox on (audit P-26): the pages are third-party, some behind bot
+management, and the runner holds a key to the vault. Requests to a loopback, private,
+link-local or reserved address are dropped. Images, fonts and media are not loaded.
+Requests to the site's own hosts are checked against its robots.txt and dropped when
+disallowed. A load counts as one verification
 request; the page's own script and data requests are counted and recorded, not paced.
 """
 
@@ -20,10 +23,18 @@ from playwright.sync_api import Browser, Error, Playwright, Route, sync_playwrig
 
 from battle import net, signatures
 from battle.sitelist import registrable
+from scrapeplanner.fetch import non_public_host
 
 NAV_TIMEOUT_MS = 25_000
 SETTLE_MS = 6_000
 SKIP_TYPES = frozenset({"image", "media", "font"})
+NO_SANDBOX_ENV = "BATTLE_CHROMIUM_NO_SANDBOX"
+"""Set to 1 only on a local machine whose kernel refuses Chromium's sandbox; the workflow
+never sets it."""
+
+
+def sandboxed() -> bool:
+    return os.environ.get(NO_SANDBOX_ENV) != "1"
 
 
 @dataclass
@@ -39,6 +50,8 @@ class BrowserLoad:
     same_site_requests: int = 0
     other_requests: int = 0
     robots_dropped: int = 0
+    internal_dropped: int = 0
+    """Requests the page made to a non-public address (dropped, never sent)."""
     html: str = ""
     text: str = ""
     title: str = ""
@@ -87,7 +100,7 @@ class Loader:
             pw = sync_playwright().start()
             # SCRAPEPLANNER_CHROMIUM: a preinstalled Chromium (as for the visual tests)
             executable = os.environ.get("SCRAPEPLANNER_CHROMIUM") or None
-            browser = pw.chromium.launch(executable_path=executable)
+            browser = pw.chromium.launch(executable_path=executable, chromium_sandbox=sandboxed())
             self._local.browser = browser
             with self._lock:
                 self._all.append((pw, browser))
@@ -114,6 +127,10 @@ class Loader:
             req = r.request
             host = urlsplit(req.url).hostname or ""
             if req.resource_type in SKIP_TYPES:
+                r.abort()
+                return
+            if non_public_host(req.url) is not None:
+                out.internal_dropped += 1
                 r.abort()
                 return
             if registrable(host) == site:

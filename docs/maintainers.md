@@ -130,18 +130,26 @@ scrapeplanner 0.2.0 is on PyPI: tag `v0.2.0`, released 11 Dec 2026
 `main` moves to the next development version after each tag (D-018).
 
 The battle (build-progress items 37 to 44, D-021 to D-023, [docs/battle.md](battle.md)) runs
-on `main`: 1,000 public sites in five tiers, checked every Saturday by
+on `main` only: 1,000 public pages on 704 hosts in five tiers, checked every Saturday by
 `.github/workflows/battle.yml`. Its per-site data is private, in the vault repository
 (folder `scrapeplanner/`); this repository keeps the aggregates in [proof/](../proof/).
 
-The workflow needs the secret `BATTLE_VAULT_KEY` (it fails closed without it):
+The workflow needs three secrets and fails closed without any of them (audit P-26: the jobs
+that load third-party pages in a browser never hold a key that can write):
 
-1. Make a key pair on your own computer:
-   `ssh-keygen -t ed25519 -N "" -C "scrapeplanner battle" -f battle_vault_key`.
-2. In the vault repository: Settings, Deploy keys, Add deploy key, paste
-   `battle_vault_key.pub`, tick "Allow write access".
-3. In this repository: Settings, Secrets and variables, Actions, New repository secret,
-   name `BATTLE_VAULT_KEY`, paste the private key `battle_vault_key`. Delete both files.
+1. `BATTLE_VAULT_READ_KEY`, for the shards and the terms check. On your own computer:
+   `ssh-keygen -t ed25519 -N "" -C "scrapeplanner battle read" -f battle_vault_read`; in
+   the vault repository, Settings, Deploy keys, Add deploy key, paste
+   `battle_vault_read.pub` and leave "Allow write access" off.
+2. `BATTLE_VAULT_KEY`, for the jobs that load no third-party page (collect, save the
+   terms): the same with `-f battle_vault_key`, and tick "Allow write access".
+3. `BATTLE_SHARD_KEY`, the passphrase that encrypts each shard's output on its way to the
+   collect job (an artifact kept one day): `openssl rand -base64 32`.
+
+In this repository: Settings, Secrets and variables, Actions, New repository secret, one
+per name, with the private key files' contents and the passphrase. Delete the files. A
+deploy key reads the whole vault repository: a separate vault repository per tool keeps a
+leaked key to one tool's data (docs/audit-followup.md).
 
 After each battle run:
 
