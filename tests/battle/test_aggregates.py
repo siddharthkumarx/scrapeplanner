@@ -7,8 +7,8 @@ from pathlib import Path
 from battle import metrics, provenance
 
 
-def _row(category: str, i: int) -> dict[str, object]:
-    return {"id": f"s{i}", "tier": 2, "category": category}
+def _row(category: str, i: int, host: str = "") -> dict[str, object]:
+    return {"id": f"s{i}", "tier": 2, "category": category, "host": host or f"www.site{i}.org"}
 
 
 def test_category_is_the_kind_without_detail() -> None:
@@ -34,6 +34,15 @@ def test_other_never_stays_under_the_minimum() -> None:
     groups = metrics.by_category(rows)
     assert all(v["sites"] >= metrics.MIN_CATEGORY_SITES for v in groups.values())
     assert sum(v["sites"] for v in groups.values()) == len(rows)
+
+
+def test_a_kind_on_too_few_domains_is_folded() -> None:
+    rows = [_row("store", i) for i in range(6)]
+    rows += [_row("registry page", 50 + i, host=f"p{i % 2}.registry.org") for i in range(5)]
+    rows += [_row("news", 80 + i) for i in range(5)]
+    groups = metrics.by_category(rows)
+    assert "registry page" not in groups  # five pages, but on one registrable domain
+    assert groups["other"]["sites"] >= metrics.MIN_CATEGORY_SITES
 
 
 def test_public_meta_drops_commit_ids() -> None:

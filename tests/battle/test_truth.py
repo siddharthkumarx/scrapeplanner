@@ -228,11 +228,13 @@ def test_publish_from_a_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     (runs / "battle-x.json").write_text(json.dumps({"meta": meta, **m}), "utf-8")
     monkeypatch.setattr(publish, "RUNS", runs)
     monkeypatch.setattr(publish, "ROOT", tmp_path)
-    readme = f"# t\n\n{publish.HEADING}\n\nold\n\n## Next\n"
+    readme = f"# t\n\n{publish.HEADING}\n\nSTALE-SECTION\n\n## Next\n"
     section = publish.readme_section(publish.published())
     out = publish.replace_section(readme, section)
-    assert "old" not in out
-    assert out.endswith("## Next\n")
+    assert "STALE-SECTION" not in out
+    assert out.endswith(".\n\n## Next\n")
+    assert "Undecided cases are shown, never counted as right" in section
+    assert "if every one is" in section
     assert "50.0%" in section
     assert "95% interval" in section
     csv_text = publish.history_csv()

@@ -425,7 +425,7 @@ def ladder(run: dict[str, Any]) -> k.Canvas:
     canvas.add(f'<rect x="{PAD}" y="{foot_y}" width="10" height="96" rx="5" fill="{k.CHANGE}"/>')
     canvas.add(canvas.text(PAD + 36, foot_y + 59, foot, size=30, weight=700, fill=k.HEAD))
     assert PAD + 36 + k.measure(foot, 30, weight=700) <= W - PAD - 20, foot
-    source = f"Best method per site: battle {when}, {total:,} sites reached"
+    source = f"Best method per page: battle {when}, {total:,} pages reached"
     canvas.add(canvas.text(PAD, foot_y + 156, source, size=30, fill=k.MUTED, bg=k.CANVAS))
     assert PAD + k.measure(source, 30) <= W - PAD, source
     canvas.height = foot_y + 196
@@ -433,10 +433,10 @@ def ladder(run: dict[str, Any]) -> k.Canvas:
     canvas.desc = (
         "Five methods from cheapest to most expensive: feed or API, structured data, "
         "embedded JSON, HTML, headless browser. The first one that works and reaches every "
-        f"record is recommended. Best method per site in battle run {name} ({total:,} sites "
+        f"record is recommended. Best method per page in battle run {name} ({total:,} pages "
         f"reached, {when}): "
         + ", ".join(f"{label} {counts.get(key, 0)}" for key, label, _, _ in RUNGS)
-        + f"; {not_fit} of {total} sites were not a fit."
+        + f"; {not_fit} of {total} pages were not a fit."
     )
     return canvas
 

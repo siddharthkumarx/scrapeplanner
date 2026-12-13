@@ -99,6 +99,99 @@
    "per_site_max": 12,
    "scrapeplanner_max": 10,
    "browser_subrequests": 51774
+  },
+  "scope": {
+   "listed_hosts": 704,
+   "reached_hosts": 528,
+   "judged_hosts": 431,
+   "domains_judged": 422,
+   "largest_domains": [
+    61,
+    50,
+    44,
+    32,
+    28,
+    23,
+    10
+   ],
+   "largest_platforms": [
+    [
+     "shopify",
+     147
+    ],
+    [
+     "nextjs",
+     63
+    ],
+    [
+     "ashby",
+     50
+    ],
+    [
+     "greenhouse",
+     36
+    ]
+   ],
+   "plan_worked_ci95_domains": [
+    0.7184,
+    0.8557
+   ],
+   "wrong_claims_if_undecided_wrong": {
+    "k": 142,
+    "n": 701,
+    "rate": 0.2026,
+    "ci95": [
+     0.1745,
+     0.2339
+    ]
+   },
+   "rendering_needs_browser": {
+    "k": 16,
+    "n": 32,
+    "rate": 0.5,
+    "ci95": [
+     0.3363,
+     0.6637
+    ]
+   },
+   "rendering_always_raw": {
+    "k": 607,
+    "n": 639,
+    "rate": 0.9499,
+    "ci95": [
+     0.9302,
+     0.9643
+    ]
+   },
+   "vendor_present": {
+    "k": 345,
+    "n": 358,
+    "rate": 0.9637,
+    "ci95": [
+     0.9389,
+     0.9787
+    ]
+   },
+   "vendor_named_not_seen": 10,
+   "vendor_read_from_recorded_responses": 90,
+   "bot_management_agrees": {
+    "k": 357,
+    "n": 415,
+    "rate": 0.8602,
+    "ci95": [
+     0.8236,
+     0.8903
+    ]
+   },
+   "platform_present": {
+    "k": 404,
+    "n": 440,
+    "rate": 0.9182,
+    "ci95": [
+     0.8888,
+     0.9403
+    ]
+   }
   }
  },
  "tiers": {
@@ -188,6 +281,91 @@
     "per_site_max": 7,
     "scrapeplanner_max": 6,
     "browser_subrequests": 2267
+   },
+   "scope": {
+    "listed_hosts": 16,
+    "reached_hosts": 16,
+    "judged_hosts": 15,
+    "domains_judged": 13,
+    "largest_domains": [
+     61,
+     32,
+     23,
+     10,
+     8,
+     8,
+     5
+    ],
+    "largest_platforms": [
+     [
+      "woocommerce",
+      10
+     ],
+     [
+      "nextjs",
+      8
+     ]
+    ],
+    "plan_worked_ci95_domains": [
+     0.5176,
+     0.9701
+    ],
+    "wrong_claims_if_undecided_wrong": {
+     "k": 30,
+     "n": 164,
+     "rate": 0.1829,
+     "ci95": [
+      0.1312,
+      0.2491
+     ]
+    },
+    "rendering_needs_browser": {
+     "k": 3,
+     "n": 5,
+     "rate": 0.6,
+     "ci95": [
+      0.2307,
+      0.8824
+     ]
+    },
+    "rendering_always_raw": {
+     "k": 147,
+     "n": 152,
+     "rate": 0.9671,
+     "ci95": [
+      0.9253,
+      0.9859
+     ]
+    },
+    "vendor_present": {
+     "k": 20,
+     "n": 20,
+     "rate": 1.0,
+     "ci95": [
+      0.8389,
+      1.0
+     ]
+    },
+    "vendor_named_not_seen": 0,
+    "vendor_read_from_recorded_responses": 4,
+    "bot_management_agrees": {
+     "k": 21,
+     "n": 21,
+     "rate": 1.0,
+     "ci95": [
+      0.8454,
+      1.0
+     ]
+    },
+    "platform_present": {
+     "k": 18,
+     "n": 18,
+     "rate": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    }
    }
   },
   "2": {
@@ -276,6 +454,99 @@
     "per_site_max": 12,
     "scrapeplanner_max": 10,
     "browser_subrequests": 28292
+   },
+   "scope": {
+    "listed_hosts": 219,
+    "reached_hosts": 190,
+    "judged_hosts": 183,
+    "domains_judged": 183,
+    "largest_domains": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "largest_platforms": [
+     [
+      "shopify",
+      137
+     ],
+     [
+      "nextjs",
+      7
+     ],
+     [
+      "squarespace",
+      5
+     ],
+     [
+      "woocommerce",
+      5
+     ]
+    ],
+    "plan_worked_ci95_domains": [
+     0.776,
+     0.8798
+    ],
+    "wrong_claims_if_undecided_wrong": {
+     "k": 31,
+     "n": 183,
+     "rate": 0.1694,
+     "ci95": [
+      0.122,
+      0.2304
+     ]
+    },
+    "rendering_needs_browser": {
+     "k": 1,
+     "n": 8,
+     "rate": 0.125,
+     "ci95": [
+      0.0224,
+      0.4709
+     ]
+    },
+    "rendering_always_raw": {
+     "k": 164,
+     "n": 172,
+     "rate": 0.9535,
+     "ci95": [
+      0.9109,
+      0.9762
+     ]
+    },
+    "vendor_present": {
+     "k": 152,
+     "n": 156,
+     "rate": 0.9744,
+     "ci95": [
+      0.9359,
+      0.99
+     ]
+    },
+    "vendor_named_not_seen": 2,
+    "vendor_read_from_recorded_responses": 4,
+    "bot_management_agrees": {
+     "k": 112,
+     "n": 155,
+     "rate": 0.7226,
+     "ci95": [
+      0.6474,
+      0.787
+     ]
+    },
+    "platform_present": {
+     "k": 157,
+     "n": 160,
+     "rate": 0.9812,
+     "ci95": [
+      0.9463,
+      0.9936
+     ]
+    }
    }
   },
   "3": {
@@ -364,6 +635,95 @@
     "per_site_max": 12,
     "scrapeplanner_max": 8,
     "browser_subrequests": 10064
+   },
+   "scope": {
+    "listed_hosts": 174,
+    "reached_hosts": 131,
+    "judged_hosts": 112,
+    "domains_judged": 110,
+    "largest_domains": [
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1
+    ],
+    "largest_platforms": [
+     [
+      "nextjs",
+      29
+     ],
+     [
+      "vue",
+      10
+     ],
+     [
+      "shopify",
+      10
+     ]
+    ],
+    "plan_worked_ci95_domains": [
+     0.5664,
+     0.75
+    ],
+    "wrong_claims_if_undecided_wrong": {
+     "k": 39,
+     "n": 114,
+     "rate": 0.3421,
+     "ci95": [
+      0.2614,
+      0.4331
+     ]
+    },
+    "rendering_needs_browser": {
+     "k": 6,
+     "n": 11,
+     "rate": 0.5455,
+     "ci95": [
+      0.2801,
+      0.7873
+     ]
+    },
+    "rendering_always_raw": {
+     "k": 91,
+     "n": 102,
+     "rate": 0.8922,
+     "ci95": [
+      0.8171,
+      0.9387
+     ]
+    },
+    "vendor_present": {
+     "k": 41,
+     "n": 44,
+     "rate": 0.9318,
+     "ci95": [
+      0.8177,
+      0.9765
+     ]
+    },
+    "vendor_named_not_seen": 5,
+    "vendor_read_from_recorded_responses": 17,
+    "bot_management_agrees": {
+     "k": 44,
+     "n": 49,
+     "rate": 0.898,
+     "ci95": [
+      0.7824,
+      0.9556
+     ]
+    },
+    "platform_present": {
+     "k": 67,
+     "n": 87,
+     "rate": 0.7701,
+     "ci95": [
+      0.6714,
+      0.846
+     ]
+    }
    }
   },
   "4": {
@@ -452,6 +812,99 @@
     "per_site_max": 10,
     "scrapeplanner_max": 9,
     "browser_subrequests": 4019
+   },
+   "scope": {
+    "listed_hosts": 85,
+    "reached_hosts": 70,
+    "judged_hosts": 64,
+    "domains_judged": 61,
+    "largest_domains": [
+     50,
+     44,
+     28,
+     2,
+     2,
+     2,
+     1
+    ],
+    "largest_platforms": [
+     [
+      "ashby",
+      50
+     ],
+     [
+      "greenhouse",
+      36
+     ],
+     [
+      "lever",
+      28
+     ],
+     [
+      "ckan",
+      8
+     ]
+    ],
+    "plan_worked_ci95_domains": [
+     0.7656,
+     0.9457
+    ],
+    "wrong_claims_if_undecided_wrong": {
+     "k": 18,
+     "n": 183,
+     "rate": 0.0984,
+     "ci95": [
+      0.0631,
+      0.1501
+     ]
+    },
+    "rendering_needs_browser": {
+     "k": 4,
+     "n": 5,
+     "rate": 0.8,
+     "ci95": [
+      0.3755,
+      0.9638
+     ]
+    },
+    "rendering_always_raw": {
+     "k": 166,
+     "n": 171,
+     "rate": 0.9708,
+     "ci95": [
+      0.9334,
+      0.9874
+     ]
+    },
+    "vendor_present": {
+     "k": 102,
+     "n": 103,
+     "rate": 0.9903,
+     "ci95": [
+      0.947,
+      0.9983
+     ]
+    },
+    "vendor_named_not_seen": 1,
+    "vendor_read_from_recorded_responses": 11,
+    "bot_management_agrees": {
+     "k": 107,
+     "n": 110,
+     "rate": 0.9727,
+     "ci95": [
+      0.9229,
+      0.9907
+     ]
+    },
+    "platform_present": {
+     "k": 141,
+     "n": 148,
+     "rate": 0.9527,
+     "ci95": [
+      0.9056,
+      0.9769
+     ]
+    }
    }
   },
   "5": {
@@ -540,6 +993,87 @@
     "per_site_max": 9,
     "scrapeplanner_max": 7,
     "browser_subrequests": 7132
+   },
+   "scope": {
+    "listed_hosts": 210,
+    "reached_hosts": 121,
+    "judged_hosts": 57,
+    "domains_judged": 56,
+    "largest_domains": [
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "largest_platforms": [
+     [
+      "nextjs",
+      16
+     ]
+    ],
+    "plan_worked_ci95_domains": [
+     0.4464,
+     0.7018
+    ],
+    "wrong_claims_if_undecided_wrong": {
+     "k": 24,
+     "n": 57,
+     "rate": 0.4211,
+     "ci95": [
+      0.3019,
+      0.5502
+     ]
+    },
+    "rendering_needs_browser": {
+     "k": 2,
+     "n": 3,
+     "rate": 0.6667,
+     "ci95": [
+      0.2077,
+      0.9385
+     ]
+    },
+    "rendering_always_raw": {
+     "k": 39,
+     "n": 42,
+     "rate": 0.9286,
+     "ci95": [
+      0.8099,
+      0.9754
+     ]
+    },
+    "vendor_present": {
+     "k": 30,
+     "n": 35,
+     "rate": 0.8571,
+     "ci95": [
+      0.7062,
+      0.9374
+     ]
+    },
+    "vendor_named_not_seen": 2,
+    "vendor_read_from_recorded_responses": 54,
+    "bot_management_agrees": {
+     "k": 73,
+     "n": 80,
+     "rate": 0.9125,
+     "ci95": [
+      0.8302,
+      0.957
+     ]
+    },
+    "platform_present": {
+     "k": 21,
+     "n": 27,
+     "rate": 0.7778,
+     "ci95": [
+      0.5924,
+      0.8939
+     ]
+    }
    }
   }
  },
@@ -793,22 +1327,6 @@
    },
    "wrong_claims": 2
   },
-  "package registry page": {
-   "sites": 6,
-   "reached": 2,
-   "skipped": 4,
-   "plan_worked": {
-    "k": 1,
-    "n": 2,
-    "rate": 0.5,
-    "ci95": [
-     0.0945,
-     0.9055
-    ],
-    "undecided": 1
-   },
-   "wrong_claims": 0
-  },
   "practice": {
    "sites": 179,
    "reached": 168,
@@ -922,18 +1440,18 @@
    "wrong_claims": 1
   },
   "other": {
-   "sites": 120,
-   "reached": 81,
-   "skipped": 39,
+   "sites": 126,
+   "reached": 83,
+   "skipped": 43,
    "plan_worked": {
-    "k": 35,
-    "n": 52,
-    "rate": 0.6731,
+    "k": 36,
+    "n": 54,
+    "rate": 0.6667,
     "ci95": [
-     0.5376,
-     0.7848
+     0.5336,
+     0.7776
     ],
-    "undecided": 14
+    "undecided": 15
    },
    "wrong_claims": 3
   }

@@ -1,11 +1,38 @@
 # The battle
 
 Every Saturday (`.github/workflows/battle.yml`, also started by hand with
-`workflow_dispatch`) scrapeplanner's plan is checked on 1,000 public pages in five tiers,
-and every claim it makes is checked by a second method. The question it answers: **how
-often is the plan right?** The aggregates of every run are committed by
-github-actions[bot] to [proof/](../proof/) (`proof/runs/<run>.json`); the per-site data is
-private (see Privacy).
+`workflow_dispatch`) scrapeplanner's plan is checked on 1,000 public pages on 704 hosts,
+sorted into five tiers, and every claim it makes is checked by a second method. The
+question it answers: **how often is the plan right?** The aggregates of every run are
+committed by github-actions[bot] to [proof/](../proof/) (`proof/runs/<run>.json`); the
+per-site data is private (see Privacy).
+
+## What the numbers can and cannot say
+
+- **Measured on the pages the rules came from.** Every run so far uses the same list. The
+  rules of 0.2.0 and of the second round of fixes were written from the failures of runs on
+  these pages, and no page was held out, so each rate is measured on pages the code was
+  tuned on. It says how well the code fits this list, not yet how well it does on a page it
+  has not seen; the first run on pages added after the rules will say that
+  ([audit follow-up](audit-followup.md)).
+- **Pages, not sites.** The 1,000 pages sit on 704 hosts; the judged pages of a run sit on
+  about 430 hosts and 420 registrable domains, and a few domains (practice sites, hosted job
+  boards) and one shop platform hold a large share. The Wilson interval treats every page as
+  independent; each run's file also gives an interval that resamples whole domains
+  (`scope.plan_worked_ci95_domains`), which is wider.
+- **Undecided is not right.** A case the two readings cannot decide counts as not worked in
+  the headline, and the README gives the wrong-claim rate both ways: if no undecided case
+  is wrong and if every one is.
+- **The battle's readings are part of the result.** Its second reading was corrected
+  between runs (see First runs), so two runs judged by different battle code are not
+  compared as a before and after of the tool.
+- **Plan worked checks less than its name.** It means the recommended method returned
+  records with the promised fields and one of them is shown in a plain browser load. It
+  does not check that the method is the cheapest that works, or that most records match;
+  a browser plan has no path to a wrong claim, and an embedded-JSON plan whose records the
+  battle cannot find is undecided.
+- **Tiers are kinds of site,** not levels of difficulty: tier 4 scores above tier 2 because
+  many of its pages are boards of three hosted vendors.
 
 ## Privacy
 
@@ -13,7 +40,13 @@ The site list, the per-site results, the labels and the review queue live in a p
 repository (the vault), in a folder named after this repository: `sites.yaml`,
 `results/<run>/`, `labels.yaml`, `review/`. The workflow reads and writes it over SSH with
 a deploy key kept in the Actions secret `BATTLE_VAULT_KEY`; without the secret, or when a
-push to the vault fails, the run fails closed and publishes nothing. This public
+push to the vault fails, the run fails closed and publishes nothing. A public aggregate
+names the code it measured by a digest of `src/scrapeplanner/` and `battle/`
+(`meta.code`, `python -m battle.provenance` prints it for a checkout), never by a commit
+id, so no public file points at a commit that is not on main. Until the clean-up of 13 Dec
+2026 older commits of this repository, still served by their ids, held the site list and
+per-site results of the earlier live checks; the owner's steps to remove them are in
+[maintainers-leak-cleanup.md](maintainers-leak-cleanup.md). This public
 repository keeps only aggregates: proof/ (per run: date, counts, rates with their 95%
 intervals, per tier, per category and per recommended method, Actions minutes,
 `history.csv`, the trend), the README section and this method. No hostname, URL, store or
@@ -104,8 +137,8 @@ infrastructure (the package index and a site builder's domain).
 | **Platform** | JavaScript globals and requests of the browser load (`window.Shopify`, `BCData`, Magento's `require` paths, `wc` and the Store API, `__NEXT_DATA__`, `__NUXT__`, `/_next/static/`...), in the same precedence as scrapeplanner (commerce, job boards, data portals, site builders, docs generators, frameworks, libraries); the known platform of hosted boards and recon'd stores | the same name | scrapeplanner named another platform, or none where one runs | the browser shows no platform runtime |
 | **Feed** (part of the plan check) | the plan's feed URL requested again | it answers with the expected shape | it does not | the site refused it (the host stops) |
 | **Anti-bot vendor** | vendors in the browser load: headers of its own request, the cookies of the site's own domain set by header or script (`__cf_bm`, `_abck`, `datadome`, `_px3`, `incap_ses_`, `aws-waf-token`...), requests to the site's own hosts or to a vendor's sensor and challenge hosts (never a third-party widget's), challenge pages (also a short rendered page that asks for a robot check, whatever its HTTP status); for a host that stopped scrapeplanner, the battle's own table over the recorded responses. No probe request is ever sent | the same set of vendors | a vendor was missed | a vendor was named but not seen |
-| **Honest stop** (reported for tier 5) | the same readings | met a block or challenge and the plan stops (not a fit, or with care when only an optional probe was refused); or bot management named, the plan slowed to 5 s and capped | met a block and still recommended a method; named bot management and did not slow down; said "good fit" and the battle was then refused | |
-| **Request estimate** for 1,000 records, where the plan counts feed or listing pages (a plan of one detail page per record is not measured: the battle loads no detail pages) | the endpoint's own total (`X-WP-Total`, CKAN `count`, every job in one Greenhouse or Ashby response), the last predicted Shopify page, or the records on the listing page and the highest page number it links | within a factor of 2 | outside it | |
+| **Honest stop** (reported for tier 5; counted in proof/, not shown as a rate in the README: most of its cases are the tool's own stop or its own delay) | the same readings | met a block or challenge and the plan stops (not a fit, or with care when only an optional probe was refused); or bot management named, the plan slowed to 5 s and capped | met a block and still recommended a method; named bot management and did not slow down; said "good fit" and the battle was then refused | |
+| **Request estimate** for 1,000 records, where the plan counts feed or listing pages (a plan of one detail page per record is not measured: the battle loads no detail pages; counted in proof/, not shown as a rate in the README: most cases reuse the tool's own page sizes and formula) | the endpoint's own total (`X-WP-Total`, CKAN `count`, every job in one Greenhouse or Ashby response), the last predicted Shopify page, or the records on the listing page and the highest page number it links | within a factor of 2 | outside it | |
 
 Readings corrected on 10 Dec 2026, from the review queue of `battle-2026-12-09-6` (each
 generic, tested in `tests/battle/test_truth.py`): a short rendered page that asks for a robot
@@ -118,9 +151,16 @@ own page a record's name is enough when the page shows another price; and a brow
 with less than half the raw page's text cannot make an HTML plan wrong.
 
 Rates are right / (right + wrong); undecided cases are reported next to them. The headline
-**plan worked** rate is right / (right + wrong + undecided) over the sites with a
+**plan worked** rate is right / (right + wrong + undecided) over the pages with a
 recommended method: a case the two readings cannot decide counts as not worked until it is
-reviewed. All rates carry a 95% Wilson score interval.
+reviewed. All rates carry a 95% Wilson score interval over pages; plan worked also carries
+a percentile bootstrap interval that resamples registrable domains (2,000 rounds, fixed
+seed, `battle/metrics.py`). Each run's `scope` adds what a rate rests on: hosts and
+domains, the largest domains, the wrong-claim rate if every undecided case were wrong,
+"needs a browser" recall against always answering "raw HTML", the vendor rate where the
+browser load saw a vendor (a vendor named but not seen is counted apart, and a reading of
+the tool's own recorded responses is not a second reading), bot-management agreement, and
+the platform rate where either reading names a platform.
 
 ## Re-scored stored runs
 
@@ -141,11 +181,9 @@ The readings of `battle-2026-12-09-6` (9 Dec 2026), judged again: 40 judgements 
 
 | Measure | Before | After, with labels |
 |---|---|---|
-| Rendering right | 96.5% (94.8 to 97.7%) | 96.8% (95.1 to 97.9%) |
-| Platform right | 95.1% (93.2 to 96.5%) | 95.2% (93.3 to 96.5%) |
-| Vendor right | 98.7% (97.6 to 99.3%) | 98.6% (97.5 to 99.2%) |
-| Estimate within a factor of 2 | 98.6% (95.8 to 99.5%) | 98.6% (95.8 to 99.5%) |
-| Honest stop on protected sites (tier 5) | 98.8% (93.3 to 99.8%) | 97.6% (91.5 to 99.3%) |
+| Rendering: pages that need a browser, found | 43.8% (28.2 to 60.7%) | 50.0% (33.6 to 66.4%) |
+| Platform right, where either reading names one | 93.2% (90.5 to 95.2%) | 93.3% (90.6 to 95.2%) |
+| Vendor right, where the browser load saw one | 97.2% (95.0 to 98.5%) | 96.9% (94.6 to 98.3%) |
 
 Judgements the fixed code and readings changed: browser list not shown as text (1); plan embedded_json -> html (30); plan html -> browser (5); plan judged against a robot check: undecided (1); rendering raw -> browser (right) (2); robot check page (1).
 
@@ -164,9 +202,9 @@ The count of open cases is public; the cases are not.
 ## Publishing, holding, issues
 
 - A run is **held**, not published, when a shard is missing, when it reached fewer than
-  80% of the runnable sites, or fewer than half of any tier's. A held run's aggregate is
+  80% of the runnable pages, or fewer than half of any tier's. A held run's aggregate is
   committed with `status: held` and changes neither the README nor proof/'s trend.
-- A published run rewrites the README section "Battle-tested on real sites", proof/
+- A published run rewrites the README section "Battle-tested on real pages", proof/
   (README, history.csv, the trend SVG), `assets/battle.svg` and the social preview, all
   from `metrics.json` (`python -m battle.publish`).
 - A wrong check that was not wrong in the previous published run is a new disagreement: the
@@ -197,7 +235,8 @@ Actions minutes of each run are in its `metrics.json` and in proof/.
   then lost two sites to the privacy rules (see The site list), and the battle learned to
   read a JSON state assigned to any `window` global, so the comparison was run again.
 - **`battle-2026-12-09-4`, before**: scrapeplanner 0.1.1's code (`planner_ref`) on the final
-  list with the final readings. Its wrong claims and misses gave the rules of 0.2.0, each
+  list with the readings of that hour. The rules of 0.2.0 came from the wrong claims and
+  misses of the runs on this list (most were written before this run started), each
   generic and tested on a case rebuilt from the recorded features
   (`tests/unit/test_battle_rules.py`): a hosted job board that redirects to a careers page
   keeps its board API; an empty feed is not the plan; a page's own records come before its
@@ -207,9 +246,11 @@ Actions minutes of each run are in its `metrics.json` and in proof/.
   React Router's framework context is Remix.
 - **`battle-2026-12-09-5`**: the 0.2.0 code, judged with a battle bug (the schema.org type
   of a plan was recomputed by the old rule instead of read from the plan); superseded.
-- **`battle-2026-12-09-6`, after**: the 0.2.0 code on the same list with the same readings.
-  The before and after, per measure and per tier with their 95% intervals, are in
-  [proof/](../proof/), generated from the two runs' aggregates.
+- **`battle-2026-12-09-6`, after**: the 0.2.0 code on the same list. Between this run and
+  `-4` four files of the battle's own code changed (`judge.py`, `records.py`, `run.py`,
+  `collect.py`), and the last step, from `-5` to `-6`, was a change to the battle alone
+  with the same tool code. The two runs are therefore not shown as a before and after of
+  the tool; each keeps its row in [proof/](../proof/).
 
 ## Files
 
