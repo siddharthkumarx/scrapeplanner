@@ -234,6 +234,7 @@ class PoliteFetcher:
         clock: Callable[[], float] = time.monotonic,
         allow_private: bool = False,
         run_transfer_seconds: float = config.RUN_TRANSFER_SECONDS,
+        resolve_hosts: bool | None = None,
     ) -> None:
         if not 1 <= max_requests <= config.MAX_REQUESTS_CAP:
             raise ValueError(f"max_requests must be between 1 and {config.MAX_REQUESTS_CAP}")
@@ -245,7 +246,8 @@ class PoliteFetcher:
         self.transfer_seconds = 0.0
         self.allow_private = allow_private
         """The user's own URL is on a non-public address: such hosts may be requested."""
-        self._resolve = transport is None  # a mock transport has no DNS to ask
+        # a test's mock transport has no DNS to ask
+        self._resolve = transport is None if resolve_hosts is None else resolve_hosts
         self.recorder = recorder
         self._sleep = sleep
         self._clock = clock

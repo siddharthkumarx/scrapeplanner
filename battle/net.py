@@ -17,7 +17,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 import httpx
 from protego import Protego
@@ -25,7 +25,7 @@ from protego import Protego
 from battle import signatures
 from scrapeplanner import __version__
 from scrapeplanner.config import PROJECT_URL
-from scrapeplanner.fetch import decode_body
+from scrapeplanner.fetch import decode_body, follow_location
 
 UA_TOKEN = "scrapeplanner-battle"
 USER_AGENT = f"{UA_TOKEN}/{__version__} (+{PROJECT_URL}/blob/main/docs/battle.md)"
@@ -290,11 +290,17 @@ class Client:
                 return response
             location = headers.get("location")
             if status in (301, 302, 303, 307, 308) and location:
-                current = urljoin(current, location)
+                target = follow_location(current, location)
+                if target is None:
+                    return Refused(current, "error", "a malformed redirect")
+                current = target
                 continue
             return response
         return Refused(current, "error", "too many redirects")
 
 
 def _host(url: str) -> str:
-    return (urlsplit(url).hostname or "").lower()
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""

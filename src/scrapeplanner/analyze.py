@@ -281,9 +281,14 @@ def analyze(
     transport: httpx.BaseTransport | None = None,
     sleep: Callable[[float], None] = time.sleep,
     now: datetime | None = None,
+    resolve_hosts: bool | None = None,
 ) -> Report:
+    """Analyse ``raw_url``. ``resolve_hosts``: check the addresses every host resolves to
+    before a request (default: only when no ``transport`` is given, as a test's mock
+    transport has no DNS behind it)."""
     options = options or Options()
     url = normalize_url(raw_url)
+    resolve = transport is None if resolve_hosts is None else resolve_hosts
     started = now or datetime.now(UTC)
     t0 = time.perf_counter()
     recorder = Recorder(options.record_dir) if options.record_dir else None
@@ -294,7 +299,8 @@ def analyze(
         transport=transport,
         recorder=recorder,
         sleep=sleep,
-        allow_private=non_public_host(url, resolve=transport is None) is not None,
+        allow_private=non_public_host(url, resolve=resolve) is not None,
+        resolve_hosts=resolve,
     )
     with fetcher:
         run = _Run(url, options, fetcher)

@@ -325,6 +325,7 @@ class Battle:
                     record_dir=Path(tmp),
                 ),
                 transport=net.UserAgentTransport(self.transport, self.gate, self.hosts),
+                resolve_hosts=self.transport is None,  # on the runner: no internal address
             )
             recorded = Recorded(Path(tmp))
             claims = claims_of(report)

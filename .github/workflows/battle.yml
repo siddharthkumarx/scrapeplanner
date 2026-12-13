@@ -3,10 +3,14 @@
 # overlaps scrapewatch's Sunday battle.
 #
 # Privacy: the site list, per-site results, labels and review queue live in the private
-# vault repository (folder scrapeplanner/), read and written over SSH with the deploy key
-# in the secret BATTLE_VAULT_KEY. Without it every job fails closed and nothing is run or
-# published. This public repository receives aggregates only (proof/, the README section,
-# the visuals); logs print counts only and no job uploads an artifact.
+# vault repository (folder scrapeplanner/). The jobs that load third-party pages (the shards
+# and the terms check) hold only a read-only deploy key (BATTLE_VAULT_READ_KEY); they never
+# push. Their output leaves them encrypted (gpg, AES-256, passphrase in BATTLE_SHARD_KEY) as
+# an artifact kept one day, and only the jobs that load no third-party page (collect, save
+# the terms) hold the write key (BATTLE_VAULT_KEY) and push to the vault. Without the keys
+# every job fails closed and nothing is run or published. The battle runs from main only.
+# This public repository receives aggregates only (proof/, the README section, the
+# visuals); logs print counts only, and the only artifacts are encrypted.
 name: battle
 
 on:
@@ -36,6 +40,7 @@ on:
         type: string
         default: ""
   push:
+    branches: [main]
     paths:
       - battle/request.yml
 
@@ -60,19 +65,28 @@ jobs:
       shards: ${{ steps.mode.outputs.shards }}
       run: ${{ steps.name.outputs.run }}
     steps:
-      - name: Fail closed without the vault key
-        env:
-          KEY: ${{ secrets.BATTLE_VAULT_KEY }}
+      - name: Run from main only (the published runs must be main's code)
         run: |
-          if [ -z "$KEY" ]; then
-            echo "BATTLE_VAULT_KEY is not set: the battle's data is private, nothing is run."
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "The battle runs from main only; this run is on $GITHUB_REF."
+            exit 1
+          fi
+      - name: Fail closed without the vault keys
+        env:
+          WRITE_KEY: ${{ secrets.BATTLE_VAULT_KEY }}
+          READ_KEY: ${{ secrets.BATTLE_VAULT_READ_KEY }}
+          SHARD_KEY: ${{ secrets.BATTLE_SHARD_KEY }}
+        run: |
+          if [ -z "$WRITE_KEY" ] || [ -z "$READ_KEY" ] || [ -z "$SHARD_KEY" ]; then
+            echo "BATTLE_VAULT_KEY, BATTLE_VAULT_READ_KEY and BATTLE_SHARD_KEY must be set:"
+            echo "the battle's data is private, nothing is run."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.VAULT_REPO }}
-          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_READ_KEY }}
           path: vault
       - id: mode
         env:
@@ -105,6 +119,44 @@ jobs:
     if: needs.setup.outputs.mode == 'terms'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      day: ${{ steps.check.outputs.day }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VAULT_REPO }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_READ_KEY }}
+          path: vault
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-dev
+      - name: Check robots.txt and Terms of the sites never checked (counts in the log)
+        id: check
+        run: |
+          day=$(date -u +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          uv run --no-dev python -m battle.termscheck --out "$BATTLE_VAULT/terms/$day"
+      - name: Encrypt the checks (the key never leaves the secret)
+        env:
+          KEY: ${{ secrets.BATTLE_SHARD_KEY }}
+          DAY: ${{ steps.check.outputs.day }}
+        run: >-
+          tar -C "$BATTLE_VAULT/terms" -cf - "$DAY" |
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3
+          --symmetric --cipher-algo AES256 -o terms.tar.gpg 3<<<"$KEY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terms
+          path: terms.tar.gpg
+          retention-days: 1
+          if-no-files-found: error
+
+  save-terms:
+    needs: [setup, terms]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,15 +164,23 @@ jobs:
           repository: ${{ env.VAULT_REPO }}
           ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
           path: vault
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: terms
+      - name: Decrypt the checks
+        env:
+          KEY: ${{ secrets.BATTLE_SHARD_KEY }}
+        run: >-
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d terms.tar.gpg
+          3<<<"$KEY" | tar -C "$BATTLE_VAULT/terms" -xf - --no-same-owner
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
       - run: uv sync --locked --no-dev
-      - name: Check robots.txt and Terms of the sites never checked (counts in the log)
-        run: |
-          out="$BATTLE_VAULT/terms/$(date -u +%F)"
-          uv run --no-dev python -m battle.termscheck --out "$out"
-          uv run --no-dev python -m battle.sitelist apply "$out/checks.json"
+      - name: Apply the checks to the site list (counts in the log)
+        env:
+          DAY: ${{ needs.terms.outputs.day }}
+        run: uv run --no-dev python -m battle.sitelist apply "$BATTLE_VAULT/terms/$DAY/checks.json"
       - name: Push to the vault (fails closed)
         run: |
           cd vault
@@ -151,7 +211,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.VAULT_REPO }}
-          ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
+          ssh-key: ${{ secrets.BATTLE_VAULT_READ_KEY }}
           path: vault
       - name: The scrapeplanner code to battle
         if: inputs.planner_ref
@@ -163,6 +223,8 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked --no-dev --group battle
       - run: uv run --no-dev --group battle playwright install --with-deps chromium
+      - name: Let Chromium start its sandbox (unprivileged user namespaces)
+        run: sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Battle, shard ${{ matrix.shard }} (counts in the log)
         env:
           SHARD: ${{ matrix.shard }}
@@ -171,21 +233,21 @@ jobs:
           uv run --no-dev --group battle python -m battle.run
           --shard "$SHARD" --shards "$SHARDS"
           --out "$BATTLE_VAULT/results/$RUN/shards/shard-$SHARD" --deadline-minutes 21
-      - name: Push the shard to the vault (fails closed)
+      - name: Encrypt the shard (the key never leaves the secret)
         env:
+          KEY: ${{ secrets.BATTLE_SHARD_KEY }}
           SHARD: ${{ matrix.shard }}
           RUN: ${{ needs.setup.outputs.run }}
-        run: |
-          cd vault
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "scrapeplanner/results/$RUN/shards/shard-$SHARD"
-          git commit -q -m "scrapeplanner: $RUN shard $SHARD"
-          for attempt in 1 2 3 4 5 6; do
-            git pull -q --rebase && git push -q && exit 0
-            sleep $((attempt * 4))
-          done
-          exit 1
+        run: >-
+          tar -C "$BATTLE_VAULT/results/$RUN/shards" -cf - "shard-$SHARD" |
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3
+          --symmetric --cipher-algo AES256 -o "shard-$SHARD.tar.gpg" 3<<<"$KEY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.tar.gpg
+          retention-days: 1
+          if-no-files-found: error
 
   collect:
     needs: [setup, run]
@@ -205,6 +267,27 @@ jobs:
           repository: ${{ env.VAULT_REPO }}
           ssh-key: ${{ secrets.BATTLE_VAULT_KEY }}
           path: vault
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: "!inputs.collect_only"
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: encrypted
+      - name: Decrypt the shards into the vault checkout
+        if: "!inputs.collect_only"
+        env:
+          KEY: ${{ secrets.BATTLE_SHARD_KEY }}
+          RUN: ${{ needs.setup.outputs.run }}
+        run: |
+          dest="$BATTLE_VAULT/results/$RUN/shards"
+          mkdir -p "$dest"
+          for f in encrypted/shard-*.tar.gpg; do
+            [ -e "$f" ] || continue
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d "$f" 3<<<"$KEY" |
+              tar -C "$dest" -xf - --no-same-owner
+          done
+          rm -rf encrypted
+          echo "shards decrypted: $(find "$dest" -mindepth 1 -maxdepth 1 -type d | wc -l)"
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"

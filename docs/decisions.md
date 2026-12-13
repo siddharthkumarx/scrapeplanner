@@ -352,3 +352,37 @@ is undecided, never right. The docs show the figures before, re-judged and with 
 so the effect of the code and of the review can be told apart. Protected sites keep the
 honest stop as their right answer: the re-score judges one more tier-5 page as a robot
 check (honest stop 80 of 81 before, 80 of 82 after) and no rule trades a stop for a plan.
+
+## D-024 · 2026-12-13 · After the independent audit of 11 Dec 2026
+
+The audit (kept in the vault; verdict "launch-ready: no", 4 blockers, 22 majors, 16
+minors) found the private site list and per-site results still served by the public
+remote, in old commits that proof files, tags and a config file pointed to. A public file
+now names the code it measured by a digest of `src/scrapeplanner/` and `battle/`
+(`battle/provenance.py`, `meta.code`), never by a commit id, and
+`tests/battle/test_privacy.py` refuses any of the old ids (stored as hashes). History
+cannot be cleaned from a branch: the owner's steps, with the recommendation to create the
+repository again from one root commit, are in
+[maintainers-leak-cleanup.md](maintainers-leak-cleanup.md); `scripts/check_history.py`
+proves a clone clean.
+
+A published category is a kind of site with at least 5 listed pages on at least 5
+registrable domains; smaller kinds are counted in "other". The README, proof/ and the
+visuals say pages on hosts, say that every rate is measured on the pages the rules were
+written from (until a run on pages added after the rules), show undecided cases beside
+every rate and never count them as right, give an interval that resamples domains, and no
+longer show the request estimate and the honest stop as rates (most of their cases compare
+the tool with itself). Runs judged by different battle code are not compared as a before
+and after of the tool.
+
+The battle runs from `main` only. The jobs that load third-party pages hold a read-only
+vault key and run Chromium with its sandbox; their output reaches the collect job
+encrypted, and only jobs that load no third-party page can write to the vault.
+
+The tool: no traceback on a malformed URL, charset or deeply nested JSON-LD; site text is
+printed as plain text without control characters; bounded patterns and a nesting cap keep
+hostile pages linear; no request to a non-public address unless the user's URL is one;
+wall-clock deadlines per request and per run; a site's own CAPTCHA check only on a page
+with little else; an empty page is unknown and a script shell needs a browser; no
+connection is "unknown" with exit code 3, not a robots.txt refusal. What is left is in
+[audit-followup.md](audit-followup.md).
