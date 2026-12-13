@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from rich import box
 from rich.console import Console, Group, RenderableType
 from rich.padding import Padding
@@ -26,12 +29,38 @@ RENDER_LABELS = {
 }
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+"""Control characters (escape sequences, bells) that text from a site must never send to
+the terminal. Line breaks and tabs stay."""
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        return _CONTROL.sub("?", value)
+    if isinstance(value, dict):
+        return {_clean(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    return value
+
+
+def sanitized(report: Report) -> Report:
+    """The report with every control character replaced: page text, URLs and headers come
+    from the site, and the input URL from the command line."""
+    return Report.model_validate(_clean(report.model_dump()))
+
+
+def _plain(value: RenderableType | str) -> RenderableType:
+    """A string cell as literal text: rich would read ``[...]`` in it as markup."""
+    return Text(value) if isinstance(value, str) else value
+
+
 def _kv(rows: list[tuple[str, RenderableType | str]]) -> Table:
     table = Table.grid(padding=(0, 2))
     table.add_column(style="dim", no_wrap=True, max_width=28, overflow="ellipsis")
     table.add_column(overflow="fold", min_width=12)
     for key, value in rows:
-        table.add_row(key, value)
+        table.add_row(_plain(key), _plain(value))
     return table
 
 
@@ -107,7 +136,7 @@ def _methods(report: Report) -> Table:
             status,
             f"{method.est_requests:,}" if method.est_requests is not None else "-",
             _fmt_hours(method.est_hours),
-            details,
+            Text(details),
         )
     return table
 
@@ -233,10 +262,13 @@ NARROW = 80
 def renderables(report: Report, width: int) -> dict[str, RenderableType]:
     """The report's sections in print order, laid out for a terminal ``width`` wide."""
     narrow = width < NARROW
+    report = sanitized(report)
     if narrow:
-        title = f"[bold]scrapeplanner[/] · {report.site}"
+        title = Text.assemble(("scrapeplanner", "bold"), f" · {report.site}")
     else:
-        title = f"[bold]scrapeplanner[/] {report.tool.version}  ·  {report.input_url}"
+        title = Text.assemble(
+            ("scrapeplanner", "bold"), f" {report.tool.version}  ·  {report.input_url}"
+        )
     plan_view: RenderableType = _methods_compact(report) if narrow else _methods(report)
     return {
         "summary": Panel(_summary(report), title=title, title_align="left", box=box.ROUNDED),
@@ -280,10 +312,10 @@ def _requests(report: Report) -> Table:
     for index, entry in enumerate(report.requests, 1):
         log.add_row(
             str(index),
-            str(entry.status) if entry.status is not None else (entry.error or "error")[:20],
-            entry.purpose,
+            Text(str(entry.status) if entry.status is not None else (entry.error or "error")[:20]),
+            Text(entry.purpose),
             str(entry.elapsed_ms),
-            entry.url,
+            Text(entry.url),
         )
     return log
 

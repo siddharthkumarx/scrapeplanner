@@ -153,7 +153,9 @@ class SkippedRequest(_Model):
 
     url: str
     purpose: str
-    reason: Literal["robots", "budget", "blocked", "crawl_delay"]
+    reason: Literal["robots", "budget", "blocked", "crawl_delay", "address", "deadline"]
+    """``address``: the host is, or resolves to, a non-public address (loopback, private,
+    link-local, reserved); ``deadline``: the run's network time was spent."""
 
 
 class StopInfo(_Model):
@@ -277,6 +279,8 @@ class RenderingReport(_Model):
     text_chars: int = 0
     links: int = 0
     script_bytes: int = 0
+    external_scripts: int = 0
+    """``<script src>`` elements: a page of no text drawn by these needs a browser."""
     app_shell: bool = False
     noscript_warning: bool = False
     reasons: list[str] = Field(default_factory=list)

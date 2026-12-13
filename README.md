@@ -353,10 +353,17 @@ format. scrapeplanner combines the parts of each that decide how to collect the 
 - **A clear User-Agent**: `scrapeplanner/<version> (+https://github.com/siddharthkumarx/scrapeplanner)`.
 - **Stops at the first block or challenge.** Any 401, 403, 429 or 503, or a challenge page,
   ends the run; nothing more is sent.
+- **Public addresses only.** A redirect or a sitemap URL that points to a loopback,
+  private, link-local or reserved address is not followed, unless the URL you gave is on
+  one.
+- **Time limits.** A request is cut off after four times `--timeout`, however slowly the
+  server sends, and a run spends at most 3 minutes on the network.
 - **Detection only, never evasion.** No proxies, no CAPTCHA solving, no logins, no
   fingerprint tricks, no cookies sent back, no JavaScript executed, no personal data
   collected. Pull requests that add any of these are declined
-  ([CONTRIBUTING.md](CONTRIBUTING.md)).
+  ([CONTRIBUTING.md](CONTRIBUTING.md)). It connects directly and ignores `HTTP_PROXY` and
+  `HTTPS_PROXY`: behind a proxy that every connection must use it cannot reach a site, and
+  says so (verdict unknown, exit code 3).
 
 ## Output formats
 
@@ -369,6 +376,11 @@ format. scrapeplanner combines the parts of each that decide how to collect the 
   `estimate` and `notes`. Review it before use.
 
 Field-by-field description: [docs/output-formats.md](docs/output-formats.md).
+
+Exit codes: 0 a plan (good fit, or possible with care); 1 the run failed; 2 a bad URL or
+option; 3 unknown, nothing to plan from (no connection, or the page was not served); 4 not a
+fit (blocked, challenged, or disallowed by robots.txt). The report is printed for 0, 3
+and 4.
 
 ## FAQ
 

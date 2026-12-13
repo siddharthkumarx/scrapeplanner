@@ -16,6 +16,10 @@ from scrapeplanner.models import (
 APP_ROOTS = ("#root", "#app", "#__next", "#__nuxt", "#___gatsby", "app-root", "#svelte")
 MIN_TEXT_CHARS = 500
 """Below this much visible text a page is treated as thin."""
+BARE_TEXT_CHARS = 50
+"""At most this much text: the page shows next to nothing without JavaScript. With a
+script it is a shell whatever its root element is called; with no script and no link it is
+empty, and there is nothing to decide from."""
 MIN_DATA_BLOB_BYTES = 5_000
 CLIENT_THIN_TEXT_CHARS = 700
 """Below this much text, a page whose <noscript> asks for JavaScript, or that loads a
@@ -66,6 +70,7 @@ def detect(
         text_chars=len(text),
         links=len(doc.anchors),
         script_bytes=sum(len(script.text) for script in doc.scripts),
+        external_scripts=sum(1 for script in doc.scripts if script.src),
     )
     for selector in APP_ROOTS:
         node = doc.tree.css_first(selector)
@@ -89,9 +94,21 @@ def decide(
     schema.org types, its inline state and its client-side library. Pure, so a stored
     battle run can be planned again from its recorded features (battle/rescore.py)."""
     thin = report.text_chars < MIN_TEXT_CHARS
+    bare = report.text_chars <= BARE_TEXT_CHARS
     if key_types:
         report.reasons.append("schema.org records in the HTML: " + ", ".join(key_types))
-    scripted = report.app_shell or report.script_bytes > 10 * max(report.text_chars, 1)
+    has_script = report.script_bytes > 0 or report.external_scripts > 0
+    if bare and not has_script and not report.links and not key_types and not blobs:
+        report.verdict = "unknown"
+        report.reasons.append(
+            f"the page is empty ({report.text_chars} characters of text, no script, no link)"
+        )
+        return report
+    scripted = (
+        report.app_shell
+        or report.script_bytes > 10 * max(report.text_chars, 1)
+        or (bare and has_script)
+    )
     client_thin = report.text_chars < CLIENT_THIN_TEXT_CHARS and (
         report.noscript_warning or library is not None
     )

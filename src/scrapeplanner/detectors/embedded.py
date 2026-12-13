@@ -62,6 +62,8 @@ def _locator(script: Script) -> str:
 
 
 _NAME_KEYS = frozenset({"title", "name", "headline", "text"})
+MAX_WINDOW_ASSIGNMENTS = 50
+"""``window.<name> =`` assignments read per script; a page with thousands is hostile."""
 
 
 def _has_records(value: Any, budget: int = 50_000) -> bool:
@@ -86,12 +88,16 @@ def _window_json(text: str, size: int) -> EmbeddedBlob | None:
     whatever the framework (a hosted job board, a store). Configuration objects do not count."""
     if size < MIN_WINDOW_JSON_BYTES:
         return None
-    for match in _ANY_WINDOW.finditer(text):
+    decoder = json.JSONDecoder()
+    for index, match in enumerate(_ANY_WINDOW.finditer(text)):
+        if index >= MAX_WINDOW_ASSIGNMENTS:
+            break
         start = match.end()
-        try:
-            value, end = json.JSONDecoder().raw_decode(text[start:])
+        try:  # parse in place: a copy of the rest per match was quadratic (audit P-19)
+            value, end = decoder.raw_decode(text, start)
         except (json.JSONDecodeError, RecursionError):
             continue
+        end -= start
         if end >= MIN_WINDOW_JSON_BYTES and _has_records(value):
             return EmbeddedBlob(
                 kind="json_script",

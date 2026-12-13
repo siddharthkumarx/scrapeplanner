@@ -259,8 +259,8 @@ def readme_section(rs: list[dict[str, Any]]) -> str:
         HEADING,
         "",
         f"A GitHub Actions workflow runs scrapeplanner on {_n(o['sites'])} public pages on"
-        f" {_n(sc.get('listed_hosts', 0))} hosts, sorted into five tiers that are kinds of site (from"
-        " scraping practice sites to sites behind bot management), and checks each claim by a"
+        f" {_n(sc.get('listed_hosts', 0))} hosts, sorted into five tiers that are kinds of site"
+        " (from scraping practice sites to sites behind bot management), and checks each claim by a"
         " second method: it runs the recommended method on one listing page and looks for one"
         " of its records in a plain browser load of the same page"
         f" ([how](docs/battle.md)).{since} {latest}; every run is in **[proof/](proof/)**.",

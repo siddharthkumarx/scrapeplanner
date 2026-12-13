@@ -205,12 +205,18 @@ SIGNALS: tuple[Signal, ...] = (
         3,
         "Sphinx static assets",
     ),
-    Signal("sphinx", "html", r"Created using <a[^>]*>Sphinx</a>", 2, "Created using Sphinx"),
+    Signal(
+        "sphinx", "html", r"Created using <a[^<>]{0,2000}>Sphinx</a>", 2, "Created using Sphinx"
+    ),
     Signal("docusaurus", "generator", r"^Docusaurus", 3, "meta generator Docusaurus"),
     Signal("docusaurus", "html", r"""id=["']__docusaurus""", 3, "#__docusaurus root"),
     # Next.js
     Signal(
-        "nextjs", "html", r"""<script[^>]+id=["']__NEXT_DATA__["']""", 3, "__NEXT_DATA__ script"
+        "nextjs",
+        "html",
+        r"""<script\b[^<>]{1,2000}id=["']__NEXT_DATA__["']""",
+        3,
+        "__NEXT_DATA__ script",
     ),
     Signal("nextjs", "html", r"/_next/static/", 3, "assets under /_next/static/"),
     Signal("nextjs", "html", r"self\.__next_f\.push", 3, "App Router flight data"),
@@ -219,7 +225,13 @@ SIGNALS: tuple[Signal, ...] = (
     Signal("nextjs", "header", "x-nextjs-prerender", 3, "header x-nextjs-prerender"),
     # Nuxt
     Signal("nuxt", "html", r"window\.__NUXT__\s*=", 3, "window.__NUXT__ state"),
-    Signal("nuxt", "html", r"""<script[^>]+id=["']__NUXT_DATA__["']""", 3, "__NUXT_DATA__ script"),
+    Signal(
+        "nuxt",
+        "html",
+        r"""<script\b[^<>]{1,2000}id=["']__NUXT_DATA__["']""",
+        3,
+        "__NUXT_DATA__ script",
+    ),
     Signal("nuxt", "html", r"""["'][^"']*/_nuxt/""", 3, "assets under /_nuxt/"),
     Signal("nuxt", "html", r"""id=["']__nuxt["']""", 2, "#__nuxt root"),
     Signal("nuxt", "header_value", r"x-powered-by=nuxt", 3, "header x-powered-by: Nuxt"),

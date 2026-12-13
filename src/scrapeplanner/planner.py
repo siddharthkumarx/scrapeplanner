@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlsplit
 
+from scrapeplanner import config
 from scrapeplanner.detectors.rendering import data_blobs
 from scrapeplanner.models import (
     METHOD_LABELS,
@@ -390,15 +391,30 @@ def build_plan(f: Findings) -> Plan:
             and (stop.url == page_url or not f.page.fetched or not (f.page.status or 0) < 300)
         )
     )
-    if f.robots.disallow_all:
+    unreachable = (
+        stop is not None
+        and stop.reason == "error"
+        and stop.detail.startswith(config.CONNECT_FAILED)
+    )
+    if unreachable and stop is not None:
+        # Nothing was read: not a robots.txt refusal, and no verdict on the site.
+        risks.append(
+            f"{stop.detail}; nothing was read, so nothing is known about the site."
+            " scrapeplanner connects directly and ignores proxy settings: behind a proxy"
+            " that every connection must use, run it where a direct connection works"
+        )
+    elif f.robots.disallow_all:
         verdict = "not_a_fit"
         risks.append(
             f"robots.txt could not be read ({f.robots.note or 'error'}): treated as "
             "'disallow everything'"
         )
-    if f.robots.paths and not f.robots.paths.get(_path(f.page.url), True):
+    if not unreachable and f.robots.paths and not f.robots.paths.get(_path(f.page.url), True):
         verdict = "not_a_fit"
         risks.append("robots.txt disallows the requested page for our user agent")
+    if stop is not None and stop.reason == "robots":
+        verdict = "not_a_fit"
+        risks.append(f"robots.txt disallows {stop.url}: {stop.detail}")
     if fatal and stop is not None:
         verdict = "not_a_fit"
         risks.append(f"stopped at the first block: {stop.detail} ({stop.url})")

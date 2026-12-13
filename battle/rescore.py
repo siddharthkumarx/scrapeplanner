@@ -128,6 +128,7 @@ def _rendering(
         text_chars=text,
         links=int(links),
         script_bytes=int(script_bytes),
+        external_scripts=int(claims.get("external_scripts") or 0),  # stored from 13 Dec 2026
         app_shell=bool(claims.get("app_shell")),
         noscript_warning=bool(noscript),
         reasons=[r for r in reasons if r in ("<noscript> asks for JavaScript",)]

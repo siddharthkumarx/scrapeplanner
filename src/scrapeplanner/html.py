@@ -10,6 +10,36 @@ from urllib.parse import urljoin, urlsplit
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 _WS_RE = re.compile(r"\s+")
+MAX_DEPTH = 512
+"""Elements nested deeper than this end the parsed part of a page. Real pages nest a few
+dozen levels; the parser's time grows with the square of the depth, so 100,000 nested
+``<div>`` held the CPU for most of a minute (audit P-19)."""
+_TAG_RE = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9-]{0,40})\b[^<>]{0,4000}?(/?)>")
+_FLAT = frozenset(
+    (
+        *("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta"),
+        *("source", "track", "wbr", "p", "li", "dt", "dd", "option", "tr", "td", "th"),
+        *("thead", "tbody", "tfoot", "colgroup", "rb", "rt", "rp", "optgroup"),
+    )
+)
+"""Void elements, and elements whose end tag may be left out: neither nests."""
+
+
+def bounded(html: str, max_depth: int = MAX_DEPTH) -> tuple[str, bool]:
+    """``html`` up to the first tag nested deeper than ``max_depth``, and whether it was
+    cut. One linear scan; the depth is an estimate that counts only elements that nest."""
+    depth = 0
+    for match in _TAG_RE.finditer(html):
+        closing, name, selfclosing = match.groups()
+        if name.lower() in _FLAT or selfclosing:
+            continue
+        if closing:
+            depth = max(0, depth - 1)
+            continue
+        depth += 1
+        if depth > max_depth:
+            return html[: match.start()], True
+    return html, False
 
 
 @dataclass(frozen=True)
@@ -48,10 +78,15 @@ class HtmlDoc:
     def __init__(self, html: str, base_url: str) -> None:
         self.html = html
         self.base_url = base_url
-        self.tree = LexborHTMLParser(html)
+        self._parsed, self.too_deep = bounded(html)
+        self.tree = LexborHTMLParser(self._parsed)
 
     def absolute(self, href: str) -> str:
-        return urljoin(self.base_url, href.strip())
+        """``href`` made absolute; "" for a malformed one (``http://[your-domain]/``)."""
+        try:
+            return urljoin(self.base_url, href.strip())
+        except ValueError:
+            return ""
 
     @cached_property
     def title(self) -> str | None:
@@ -81,13 +116,16 @@ class HtmlDoc:
 
     @cached_property
     def script_srcs(self) -> list[str]:
-        return [self.absolute(script.src) for script in self.scripts if script.src]
+        srcs = (self.absolute(script.src) for script in self.scripts if script.src)
+        return [src for src in srcs if src]
 
     @cached_property
     def links(self) -> list[Link]:
         result = []
         for node in self.tree.css("link[href]"):
             attrs = _attrs(node)
+            if not self.absolute(attrs.get("href", "")):
+                continue
             result.append(
                 Link(
                     rel=attrs.get("rel", "").lower(),
@@ -104,7 +142,9 @@ class HtmlDoc:
         for node in self.tree.css("a[href]"):
             href = (node.attributes.get("href") or "").strip()
             if href and not href.startswith(("#", "javascript:", "mailto:", "tel:")):
-                hrefs.append(self.absolute(href))
+                absolute = self.absolute(href)
+                if absolute:
+                    hrefs.append(absolute)
         return hrefs
 
     def same_site_paths(self) -> list[str]:
@@ -112,7 +152,10 @@ class HtmlDoc:
         host = urlsplit(self.base_url).netloc.lower()
         seen: dict[str, None] = {}
         for href in self.anchors:
-            parts = urlsplit(href)
+            try:
+                parts = urlsplit(href)
+            except ValueError:
+                continue
             if parts.netloc.lower() == host and parts.path:
                 seen.setdefault(parts.path, None)
         return list(seen)
@@ -120,7 +163,7 @@ class HtmlDoc:
     @cached_property
     def visible_text(self) -> str:
         """Text a reader would see without JavaScript (scripts, styles removed)."""
-        clone = LexborHTMLParser(self.html)
+        clone = LexborHTMLParser(self._parsed)
         clone.strip_tags(["script", "style", "noscript", "template", "svg", "head"])
         body = clone.body
         text = body.text(separator=" ") if body is not None else ""

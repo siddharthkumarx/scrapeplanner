@@ -169,17 +169,30 @@ def _loads_lenient(text: str) -> Any:
     return json.loads(cleaned, strict=False)
 
 
+MAX_JSON_DEPTH = 100
+"""JSON-LD deeper than this is not read further. Python 3.12 and later parse JSON nested
+thousands of levels deep, and a recursive walk then overflowed the stack (audit P-17)."""
+
+
 def _walk_typed(node: Any) -> Iterator[tuple[str, dict[str, Any]]]:
-    """Every dict with an @type, depth first, including @graph members."""
-    if isinstance(node, list):
-        for item in node:
-            yield from _walk_typed(item)
-    elif isinstance(node, dict):
-        for name in _type_names(node.get("@type")):
-            yield name, node
-        for key, value in node.items():
-            if key != "@context" and isinstance(value, (dict, list)):
-                yield from _walk_typed(value)
+    """Every dict with an @type, depth first, including @graph members. Iterative, and
+    no deeper than ``MAX_JSON_DEPTH``."""
+    stack: list[tuple[Any, int]] = [(node, 0)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > MAX_JSON_DEPTH:
+            continue
+        if isinstance(current, list):
+            stack.extend((item, depth + 1) for item in reversed(current))
+        elif isinstance(current, dict):
+            for name in _type_names(current.get("@type")):
+                yield name, current
+            children = [
+                value
+                for key, value in current.items()
+                if key != "@context" and isinstance(value, (dict, list))
+            ]
+            stack.extend((value, depth + 1) for value in reversed(children))
 
 
 def _get(item: dict[str, Any], path: str) -> Any:
@@ -307,7 +320,10 @@ def detect(doc: HtmlDoc) -> StructuredDataReport:
         except (json.JSONDecodeError, ValueError, RecursionError):
             report.jsonld_invalid += 1
             continue
-        typed.extend(_walk_typed(data))
+        try:
+            typed.extend(_walk_typed(data))
+        except RecursionError:  # pragma: no cover - the walk is iterative
+            report.jsonld_invalid += 1
     _summarise(report, "json-ld", typed)
 
     micro = _microdata_items(doc)

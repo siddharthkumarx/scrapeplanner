@@ -21,7 +21,7 @@ major version of the package.
 | `started_at`, `duration_seconds` | string, number | UTC start time; wall time including polite delays |
 | `max_requests`, `requests_used` | integer | The budget and how much of it was used |
 | `requests` | list | Every request sent: `url`, `purpose`, `status`, `elapsed_ms`, `bytes`, `error` |
-| `skipped` | list | Requests not sent, with `reason`: `robots`, `budget`, `blocked`, `crawl_delay` |
+| `skipped` | list | Requests not sent, with `reason`: `robots`, `budget`, `blocked`, `crawl_delay`, `address` (a malformed URL, or a loopback, private, link-local or reserved address), `deadline` (the run's network time was spent) |
 | `stopped` | object or null | Why the run stopped early: `reason`, `url`, `detail` |
 | `page` | object | The analysed page: status, final URL, content type, size, title, language |
 | `robots` | object | robots.txt status, `paths` (path → allowed), `crawl_delay`, `request_rate`, listed `sitemaps` |
@@ -30,7 +30,7 @@ major version of the package.
 | `antibot` | object | `vendors` (each `present` or `challenge`, `bot_management`, `evidence`), `challenged` |
 | `structured` | object | JSON-LD / microdata counts, `types`, `items` (fields present per type), `key_types` |
 | `embedded` | object | Inline state blobs: `kind`, `locator`, `bytes`, top-level `keys` |
-| `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`), text and script sizes, reasons |
+| `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`, or `unknown` for an empty page), text and script sizes, the count of external scripts, reasons |
 | `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields |
 | `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`), `risks`, `next_steps` |
 

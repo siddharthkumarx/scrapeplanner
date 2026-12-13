@@ -41,6 +41,7 @@ from scrapeplanner.fetch import (
     PoliteFetcher,
     RobotsDisallowed,
     host_key,
+    non_public_host,
 )
 from scrapeplanner.html import HtmlDoc
 from scrapeplanner.models import (
@@ -143,11 +144,32 @@ class _Run:
 
     def fetch_page(self) -> None:
         try:
-            self.fetcher.load_robots(self.url)
+            state = self.fetcher.load_robots(self.url)
         except (FetchError, httpx.HTTPError):
+            return
+        if state.unreachable:
+            # No connection at all: nothing was read, so nothing is disallowed either.
+            self.error = StopInfo(
+                reason="error",
+                url=state.url,
+                detail=f"{config.CONNECT_FAILED} to {host_key(self.url)}: {state.note}"[:300],
+            )
             return
         page = self.get(self.url, "page")
         if page is None:
+            hop = next((x for x in reversed(self.fetcher.skipped) if x.purpose == "page"), None)
+            if hop is not None and hop.reason == "robots" and hop.url != self.url:
+                self.error = StopInfo(
+                    reason="robots",
+                    url=hop.url,
+                    detail="the page redirects to a URL that robots.txt disallows",
+                )
+            return
+        if page.bad_redirect is not None or page.too_many_redirects:
+            why = "a malformed address" if page.bad_redirect else "too many redirects"
+            self.error = StopInfo(
+                reason="error", url=self.url, detail=f"the page redirects to {why}"
+            )
             return
         self.page = page
         info = self.page_info
@@ -246,6 +268,8 @@ class _Run:
                     "budget": "request budget used up",
                     "blocked": "run stopped at a block",
                     "crawl_delay": "crawl-delay above the cap",
+                    "address": "not a public address",
+                    "deadline": "the run's network time was spent",
                 }[skipped.reason]
         return None
 
@@ -270,6 +294,7 @@ def analyze(
         transport=transport,
         recorder=recorder,
         sleep=sleep,
+        allow_private=non_public_host(url, resolve=transport is None) is not None,
     )
     with fetcher:
         run = _Run(url, options, fetcher)

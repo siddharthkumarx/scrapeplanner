@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.text import Text
 
 from scrapeplanner import __version__, config
 from scrapeplanner.analyze import InvalidURL, Options, analyze
 from scrapeplanner.output.json_out import to_json
 from scrapeplanner.output.profile import to_yaml
 from scrapeplanner.output.terminal import render
+
+EXIT_FAILED = 1
+EXIT_USAGE = 2
+EXIT_CODES = {"good": 0, "caution": 0, "unknown": 3, "not_a_fit": 4}
+"""0: a plan (good fit, or possible with care); 1: the run failed; 2: a bad URL or option;
+3: unknown, nothing to plan from (no connection, the page not served); 4: not a fit
+(blocked, challenged, or disallowed by robots.txt). The report is printed in every case
+but 1 and 2."""
 
 app = typer.Typer(
     add_completion=False,
@@ -86,22 +96,36 @@ def run(
         items=items, max_requests=max_requests, delay=delay, timeout=timeout, record_dir=record
     )
     err = Console(stderr=True)
+    if profile is not None and not os.access(profile.parent.resolve(), os.W_OK):
+        err.print(Text.assemble(("error:", "red"), f" cannot write {profile}"))
+        raise typer.Exit(EXIT_USAGE)
     try:
         if not json_output:
-            with err.status(f"Analysing {url} (polite: {delay:g}s between requests)"):
+            status = Text(f"Analysing {url} (polite: {delay:g}s between requests)")
+            with err.status(status):
                 report = analyze(url, options)
         else:
             report = analyze(url, options)
     except InvalidURL as exc:
-        err.print(f"[red]error:[/] {exc}")
-        raise typer.Exit(2) from exc
+        err.print(Text.assemble(("error:", "red"), f" {exc}"))
+        raise typer.Exit(EXIT_USAGE) from exc
+    except Exception as exc:  # last resort: one line, never a traceback (audit P-15)
+        err.print(
+            Text.assemble(
+                ("error:", "red"),
+                f" the run failed ({type(exc).__name__}: {str(exc)[:200]}); please report it"
+                f" at {config.PROJECT_URL}/issues",
+            )
+        )
+        raise typer.Exit(EXIT_FAILED) from exc
     if json_output:
         sys.stdout.write(to_json(report))
     else:
         render(report, Console())
     if profile is not None:
         profile.write_text(to_yaml(report), encoding="utf-8")
-        err.print(f"profile written to {profile}")
+        err.print(Text(f"profile written to {profile}"))
+    raise typer.Exit(EXIT_CODES[report.plan.verdict])
 
 
 def main() -> None:

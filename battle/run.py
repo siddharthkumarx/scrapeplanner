@@ -162,6 +162,7 @@ def claims_of(report: Report) -> dict[str, Any]:
         "app_shell": report.rendering.app_shell,
         "links": report.rendering.links,
         "script_bytes": report.rendering.script_bytes,
+        "external_scripts": report.rendering.external_scripts,
         "html_bytes": report.rendering.html_bytes,
         "noscript": report.rendering.noscript_warning,
         "key_types": report.structured.key_types,
