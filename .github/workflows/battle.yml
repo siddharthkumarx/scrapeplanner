@@ -101,7 +101,7 @@ jobs:
           case "$mode" in battle|terms) ;; *) echo "unknown mode $mode"; exit 1 ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "shards=$(python3 -c "import json; print(json.dumps(list(range($SHARDS))))")" >> "$GITHUB_OUTPUT"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - id: name
@@ -128,7 +128,7 @@ jobs:
           repository: ${{ env.VAULT_REPO }}
           ssh-key: ${{ secrets.BATTLE_VAULT_READ_KEY }}
           path: vault
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync --locked --no-dev
@@ -173,7 +173,7 @@ jobs:
         run: >-
           gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d terms.tar.gpg
           3<<<"$KEY" | tar -C "$BATTLE_VAULT/terms" -xf - --no-same-owner
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync --locked --no-dev
@@ -218,7 +218,7 @@ jobs:
         env:
           REF: ${{ inputs.planner_ref }}
         run: git checkout "$REF" -- src/scrapeplanner
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync --locked --no-dev --group battle
@@ -288,7 +288,7 @@ jobs:
           done
           rm -rf encrypted
           echo "shards decrypted: $(find "$dest" -mindepth 1 -maxdepth 1 -type d | wc -l)"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync --locked --no-dev --group visual
