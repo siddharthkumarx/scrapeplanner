@@ -78,7 +78,7 @@ and a test fails when the code would print something else.
 **Report** (first panel; the plan is in the hero above):
 
 ```text
-╭─ scrapeplanner 0.2.1  ·  https://webscraper.io/test-sites/e-commerce/static ─────────────────────╮
+╭─ scrapeplanner 0.2.2.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
@@ -124,7 +124,7 @@ scrapeplanner https://webscraper.io/test-sites/e-commerce/static --json \
 # Starter profile written by scrapeplanner. Review before use.
 # Every value comes from one analysis run; re-run to refresh it.
 profile_version: 1
-generated_by: scrapeplanner 0.2.1
+generated_by: scrapeplanner 0.2.2.dev0
 generated_at: '2026-12-08T22:56:35+00:00'
 site: https://webscraper.io
 verdict: good
@@ -145,7 +145,7 @@ rate:
   max_requests_per_day: null
   reason: default 1s between requests
 politeness:
-  user_agent: scrapeplanner/0.2.1 (+https://github.com/siddharthkumarx/scrapeplanner)
+  user_agent: scrapeplanner/0.2.2.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)
   respect_robots_txt: true
   crawl_delay: null
   stop_on:
@@ -181,7 +181,7 @@ sideways on a phone). What the version of that day printed is kept in its `repor
 robots.txt asks for 2 seconds between requests, and the plan follows it:
 
 ```text
-╭─ scrapeplanner 0.2.1  ·  https://web-scraping.dev/product/1 ─────────────────────────────────────╮
+╭─ scrapeplanner 0.2.2.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │

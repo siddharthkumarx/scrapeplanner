@@ -132,7 +132,8 @@ uv run python -m battle.publish --check   # README section and proof/ current
 scrapeplanner 0.2.1 is on PyPI: tag `v0.2.1`, released 18 Dec 2026
 (https://pypi.org/project/scrapeplanner/0.2.1/): the fixes after the independent audit of
 11 Dec 2026 (D-024). 0.2.0 (tag `v0.2.0`, 11 Dec 2026) was the first release measured by the
-battle. `main` moves to the next development version after each tag (D-018).
+battle. `main` moves to the next development version after each tag (D-018) and now
+carries `0.2.2.dev0`.
 [audit-followup.md](audit-followup.md) lists what that audit found and this release does not
 fix; the history clean-up (P-01) is still the owner's step. Update this
 section at every release (docs/publish-checklist.md, section 5).
