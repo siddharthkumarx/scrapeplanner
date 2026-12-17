@@ -5,7 +5,7 @@ All notable changes are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The JSON output has its own
 `schema_version`; a breaking change to it is a major version.
 
-## [0.2.1] - not yet released
+## [0.2.1] - 2026-12-18
 
 The fixes after the independent audit of 11 Dec 2026 (docs/decisions.md D-024; what is left
 is in docs/audit-followup.md), and round 2 of the rules learned from the battle: the wrong
@@ -97,7 +97,6 @@ which additions keep the version).
   currency) matches; the battle records the rendering inputs (links, script bytes,
   `<noscript>`) so a stored run can be planned again.
 - The live checks workflow runs on a push to `main` only, and only its one job may write.
-- The code on `main` carries `0.2.1.dev0` until the owner tags (D-018).
 
 ### Added
 

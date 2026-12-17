@@ -129,12 +129,12 @@ uv run python -m battle.publish --check   # README section and proof/ current
 
 ## Continue here
 
-scrapeplanner 0.2.0 is on PyPI: tag `v0.2.0`, released 11 Dec 2026
-(https://pypi.org/project/scrapeplanner/0.2.0/), the first release measured by the battle.
-`main` moves to the next development version after each tag (D-018): the code now carries
-`0.2.1.dev0`. 0.2.1 is prepared in CHANGELOG.md (the fixes after the independent audit of
-11 Dec 2026, D-024) and not tagged; [audit-followup.md](audit-followup.md) lists what that
-audit found and this release does not fix, and the owner's steps before the tag. Update this
+scrapeplanner 0.2.1 is on PyPI: tag `v0.2.1`, released 18 Dec 2026
+(https://pypi.org/project/scrapeplanner/0.2.1/): the fixes after the independent audit of
+11 Dec 2026 (D-024). 0.2.0 (tag `v0.2.0`, 11 Dec 2026) was the first release measured by the
+battle. `main` moves to the next development version after each tag (D-018).
+[audit-followup.md](audit-followup.md) lists what that audit found and this release does not
+fix; the history clean-up (P-01) is still the owner's step. Update this
 section at every release (docs/publish-checklist.md, section 5).
 
 The battle (build-progress items 37 to 44, D-021 to D-023, [docs/battle.md](battle.md)) runs
