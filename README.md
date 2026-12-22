@@ -1,15 +1,9 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="760" alt="Recorded run 009-practice on the scraping practice site webscraper.io, 8 Dec 2026. A terminal types 'scrapeplanner https://webscraper.io/test-sites/e-commerce/static'; the report says verdict GOOD FIT, best method Structured data, platform unknown, 4 of 10 requests used. The plan lists five methods cheapest first and highlights Structured data: about 334 requests for 1,000 records, against 1,008 for HTML parsing.">
-  </picture>
-</p>
-
 <h1 align="center">scrapeplanner</h1>
 
-<p align="center"><b>scrapeplanner is a free, open-source Python CLI that reads a site's robots.txt, sitemaps, public feeds, structured data and anti-bot signals, and tells you the cheapest polite way to scrape it: which method, at what rate, and how many requests.</b></p>
+<p align="center"><b>A free, open-source Python CLI that reads a site's robots.txt, sitemaps, public feeds, structured data and anti-bot signals, and tells you the cheapest polite way to scrape it: which method, at what rate, and how many requests.</b></p>
 
 <p align="center">
+  <a href="#battle-tested-on-real-pages"><img alt="Newest battle run: number of public pages reached, and the date" src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsiddharthkumarx%2Fscrapeplanner%2Fmain%2Fproof%2FREADME.md&search=%5C%7C%20%28%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%29%20%5C%7C%20published%20%5C%7C%20%28%5B%5Cd%2C%5D%2B%29%20of&replace=%242%20public%20pages%20on%20%241&label=battle%20tested%20on&color=0B7468"></a>
   <a href="https://pypi.org/project/scrapeplanner/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/scrapeplanner?style=flat&color=0B7468&label=PyPI"></a>
   <a href="https://github.com/siddharthkumarx/scrapeplanner/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/siddharthkumarx/scrapeplanner/ci.yml?branch=main&style=flat&label=CI"></a>
   <a href="pyproject.toml"><img alt="Python 3.11 to 3.14" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-0B7468?style=flat"></a>
@@ -17,33 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="#install-scrapeplanner">Install</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#a-real-run">A real run</a> ·
-  <a href="#what-scrapeplanner-detects">What it detects</a> ·
-  <a href="#how-it-picks-a-scraping-method">How it decides</a> ·
-  <a href="#battle-tested-on-real-pages">Battle-tested</a> ·
-  <a href="#how-it-compares-with-wappalyzer-wafw00f-and-extruct">How it compares</a> ·
-  <a href="#faq">FAQ</a>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
+    <img src="assets/hero.svg" width="480" alt="Recorded run 009-practice on the scraping practice site webscraper.io, 8 Dec 2026. A terminal types 'scrapeplanner https://webscraper.io/test-sites/e-commerce/static'; the report says verdict GOOD FIT, best method Structured data, platform unknown, 4 of 10 requests used. The plan lists five methods cheapest first and highlights Structured data: about 334 requests for 1,000 records, against 1,008 for HTML parsing.">
+  </picture>
 </p>
-
-Give it one URL. It reads robots.txt, one page and one sitemap, tries the public feeds the
-platform is known to have, names any anti-bot vendor, and prints a plan: collection methods
-from cheapest to most expensive, a polite rate, and how many requests N records will take.
-It stays within 10 requests per site and never tries to get past a block.
-
-## Why plan before you scrape
-
-Most of the time lost on a scraping job goes into the wrong method: a browser fleet for a
-store that publishes `products.json`, CSS selectors for a job board with a public API, or a
-week of work on a site that blocks every automated request anyway. Those answers are usually
-on the first page.
-
-In the battle run of 12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json),
-version 0.2.0) scrapeplanner sent 3,402 requests to the 810 public pages it reached, never
-more than its cap of 10 on a page. On the webscraper.io practice store (run
-[`009-practice`](checks/results/009-practice/), 8 Dec 2026) it found Product records in
-microdata: about 334 requests for 1,000 products, against 1,008 for page-by-page HTML.
 
 ## Install scrapeplanner
 
@@ -75,7 +47,7 @@ The outputs below replay the responses recorded from that page on 8 Dec 2026
 through the current code, with the timings of that run. `scripts/real_run.py` writes them,
 and a test fails when the code would print something else.
 
-**Report** (first panel; the plan is in the hero above):
+**Report** (first panel; the plan is in the picture above):
 
 ```text
 ╭─ scrapeplanner 0.2.2.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
@@ -88,6 +60,9 @@ and a test fails when the code would print something else.
 │ This run     4/10 requests, 3.3s                                                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
+<details>
+<summary>The same run as JSON (<code>--json</code>) and as a starter config (<code>--profile</code>)</summary>
 
 **`--json`**, a few of the fields (`jq` filter shown):
 
@@ -168,9 +143,13 @@ notes:
 - 'platform not recognised: no platform-specific feed was probed'
 ```
 
+</details>
+
 Useful options: `--items N` (records to estimate for, default 1000), `--delay S` (seconds
 between requests, minimum 1), `--max-requests N` (default 10, hard cap 50), `--timeout S`.
 Run `scrapeplanner --help` for all.
+
+<sub>Built by Siddharth Kumar, Founder of [SteadyData](https://steadydata.co). SteadyData is a founder-led e-commerce price and stock monitoring service for DTC brands, Shopify stores and online retailers. [Want this for your competitors?](https://steadydata.co/contact/)</sub>
 
 ## A real run
 
@@ -179,6 +158,9 @@ The web-scraping.dev practice product page: the responses recorded on 8 Dec 2026
 replayed through the current code, with that run's timings (100-column terminal; scroll
 sideways on a phone). What the version of that day printed is kept in its `report.txt`. Its
 robots.txt asks for 2 seconds between requests, and the plan follows it:
+
+<details>
+<summary>The full report: plan, rules, data found, risks, request log</summary>
 
 ```text
 ╭─ scrapeplanner 0.2.2.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
@@ -246,37 +228,9 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
  3      200   sitemap    52   https://web-scraping.dev/sitemap.xml
 ```
 
-**How to read it**
+</details>
 
-- **Verdict**: `GOOD FIT` (a usable method and no bot management in the way),
-  `POSSIBLE, WITH CARE` (bot management in front, a refused request, or only a browser
-  works), `NOT A FIT` (blocked, challenged, or disallowed by robots.txt).
-- **Plan**: every method, cheapest first. *Recommended* is the first one that can reach all
-  N records; *usable* ones are fallbacks. "Req. for 1,000" is the number of requests for
-  1,000 records (`--items`). Here both are 1,000: the page holds one product, so either
-  method reads one detail page per record, 34 minutes at the 2 s robots.txt asks for.
-  Structured data comes earlier in the plan's order, so it is the one recommended.
-- **Rules**: what robots.txt allows for the paths the plan would use, its crawl-delay, and
-  the sitemap it found. A disallowed path is never requested.
-- **Data found**: the evidence: feeds that answered, schema.org records with their filled
-  fields, embedded JSON, and how much text the raw HTML holds.
-- **Risks / Next steps**: what to watch and what to do. Reviews can name people, so the
-  report says to collect only the fields you need; on a blocked site it says to ask the
-  owner for access or an export.
-- **Request log**: every request the tool itself sent.
-
-## What scrapeplanner detects
-
-| Check | What it looks at | Why it matters |
-|---|---|---|
-| robots.txt and sitemaps | Rules for every path the plan would use, crawl-delay, request-rate; one sitemap or sitemap index (URL count, newest `lastmod`) | Decides what may be collected at all, the minimum delay, and how detail URLs can be found without crawling |
-| Platform | Headers, cookies, generator tags, asset paths, the page URL: Shopify, WooCommerce, Magento 2, BigCommerce, Salesforce Commerce Cloud, Greenhouse, Lever, Ashby, CKAN, Socrata, Wix, Squarespace, Webflow, WordPress, Drupal, Hugo, Sphinx, Docusaurus, Next.js, Nuxt, Gatsby, Remix, SvelteKit, Astro, Angular, React, Vue, Lit | The platform says which public feeds exist and which page structure to expect |
-| Public feeds and APIs | Shopify `/products.json` and `/products/<handle>.js`, WooCommerce Store API, WordPress REST, Greenhouse / Lever / Ashby job-board APIs, CKAN `package_search`, RSS / Atom / JSON feeds linked from the page; each is requested once and its shape checked | A working feed is usually the cheapest and most stable source, often all records in one or a few requests |
-| Structured data | JSON-LD and microdata: Product, Offer, JobPosting, Article, Event, Recipe, LocalBusiness, ItemList and more, with which key fields are filled | Clean, typed fields straight from the HTML, no selectors to maintain |
-| Embedded state | `__NEXT_DATA__`, Next.js flight data, Nuxt state, Apollo / Redux state, large `application/json` scripts | The full data model behind a page, often richer than what is shown |
-| Raw HTML or browser | Visible text without JavaScript, empty app shells (`#root`, `#__next`), `<noscript>` warnings | Whether a plain HTTP client is enough or a headless browser is needed |
-| Anti-bot vendor (detection only) | Headers, cookie names and block-page markers of Cloudflare, Akamai, DataDome, HUMAN/PerimeterX, Imperva, Kasada, AWS WAF, and a site's own CAPTCHA page; CDN-only vs bot management vs challenge | Sets a slower rate, caps requests per day, or says "not a fit". It never explains how to get past them |
-| The plan | Methods cheapest first, polite rate, requests and hours for N records, risks, next steps | The decision you need before writing a scraper |
+What each part of the report means: [docs/reading-a-report.md](docs/reading-a-report.md).
 
 ## How it picks a scraping method
 
@@ -288,19 +242,14 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 </p>
 
 1. **Method ladder.** Feed / API → structured data → embedded JSON → HTML → browser. The
-   first method that works and can reach all N records is recommended. A feed that only
-   holds the latest entries (an RSS feed of 24 posts) is listed but marked partial.
-2. **Polite rate.** At least 1 second between requests; more if robots.txt asks for it
-   (`Crawl-delay`, `Request-rate`). With bot management in front of the site, or after a 429
-   during the run, 5 seconds and at most 5,000 requests a day. One request at a time.
-3. **Request estimate.** Pages needed for N records at the method's page size (250 per
-   Shopify `products.json` page, 100 per WooCommerce or WordPress page, 1,000 per CKAN
-   page, the records seen per listing page for structured data), plus the sitemap files
-   needed to find detail pages. Time is requests × delay. When a feed reports its total, the
-   estimate stops there.
+   first method that works and can reach all N records is recommended.
+2. **Polite rate.** At least 1 second between requests, more if robots.txt asks for it, and 5
+   seconds with bot management in front of the site. One request at a time.
+3. **Request estimate.** Pages needed for N records at the method's page size, plus the
+   sitemap files needed to find them. Time is requests × delay.
 
-The rules and thresholds are in [docs/architecture.md](docs/architecture.md) and the
-reasons behind them in [docs/decisions.md](docs/decisions.md).
+What it detects (28 platforms and frameworks, public feeds, structured data, embedded state,
+anti-bot vendors) and every threshold: [docs/detection.md](docs/detection.md).
 
 ## Battle-tested on real pages
 
@@ -341,64 +290,22 @@ Pages: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 becau
 
 The site list and the per-site results are kept in a private repository ([privacy](docs/battle.md#privacy)): this repository keeps the aggregates of every run ([proof/](proof/), per tier and per kind of site) and the method. 217 cases of this run are open: neither the two readings nor a review has decided them.
 
-## How it compares with Wappalyzer, wafw00f and extruct
-
-| | scrapeplanner | Wappalyzer, BuiltWith | wafw00f | extruct | By hand in browser devtools |
-|---|---|---|---|---|---|
-| Recommends a collection method | Yes, cheapest first | No | No | No | Yes, by judgement |
-| Estimates requests and time for N records | Yes | No | No | No | No |
-| Names the platform | 28 platforms and frameworks | Far more technologies (their main job) | No | No | When you recognise it |
-| Tries the platform's public feeds | Yes, each once | No | No | No | If you know them |
-| Reads structured data | JSON-LD, microdata | No | No | JSON-LD, microdata, RDFa, microformats, OpenGraph | Yes |
-| Names the anti-bot vendor | Yes, from ordinary requests | Some, as a technology | Yes, more vendors, by sending probe requests | No | Sometimes |
-| Runs as | CLI | Browser extension, web service | CLI | Python library | Your browser |
-| Licence | MIT | Proprietary | BSD-3-Clause | BSD-3-Clause | |
-
-Wappalyzer and BuiltWith are the better fit to profile a site's full technology stack,
-wafw00f to identify a web application firewall, and extruct to extract every structured-data
-format. scrapeplanner combines the parts of each that decide how to collect the data, within
-10 polite requests.
-
 ## Rules it follows
 
-- **robots.txt for every request.** Each host's robots.txt is read before its first URL, and
-  every URL is checked for the `scrapeplanner` user agent. If robots.txt cannot be read
-  (401, 403, 5xx, timeout), everything is treated as disallowed. There is no option to
-  ignore it.
-- **At most 10 requests per site** by default, every redirect hop included
-  (`--max-requests` up to 50).
-- **A delay between requests**: 1 second or more, or the site's crawl-delay.
+- **robots.txt for every request**, with no option to ignore it.
+- **At most 10 requests per site** by default, and 1 second or more between them.
+- **Stops at the first block or challenge**: any 401, 403, 429, 503 or challenge page.
 - **A clear User-Agent**: `scrapeplanner/<version> (+https://github.com/siddharthkumarx/scrapeplanner)`.
-- **Stops at the first block or challenge.** Any 401, 403, 429 or 503, or a challenge page,
-  ends the run; nothing more is sent.
-- **Public addresses only.** A redirect or a sitemap URL that points to a loopback,
-  private, link-local or reserved address is not followed, unless the URL you gave is on
-  one.
-- **Time limits.** A request is cut off after four times `--timeout`, however slowly the
-  server sends, and a run spends at most 3 minutes on the network.
 - **Detection only, never evasion.** No proxies, no CAPTCHA solving, no logins, no
-  fingerprint tricks, no cookies sent back, no JavaScript executed, no personal data
-  collected. Pull requests that add any of these are declined
-  ([CONTRIBUTING.md](CONTRIBUTING.md)). It connects directly and ignores `HTTP_PROXY` and
-  `HTTPS_PROXY`: behind a proxy that every connection must use it cannot reach a site, and
-  says so (verdict unknown, exit code 3).
+  fingerprint tricks, no personal data collected.
+
+Every rule in full: [docs/politeness.md](docs/politeness.md).
 
 ## Output formats
 
-- **`--json`**: the full report. Top-level sections: `page`, `robots`, `sitemap`,
-  `platform`, `antibot`, `structured`, `embedded`, `rendering`, `feeds`, `plan`, plus the
-  request log (`requests`, `skipped`, `stopped`). It carries `schema_version`; the JSON
-  Schema is [docs/report.schema.json](docs/report.schema.json).
-- **`--profile PATH`**: a starter `profile.yaml` for a collector: `method`, `source.urls`
-  (with pagination), `fields`, `rate`, `politeness` (user agent, robots, stop rules),
-  `estimate` and `notes`. Review it before use.
-
-Field-by-field description: [docs/output-formats.md](docs/output-formats.md).
-
-Exit codes: 0 a plan (good fit, or possible with care); 1 the run failed; 2 a bad URL or
-option; 3 unknown, nothing to plan from (no connection, or the page was not served); 4 not a
-fit (blocked, challenged, or disallowed by robots.txt). The report is printed for 0, 3
-and 4.
+`--json` writes the full report ([JSON Schema](docs/report.schema.json)); `--profile PATH`
+writes a starter `profile.yaml` for a collector. Fields and exit codes:
+[docs/output-formats.md](docs/output-formats.md).
 
 ## FAQ
 
@@ -414,16 +321,7 @@ evasion code and gives no evasion advice.
 
 **What does "not a fit" mean?**
 The site blocked or challenged the tool, or robots.txt disallows the page. The honest next
-step is to ask the owner for access, an API key or a data export. In the battle run of
-12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json), version 0.2.0), 101 of
-the 810 pages reached were not a fit.
-
-**How accurate is platform detection?**
-In the battle run of 12 Dec 2026 ([`battle-2026-12-12`](proof/runs/battle-2026-12-12.json),
-version 0.2.0), on the 442 decided pages where the tool or the browser load named a platform,
-the two agreed on 410 (92.8%, 95% interval 90.0 to 94.8%), measured on the pages the rules
-were written from. Pages with no public marker are reported as `unknown` rather than
-guessed.
+step is to ask the owner for access, an API key or a data export.
 
 **Does it run JavaScript or a browser?**
 No. It reads the raw HTML and tells you when a browser would be needed, as it did for
@@ -433,10 +331,10 @@ quotes.toscrape.com/js/ in run `009-practice` (8 Dec 2026).
 It stops at the first 401, 403, 429, 503 or challenge page, even on an optional probe. The
 report says which URL refused and why; the plan keeps what was already learned.
 
-**How is it different from scrapewatch?**
-scrapeplanner runs once, before you write a scraper, and tells you how to collect the data.
-[scrapewatch](https://pypi.org/project/scrapewatch/) runs with the scraper afterwards and
-checks every run.
+**How does it compare with Wappalyzer, BuiltWith, wafw00f and extruct?**
+They profile a technology stack, name a firewall or extract structured data. scrapeplanner
+combines the parts of each that decide how to collect the data. An honest table:
+[docs/comparison.md](docs/comparison.md).
 
 ### Known limits
 
@@ -446,26 +344,14 @@ checks every run.
   differently. The report shows the inputs.
 - Results depend on where it runs from: these numbers come from GitHub Actions runners,
   which some sites treat differently from a home connection.
-- Platform detection covers the platforms listed above; anything else is `unknown`.
+- Platform detection covers the platforms in [docs/detection.md](docs/detection.md); anything
+  else is `unknown`.
 
 ## Contributing
 
-Bug reports, new platform signals and detection fixes are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
-- **Architecture**: one polite fetcher, pure detectors (one module each), a planner, three
-  outputs. See [docs/architecture.md](docs/architecture.md).
-- **Adding a detector signal**: add a row to the signal table at the top of the module in
-  `src/scrapeplanner/detectors/`, add a unit test with a minimal input, run
-  `./scripts/check.sh`.
-- **Tests and golden files**: `uv run pytest` runs everything offline. `tests/fixtures/`
-  holds the recorded HTTP exchanges of the results run; `tests/golden/` replays them through
-  the real analyzer and compares every report section. After an intended change, run
-  `uv run python scripts/update_golden.py` and explain the diff.
-- **Live checks** run only in GitHub Actions: edit `checks/request.yml`, push, and the
-  workflow commits the results.
-- **Releases**: tag `vX.Y.Z`; the release workflow tests, builds and publishes to PyPI
-  through Trusted Publishing (no tokens in the repository).
+Bug reports, new platform signals and detection fixes are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the steps and [docs/architecture.md](docs/architecture.md)
+for the design.
 
 [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) ·
 [Code of conduct](CODE_OF_CONDUCT.md) · [Results](docs/results.md) · To cite scrapeplanner,
@@ -481,10 +367,4 @@ MIT, see [LICENSE](LICENSE). Fonts and logos in the visuals are listed in
 - [scrapewatch](https://pypi.org/project/scrapewatch/) watches the runs after the plan: it
   catches block and captcha pages that look like success and holds bad data back.
 - [ecommerce-price-monitor](https://github.com/siddharthkumarx/ecommerce-price-monitor), a
-  live price monitor by the same author.
-
-Want this run for you? SteadyData: https://steadydata.co · hello@steadydata.co
-
----
-
-<p align="center">Built and maintained by Siddharth Kumar, Founder of SteadyData · <a href="https://steadydata.co">https://steadydata.co</a></p>
+  live price monitor by the same author ([see it live](https://steadydata.co/live-data/)).

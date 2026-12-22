@@ -93,3 +93,10 @@ re-run to refresh it.
 
 For a site that is not a fit, `method` is null, `source.urls` is empty and
 `notes` carries the reason and the next step (ask the owner).
+
+## Exit codes
+
+0 a plan (good fit, or possible with care); 1 the run failed; 2 a bad URL or
+option; 3 unknown, nothing to plan from (no connection, or the page was not served); 4 not a
+fit (blocked, challenged, or disallowed by robots.txt). The report is printed for 0, 3
+and 4.

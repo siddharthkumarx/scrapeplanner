@@ -23,27 +23,17 @@ managed data service second. Plain English, professional, with motion. No "exper
 
 ## Order
 
-1. Animated hero SVG of a recorded run on a practice site (`009-practice`).
-2. Name, then one quotable first sentence with the keywords: "scrapeplanner is a free,
-   open-source Python CLI that reads a site's robots.txt, sitemaps, public feeds,
-   structured data and anti-bot signals, and tells you the cheapest polite way to scrape
-   it: which method, at what rate, and how many requests." Badges in #0B7468: PyPI, CI,
-   Python versions, MIT.
-3. Why plan before you scrape, with dated, linked numbers.
-4. Install and a quick start (report panel, `--json` with a `jq` filter, `--profile`),
-   from the recorded run.
-5. A real run: a full report from the recorded run, and how to read it.
-6. What it detects; how it picks a method (the ladder SVG).
-7. Results on 30 public sites, dated and linked; the December practice run.
-8. How it compares: an honest table, with what each other tool does better.
-9. Rules it follows, output formats, FAQ (a one-sentence answer first), known limits.
-10. Contributing, security, licence, citation.
-11. See also: scrapewatch (https://pypi.org/project/scrapewatch/, watches the runs after
-    the plan) and the live price monitor siddharthkumarx/ecommerce-price-monitor.
-12. One line: "Want this run for you? SteadyData: https://steadydata.co ·
-    hello@steadydata.co".
-13. Footer: "Built and maintained by Siddharth Kumar, Founder of SteadyData ·
-    https://steadydata.co". The same author line is in pyproject.toml and CITATION.cff.
+1. Name, one quotable first sentence with the keywords, badges in #0B7468 (the battle badge
+   reads its number and date from proof/README.md, so it follows every published run).
+2. The hero SVG of a recorded run on a practice site (`009-practice`).
+3. Install and a quick start (report panel; `--json` with a `jq` filter and `--profile`
+   folded), from the recorded run. Then one small line on who builds it.
+4. A real run: the full report, folded; how to read it is in docs/reading-a-report.md.
+5. How it picks a method (the ladder SVG); what it detects is in docs/detection.md.
+6. The battle section, written by `python -m battle.publish`.
+7. Rules in short (all of them in docs/politeness.md), output formats, FAQ, known limits.
+   The honest comparison table is in docs/comparison.md.
+8. Contributing, security, licence, citation, see also.
 
 ## Visuals
 

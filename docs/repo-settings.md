@@ -13,23 +13,17 @@ public repository is created (docs/publish-checklist.md).
 
 `https://steadydata.co`
 
-## Topics (14)
+## Topics (8)
 
 ```
 web-scraping
-scraping
+scraper
 crawler
 robots-txt
-sitemap
-json-ld
 structured-data
 shopify
-data-collection
-data-engineering
 python
 cli
-polite-crawling
-web-data
 ```
 
 ## Social preview
