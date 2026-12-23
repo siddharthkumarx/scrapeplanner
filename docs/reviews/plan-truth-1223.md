@@ -250,3 +250,33 @@ forbids, a "not found", and one that is not settled. What was in the way, and no
 
 The JSON keeps its keys. The factory's result is the same after the change: 7,037 right, 0
 wrong, 9 missed, 76 unsure.
+
+## Extra 3: 0.2.2 prepared, not tagged
+
+Version, dated CHANGELOG, CITATION (it still said 0.2.0), README outputs and pictures. The
+package builds with the locked, hashed tools as the release workflow does it, passes
+`twine check --strict`, and its wheel ran every README command and the wrong uses of stage A
+on Python 3.11 to 3.14 without a traceback. The step to `0.2.3.dev0` was tried and undone. The
+merge and tag lines in docs/publish-checklist.md were not rehearsed: they are the owner's.
+
+## Decisions for Siddharth
+
+Taken on the side that holds back or changes less; each can be turned round.
+
+1. **No number for real sites.** 0.2.2 is measured on made-up sites only. The README keeps the
+   battle's numbers of 0.2.0. The first Saturday run after the merge measures it.
+2. **"Not clear" instead of a guess.** Some pages that need no browser now get "check first".
+3. **An address the page's script asks for data is named, not requested.**
+4. **One sign of a platform is not enough to name it**; a few real shops will be "unknown".
+5. **An address that is a file** (a PDF, a ZIP, an image) is `unknown`, exit code 3.
+6. **`--delay` and `--timeout` end at 3,600 seconds; Ctrl+C ends with exit code 130.**
+7. **Labels need a name and a date.** The 186 labels of the re-scored run of 9 Dec have none:
+   sign them in the vault before that run can be recomputed.
+8. **New pages in the vault's list need `added: <date>`**, or they do not count as unseen.
+9. **`battle.yml` has two new modes, `relabel` and `rescore`.** They were never started: that
+   needs the vault.
+10. **Dependencies stop below their next major version**, and a weekly CI run tests the oldest
+    and the newest versions allowed.
+11. **P-14, P-26 (the rest) and P-31 stay open**: they need a live run or the owner.
+12. **Windows was imitated on Linux** (paths with spaces, consoles without UTF-8). Nobody has
+    run 0.2.2 on a Windows computer.

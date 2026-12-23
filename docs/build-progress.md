@@ -50,3 +50,6 @@ that is not `done`.
 | 42 | Release 0.2.0 prepared: version, CHANGELOG, CITATION | done | the owner reviews, merges and tags `v0.2.0` (D-018) |
 | 43 | Second improvement loop: the 12 wrong claims and the 197 review cases of `battle-2026-12-09-6` | done | D-023, I-011; `tests/unit/test_battle_rules.py`, `tests/battle/test_truth.py`; every case labelled in the vault |
 | 44 | Re-scored stored runs: `python -m battle.rescore`, published as a re-score | done | D-023; docs/battle.md, Re-scored stored runs; `tests/battle/test_rescore.py` |
+| 45 | 1,000 made-up sites with known plans; every wrong claim found there fixed | done | D-025; `tests/factory/`, docs/reviews/plan-truth-1223.md |
+| 46 | The audit's open points that need no live run (P-03, P-12, P-13, P-32, P-35, P-39) | done | D-026; docs/audit-followup.md |
+| 47 | Release 0.2.2 prepared: version, CHANGELOG, CITATION, README outputs | done | the owner merges and tags `v0.2.2` (docs/publish-checklist.md) |

@@ -439,3 +439,18 @@ first run 1,107 of 7,020 claims were wrong. The table, the causes and what was c
   takes the newest versions allowed on that day: without a bound, somebody else's release can
   break it for every new user. The price is a small release now and then. A weekly CI job
   tests the newest and the oldest versions allowed.
+
+## D-027 · 2026-12-23 · The report starts with the answer and ends with it
+
+Ten reports were read as by someone who has never collected data from a site
+(docs/reviews/plan-truth-1223.md, "Extra 2"). The terminal report changed in words and order;
+the JSON kept its keys.
+
+- **"In short"** is the first line after the verdict: the method as something to do, the
+  requests and the time, or why there is no plan. "Do next" follows where the plan alone is
+  not the answer.
+- **The last line repeats it.** A terminal shows the end of a long report, which was the
+  request log.
+- **"For up to 1,000 records".** The estimate is for `--items`, and many lists end earlier.
+- **Nothing is said about a page that was not seen**: `rendering.verdict` is `unknown` behind
+  a login, a refusal or a "not found" with status 200.
