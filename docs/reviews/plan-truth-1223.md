@@ -1,7 +1,8 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A and B are done (the factory: `tests/factory/README.md`). Next: stage C,
-the baseline on main's code, then the fixes.
+**Continue here:** stages A and B are done, and the baseline of stage C is committed. Next: fix
+the causes in the order of the list under stage C, then run
+`python -m tests.factory.run --name after`.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -59,3 +60,71 @@ two properties that can exist together (1,997 pairs); 150 are odd addresses of 4
 The right plans were checked against Chromium, not against scrapeplanner: on 976 sites the
 records are where the plan says (the other 24 are files, feeds and the like). That check found
 five mistakes in the made-up sites and in the checker itself before the first run.
+
+## Stage C: before
+
+The code of main (0.2.2.dev0 at 86370c7) against the 1,000 made-up sites, on 23 Dec 2026.
+Every claim that is not right is in `tests/factory/results/before.json`, by site.
+
+| Claim | Right | Wrong | Missed | Unsure |
+|---|---:|---:|---:|---:|
+| verdict | 687 | 313 | 0 | 0 |
+| method | 506 | 117 | 40 | 0 |
+| browser | 531 | 126 | 0 | 0 |
+| requests | 331 | 215 | 0 | 0 |
+| next pages | 112 | 68 | 0 | 0 |
+| platform | 462 | 195 | 0 | 0 |
+| feed | 190 | 0 | 6 | 3 |
+| robots.txt | 944 | 56 | 0 | 0 |
+| rate | 657 | 0 | 0 | 0 |
+| sitemap | 634 | 17 | 3 | 3 |
+| anti-bot | 657 | 0 | 0 | 0 |
+| other readers | 0 | 0 | 147 | 0 |
+| **all claims** | 5,711 | 1,107 | 196 | 6 |
+
+| Kind of site | Sites | Right | Wrong | Missed | Unsure |
+|---|---:|---:|---:|---:|---:|
+| a crawl-delay of a minute or more | 34 | 68 | 0 | 0 | 0 |
+| forbidden by robots.txt | 72 | 138 | 6 | 0 | 0 |
+| half and half | 42 | 287 | 67 | 16 | 0 |
+| listings drawn by a script | 26 | 207 | 19 | 14 | 0 |
+| listings from the server | 91 | 790 | 106 | 19 | 1 |
+| look like a shop platform | 195 | 1,478 | 404 | 70 | 1 |
+| odd addresses | 150 | 695 | 168 | 15 | 0 |
+| pages of one record | 50 | 408 | 28 | 12 | 1 |
+| shops on a platform | 169 | 1,483 | 124 | 50 | 3 |
+| walls with status 200 | 171 | 157 | 185 | 0 | 0 |
+
+| Manners, from the servers' logs | |
+|---|---:|
+| requests | 3,186 |
+| most per site | 7 |
+| after a refusal | 48 |
+| elsewhere | 0 |
+| forbidden | 9 |
+| over ten | 0 |
+| too fast | 159 |
+
+What stands behind the wrong claims, largest group first:
+
+1. **"Good fit" for a page that is a wall** (about 180 sites): a login form, a consent wall, a
+   refusal, a "not found" or a country picker with status 200 is planned as if it were the
+   page. After a refusal the run even goes on asking (48 requests).
+2. **1,000 requests for a list that needs 42**: the plan reads one page per record although
+   the list itself carries them, and it does not see how the list goes on (a link, a button, a
+   script), nor that robots.txt forbids the next page.
+3. **"No browser needed" for half and half pages** (83 sites): the text comes from the server,
+   so the page counts as readable, but the records are drawn by a script. The worst claim: it
+   costs the reader an evening.
+4. **A shop platform named from one trace**: an image on the platform's host is enough.
+5. **"Needs a browser" although the records are in the page**: inline state under 5 KB.
+6. **Records that are something else**: one featured product, the shop's own address, a menu
+   or the site's settings are taken for the page's records; so is a blog's posts API.
+7. **robots.txt**: one that starts with a byte order mark is read as if it had no rules, so 9
+   forbidden addresses were requested on 3 sites. `Request-rate` is told to the reader but
+   not kept by the run itself (159 requests came too soon). A web page sent as `text/plain` counts as robots.txt.
+   The plan can name addresses that robots.txt forbids.
+8. **Not said**: that a phone or another country gets another page.
+
+One made-up site type was corrected after the first run and before this table: the look-alike
+of Magento carried two traces that together are Magento; now it has one. No count changed.

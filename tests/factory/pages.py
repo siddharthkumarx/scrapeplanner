@@ -391,7 +391,9 @@ class Site:
                 )
             ),
             "like_woocommerce": '<style>.woocommerce{color:#222}</style><body class="woocommerce">',
-            "like_magento": '<link rel="stylesheet" href="/static/version3/frontend/s.css">',
+            "like_magento": rng.choice(
+                ("", '<link rel="stylesheet" href="/static/version3/frontend/s.css">')
+            ),
             "like_bigcommerce": '<script src="/js/stencil-utils-copy.js"></script>',
         }.get(self.shop, "")
 
@@ -400,7 +402,7 @@ class Site:
             return [("powered-by", "Shopify"), ("set-cookie", "_shopify_y=1; path=/")]
         if self.shop == "magento":
             return [("x-magento-tags", "FPC"), ("set-cookie", "form_key=1; path=/")]
-        if self.shop == "like_magento":
+        if self.shop == "like_magento" and not self.shop_head():
             return [("set-cookie", "form_key=1; path=/")]
         if self.shop == "bigcommerce":
             return [("set-cookie", "SHOP_SESSION_TOKEN=1; path=/")]

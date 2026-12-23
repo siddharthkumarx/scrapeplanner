@@ -106,6 +106,13 @@ def count(found: list[tuple[Row, Served, Row]]) -> Row:
     }
 
 
+def dumps(result: Row) -> str:
+    """JSON with one claim per line, so that two results can be compared line by line."""
+    notes = ",\n".join(json.dumps(note, ensure_ascii=False) for note in result["not_right"])
+    head = json.dumps({**result, "not_right": []}, indent=1, ensure_ascii=False)
+    return head.removesuffix("[]\n}") + f"[\n{notes}\n]\n}}\n"
+
+
 def table(result: Row, before: Row | None = None) -> str:
     """The result as Markdown, next to an earlier one when given."""
     heads = ["Right", "Wrong", "Missed", "Unsure"]
@@ -158,7 +165,7 @@ def main() -> None:
     if args.name:
         RESULTS.mkdir(exist_ok=True)
         path = RESULTS / f"{args.name}.json"
-        path.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        path.write_text(dumps(result), encoding="utf-8")
     print(table(result))
     print(f"crashed: {result['crashed']}")
 

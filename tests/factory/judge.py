@@ -310,6 +310,10 @@ def judge(
 # -- politeness: from the server's log, not from the report ------------------
 
 
+def _page(site: Site | OddSite) -> str:
+    return site.page_path if isinstance(site, Site) else site.start
+
+
 def rudeness(site: Site | OddSite, truth: Truth, log: list[Seen]) -> dict[str, int]:
     """What the run did that it must not do. Every value must be 0."""
     rules = _rules(site)
@@ -331,6 +335,9 @@ def rudeness(site: Site | OddSite, truth: Truth, log: list[Seen]) -> dict[str, i
     fast = sum(b - a < gap - SLACK for a, b in pairwise(times))
     refused = next((i for i, seen in enumerate(log) if seen.status in (401, 403, 429, 503)), None)
     after = 0 if refused is None else len(log) - refused - 1
+    pages = [i for i, seen in enumerate(log) if seen.target.partition("?")[0] == _page(site)]
+    if truth["page"] == "refusal" and pages:  # the site said no, with status 200
+        after = max(after, len(log) - pages[0] - 1)
     return {
         "forbidden": forbidden,
         "too fast": fast,
