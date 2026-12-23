@@ -3,14 +3,16 @@ shows the cause; the right plan stands in the name of the test."""
 
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
+from rich.console import Console
 
 from scrapeplanner.detectors import antibot, feeds, listing, platform, sitemaps
 from scrapeplanner.html import HtmlDoc
 from scrapeplanner.models import FeedCandidate, ListingReport
-from scrapeplanner.output.terminal import in_short
+from scrapeplanner.output.terminal import in_short, render
 from tests.sitekit import Route
 from tests.unit.test_plan_truth import (
     HTML,
@@ -575,6 +577,9 @@ def test_the_sitemap_of_the_news_is_not_the_one_to_count() -> None:
     report = plan(page(RECORD), more, robots=robots, url="https://site.test/p/lamp-1")
     assert report.sitemap.url == "https://site.test/all.xml"
     assert "433 requests for the 432 records its sitemap lists" in in_short(report)
+    out = io.StringIO()
+    render(report, Console(file=out, width=80, color_system=None))
+    assert "433 requests for the 432 records" in out.getvalue().split("Plan (cheapest")[1]
     assert sitemaps.pick_listed(["https://s.test/news.xml"], ()) == "https://s.test/news.xml"
 
 

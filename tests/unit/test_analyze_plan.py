@@ -316,7 +316,7 @@ def test_narrow_terminal_layout() -> None:
     text = out.getvalue()
     assert max(len(line) for line in text.splitlines()) <= 50
     assert "1 Feed / API  recommended" in text
-    assert "for up to 1,000" in text
+    assert "for all 40 records" in text
 
 
 def test_greenhouse_board_plan() -> None:

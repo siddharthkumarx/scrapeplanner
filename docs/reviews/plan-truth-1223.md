@@ -1,8 +1,8 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A to D, the three extras and the fresh reviewer are done; what the
-reviewer found is fixed with tests. 0.2.2 is prepared and not tagged. Next: the factory over
-real connections once more, the gate on every Python version, merge main, the last commit.
+**Continue here:** stages A to D, the three extras, the fresh reviewer and a blind check of
+15 ordinary sites are done; what they found is fixed with tests. 0.2.2 is prepared and not
+tagged. Next: the gate on every Python version, merge main, the last commit.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -204,7 +204,9 @@ but an open one.
 the table alone proves little. Four other sets of 1,000 sites, from seeds the code had not
 seen: at first 8 and 3 wrong claims in about 7,250 and 7,100 (seeds 7 and 99), all from one cause (a
 list under 800 characters of text), then fixed; after the fix 0, 0, 0 and 0 (seeds 7, 99,
-2024 and 31415). They still come from the same workshop. The nine runs recorded on practice sites
+2024 and 31415). They still come from the same workshop, and what that is worth the gate
+showed: a reviewer who aimed at the code's weak spots got a wrong claim on 14 of 15 sites,
+and 15 ordinary sites judged blind had one on 3 (both below). The nine runs recorded on practice sites
 (8 Dec 2026) are the only real pages used: the plan is better on three and worse on none.
 How the new rules do on real sites, only a battle run can tell; none was started.
 
@@ -328,6 +330,9 @@ news sitemap was read although a whole one was named beside it; the selectors. T
 wrong claims are gone from these sites, but that is no measurement any more: **the honest
 number for a site nobody has tuned for is the table above.**
 
+After all of these fixes the 1,000 sites of the factory ran over real connections once more:
+the same table as in stage C, 0 wrong. Seeds 7, 99 and one not used before (5150): 0 wrong.
+
 Left open: a linked CSV or calendar file with the same records is not mentioned; a MkDocs
 manual and a phpBB forum are "unknown" platforms; where nothing says how far a list goes, the
 plan still counts for the number asked for (`--items`): 56 requests for the calendar, whose
@@ -354,3 +359,5 @@ Taken on the side that holds back or changes less; each can be turned round.
 11. **P-14, P-26 (the rest) and P-31 stay open**: they need a live run or the owner.
 12. **Windows was imitated on Linux** (paths with spaces, consoles without UTF-8). Nobody has
     run 0.2.2 on a Windows computer.
+13. **A WordPress site's posts API is the plan only where the page shows posts**; on a page
+    that does not say what it shows, the plan falls back to the page itself.

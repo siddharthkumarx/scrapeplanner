@@ -234,7 +234,7 @@ def _methods_compact(report: Report) -> Group:
             lines.append(
                 _indent(
                     f"{method.est_requests:,} {_plural(method.est_requests, 'request')} "
-                    f"for up to {plan.items:,} · "
+                    f"for {method.covers or f'up to {plan.items:,}'} · "
                     f"{_fmt_hours(method.est_hours)}"
                 )
             )
