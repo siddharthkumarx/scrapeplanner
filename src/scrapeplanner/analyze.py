@@ -13,18 +13,21 @@ Request order (each step only if the budget, robots.txt and the block state allo
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
 import httpx
 
 from scrapeplanner import __version__, config
+from scrapeplanner.address import network_problem, normalize_url
 from scrapeplanner.detectors import (
     antibot,
+    content,
     embedded,
     feeds,
     platform,
@@ -77,10 +80,6 @@ def _catalog_answered(probed: list[FeedCandidate]) -> bool:
     )
 
 
-class InvalidURL(ValueError):
-    pass
-
-
 @dataclass
 class Options:
     items: int = config.DEFAULT_ITEMS
@@ -90,23 +89,17 @@ class Options:
     record_dir: Path | None = None
 
 
-def normalize_url(raw: str) -> str:
-    """Add https:// when no scheme is given; only http(s) URLs with a host are allowed."""
-    text = raw.strip()
-    if "://" not in text:
-        text = "https://" + text
-    parts = urlsplit(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise InvalidURL(f"not an http(s) URL: {raw!r}")
-    if parts.username or parts.password:
-        raise InvalidURL("URLs with credentials are not supported (no logins)")
-    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path or "/", parts.query, ""))
+PROXY_VARIABLES = ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY")
 
 
-def _is_html(page: FetchedPage) -> bool:
-    if "html" in page.content_type:
-        return True
-    return page.content_type in ("", "text/plain") and page.body.lstrip()[:1] == b"<"
+def _proxy_note() -> str:
+    """Said only where it can matter: a proxy is set, and this tool does not use one."""
+    if not any(os.environ.get(n) or os.environ.get(n.lower()) for n in PROXY_VARIABLES):
+        return ""
+    return (
+        ". A proxy is set on this computer and scrapeplanner connects directly, without it: if"
+        " every connection must use the proxy, run it where a direct one works"
+    )
 
 
 def _child_hints(platform_report: PlatformReport, key_types: list[str]) -> tuple[str, ...]:
@@ -128,6 +121,10 @@ class _Run:
         self.page: FetchedPage | None = None
         self.doc: HtmlDoc | None = None
         self.error: StopInfo | None = None
+        self.content: content.Content | None = None
+        """What a served page is: a web page, data, or a file."""
+        self.advice = ""
+        """What to do next when nothing could be read."""
 
     def get(self, url: str, purpose: str) -> FetchedPage | None:
         """Fetch, translating refusals into ``None`` (they are already logged)."""
@@ -137,7 +134,8 @@ class _Run:
             return None
         except httpx.HTTPError as exc:
             if purpose == "page":
-                self.error = StopInfo(reason="error", url=url, detail=f"{type(exc).__name__}")
+                what, self.advice = network_problem(exc, url, self.options.timeout)
+                self.error = StopInfo(reason="error", url=url, detail=what)
             return None
 
     # -- steps ------------------------------------------------------------
@@ -147,8 +145,11 @@ class _Run:
             state = self.fetcher.load_robots(self.url)
         except (FetchError, httpx.HTTPError):
             return
+        if state.advice:
+            self.advice = state.advice
         if state.unreachable:
             # No connection at all: nothing was read, so nothing is disallowed either.
+            self.advice += _proxy_note()
             self.error = StopInfo(
                 reason="error",
                 url=state.url,
@@ -178,7 +179,9 @@ class _Run:
         info.status = page.status
         info.content_type = page.content_type or None
         info.bytes = len(page.body)
-        if page.ok and _is_html(page):
+        if page.ok:
+            self.content = content.classify(page.content_type, page.body, page.text)
+        if self.content is not None and self.content.kind == "html":
             self.doc = HtmlDoc(page.text, page.final_url)
             info.title = self.doc.title
             info.lang = self.doc.lang
@@ -223,6 +226,22 @@ class _Run:
             }
         )
         return merged, children
+
+    def own_feed(self) -> FeedCandidate | None:
+        """The address itself answers with data (JSON, RSS, Atom): read what was served."""
+        kinds = {"json": "json_link", "rss": "rss", "atom": "atom"}
+        if self.page is None or self.content is None or self.content.kind not in kinds:
+            return None
+        candidate = FeedCandidate(
+            kind=kinds[self.content.kind],  # type: ignore[arg-type]
+            url=self.page.final_url,
+            status="linked",
+            note="the address given",
+        )
+        page = self.page
+        return feeds.evaluate(
+            candidate, page.status, page.content_type, page.text, dict(page.headers)
+        )
 
     def fetch_child_sitemap(
         self, report: SitemapReport, children: list[str], hints: tuple[str, ...]
@@ -337,7 +356,10 @@ def analyze(
         sitemap_report = SitemapReport()
         children: list[str] = []
         candidates: list[FeedCandidate] = []
-        if run.page is not None and run.page.ok:
+        own_feed = run.own_feed()
+        if own_feed is not None:
+            candidates = [own_feed]
+        elif run.page is not None and run.doc is not None:
             candidates = feeds.candidates(platform_report, run.doc, run.base, requested_url=url)
             probed: list[FeedCandidate] = []
             if candidates and candidates[0].kind in WHOLE_SET_FEEDS:
@@ -380,10 +402,11 @@ def analyze(
             used_urls.append(sitemap_report.child.sample_urls[0])
         elif sitemap_report.sample_urls and sitemap_report.kind == "urlset":
             used_urls.append(sitemap_report.sample_urls[0])
+        robots_state = fetcher.robots.get(origin)
+        if robots_state is not None and robots_state.unreachable:
+            used_urls = []  # nothing was read, so no path is allowed or disallowed
         robots_report = robots.build_report(
-            f"{origin}/robots.txt",
-            fetcher.robots.get(origin),
-            [u for u in used_urls if host_key(u) == origin],
+            f"{origin}/robots.txt", robots_state, [u for u in used_urls if host_key(u) == origin]
         )
 
         antibot_report = antibot.merge(
@@ -409,6 +432,9 @@ def analyze(
                 items=options.items,
                 base_delay=options.delay,
                 today=started.date(),
+                file=run.content.label if run.content and run.content.kind == "file" else "",
+                cut=run.page is not None and run.page.truncated,
+                advice=run.advice,
             )
         )
         return Report(

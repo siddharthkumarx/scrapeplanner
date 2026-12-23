@@ -29,6 +29,7 @@ import httpx
 from protego import Protego
 
 from scrapeplanner import config
+from scrapeplanner.address import network_problem
 from scrapeplanner.detectors.antibot import classify_block
 from scrapeplanner.models import RequestLogEntry, SkippedRequest, StopInfo
 from scrapeplanner.record import Recorder
@@ -195,6 +196,8 @@ class HostRobots:
     note: str | None = None
     unreachable: bool = False
     """No connection could be made to the host at all."""
+    advice: str | None = None
+    """What to do next when the host could not be read, in words."""
 
     def allowed(self, url: str) -> bool:
         if self.disallow_all:
@@ -241,6 +244,7 @@ class PoliteFetcher:
         self.max_requests = max_requests
         self.base_delay = max(0.0, delay)
         self.max_body_bytes = max_body_bytes
+        self.timeout = timeout
         self.request_deadline = timeout * config.REQUEST_DEADLINE_FACTOR
         self.run_transfer_seconds = run_transfer_seconds
         self.transfer_seconds = 0.0
@@ -308,10 +312,12 @@ class PoliteFetcher:
         try:
             page = self._get(robots_url, "robots", max_bytes=ROBOTS_MAX_BYTES, follow=True)
         except CONNECT_ERRORS as exc:
-            state = HostRobots(robots_url, None, None, True, note=f"could not connect: {exc}")
+            what, advice = network_problem(exc, url, self.timeout)
+            state = HostRobots(robots_url, None, None, True, note=what, advice=advice)
             state.unreachable = True
         except httpx.HTTPError as exc:
-            state = HostRobots(robots_url, None, None, True, note=f"network error: {exc}")
+            what, advice = network_problem(exc, url, self.timeout)
+            state = HostRobots(robots_url, None, None, True, note=what, advice=advice)
         except (UnsafeAddress, DeadlinePassed, BudgetExceeded) as exc:
             reason = {
                 UnsafeAddress: "robots.txt is on, or redirected to, a non-public address",
@@ -467,6 +473,10 @@ class PoliteFetcher:
                 body = b"".join(chunks)[:max_bytes]
                 status = response.status_code
                 headers = response.headers
+        except (UnicodeError, httpx.InvalidURL) as exc:
+            # a host name no resolver can take (a site may redirect to http://a..b/)
+            entry.error = f"not a valid address: {exc}"[:200]
+            raise httpx.UnsupportedProtocol(entry.error) from exc
         except httpx.HTTPError as exc:
             entry.error = f"{type(exc).__name__}: {exc}"[:200]
             entry.elapsed_ms = int((self._clock() - started) * 1000)

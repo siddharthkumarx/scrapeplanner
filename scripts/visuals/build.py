@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # battle/, not installed
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import battle_visuals as bv

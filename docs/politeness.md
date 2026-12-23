@@ -19,8 +19,9 @@
   fingerprint tricks, no cookies sent back, no JavaScript executed, no personal data
   collected. Pull requests that add any of these are declined
   ([CONTRIBUTING.md](../CONTRIBUTING.md)). It connects directly and ignores `HTTP_PROXY` and
-  `HTTPS_PROXY`: behind a proxy that every connection must use it cannot reach a site, and
-  says so (verdict unknown, exit code 3).
+  `HTTPS_PROXY`: behind a proxy that every connection must use it cannot reach a site. When
+  a connection fails and one of these is set, the report says so (verdict unknown, exit
+  code 3).
 
 ## Pages that are not a fit
 

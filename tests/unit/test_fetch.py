@@ -244,4 +244,4 @@ def test_errors_are_recorded_and_replayed(tmp_path: Path) -> None:
         replayed = f.load_robots("https://site.test/")
     assert replayed.disallow_all
     assert replayed.note is not None
-    assert "timed out" in replayed.note
+    assert "no answer within 15 seconds" in replayed.note

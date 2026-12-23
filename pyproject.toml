@@ -130,7 +130,8 @@ files = ["src", "tests", "scripts", "checks/run_checks.py", "hatch_build.py", "b
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["fontTools.*"]
+# playwright is in the battle and visual groups only: `uv run mypy` works without them
+module = ["fontTools.*", "playwright.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

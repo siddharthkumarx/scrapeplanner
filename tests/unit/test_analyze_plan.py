@@ -12,7 +12,8 @@ from typer.testing import CliRunner
 
 from scrapeplanner import analyze as analyze_module
 from scrapeplanner import cli
-from scrapeplanner.analyze import InvalidURL, Options, analyze, normalize_url
+from scrapeplanner.address import InvalidURL, normalize_url
+from scrapeplanner.analyze import Options, analyze
 from scrapeplanner.models import Report
 from scrapeplanner.output.json_out import to_json
 from scrapeplanner.output.profile import build_profile, to_yaml

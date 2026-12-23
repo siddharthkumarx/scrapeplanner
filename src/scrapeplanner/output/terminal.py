@@ -255,8 +255,9 @@ def _hanging(text: str, style: str) -> Text:
     return Text(text, style=style, overflow="fold")
 
 
-NARROW = 80
-"""Below this many columns the report switches to a stacked layout."""
+NARROW = 100
+"""Below this many columns the report switches to a stacked layout: at 80, the usual width
+of a terminal, the table left 12 characters a line for its details."""
 
 
 def renderables(report: Report, width: int) -> dict[str, RenderableType]:

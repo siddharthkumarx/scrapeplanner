@@ -30,5 +30,7 @@ MAX_BODY_BYTES: Final = 5_000_000
 MAX_REDIRECTS: Final = 5
 DEFAULT_ITEMS: Final = 1000
 """Default N for the request estimate."""
+MAX_SECONDS_OPTION: Final = 3600.0
+"""Upper end of ``--delay`` and ``--timeout``: above an hour it is a typing mistake."""
 CONNECT_FAILED: Final = "could not connect"
 """How a run that reached no host at all names its stop (``stopped.detail``)."""

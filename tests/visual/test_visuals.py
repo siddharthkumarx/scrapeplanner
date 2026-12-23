@@ -8,6 +8,7 @@ browser are in tests/test_canvas.py.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -39,6 +40,13 @@ STATE_JS = """() => [...document.querySelectorAll('svg *')].map(el => {
 def test_assets_are_up_to_date() -> None:
     for path, text in build.build().items():
         assert path.read_text(encoding="utf-8") == text, f"{path.name} is stale: run build.py"
+
+
+def test_the_build_script_runs_as_the_docs_say() -> None:
+    """From a clean checkout, by its path: only ``src/`` is installed, ``battle/`` is not."""
+    command = [sys.executable, "scripts/visuals/build.py", "--check"]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
 
 
 def _states(browser: Any, svg: Path, *, motion: str, at: float | None) -> tuple[int, list[Any]]:

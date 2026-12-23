@@ -80,6 +80,12 @@ class Findings:
     items: int
     base_delay: float
     today: date
+    file: str = ""
+    """What the address is when it is no web page and no data: "a PDF document"."""
+    cut: bool = False
+    """The page is larger than the size cap: only its first part was read."""
+    advice: str = ""
+    """What to do next when nothing could be read (address.network_problem)."""
 
 
 def bot_managed_vendors(antibot: AntiBotReport) -> list[str]:
@@ -398,11 +404,7 @@ def build_plan(f: Findings) -> Plan:
     )
     if unreachable and stop is not None:
         # Nothing was read: not a robots.txt refusal, and no verdict on the site.
-        risks.append(
-            f"{stop.detail}; nothing was read, so nothing is known about the site."
-            " scrapeplanner connects directly and ignores proxy settings: behind a proxy"
-            " that every connection must use, run it where a direct connection works"
-        )
+        risks.append(f"{stop.detail}; nothing was read, so nothing is known about the site")
     elif f.robots.disallow_all:
         verdict = "not_a_fit"
         risks.append(
@@ -440,7 +442,9 @@ def build_plan(f: Findings) -> Plan:
     found_any = any(m.usable and not m.partial for m in methods)
     # A page that answered 4xx or 5xx without a block (a 404, a 410) has nothing to render.
     page_served = f.page.fetched and (f.page.status or 0) < 400
-    browser_needed = page_served and not found_any
+    # An empty page, a PDF or an image does not change in a browser either.
+    renderable = not f.file and f.rendering.verdict != "unknown"
+    browser_needed = page_served and not found_any and renderable
     methods.append(_browser_method(f, items, delay, browser_needed))
     if verdict == "not_a_fit":
         for method in methods:
@@ -460,12 +464,26 @@ def build_plan(f: Findings) -> Plan:
     if verdict != "not_a_fit":
         if not f.page.fetched:
             verdict = "unknown"
-            risks.append("the page could not be fetched; nothing to plan from")
+            if not unreachable:
+                why = f": {stop.detail}" if stop is not None else ""
+                risks.append(f"the page could not be fetched{why}; nothing to plan from")
         elif not page_served:
             verdict = "unknown"
             risks.append(
                 f"the page answered HTTP {f.page.status}; nothing to plan from: check the URL"
             )
+        elif f.file:
+            verdict = "unknown"
+            recommended = None
+            risks.append(f"this address is {f.file}, not a web page: there is no page to plan")
+            steps.append(
+                "Give scrapeplanner the page that lists or links such files; a single file is "
+                "one download"
+            )
+        elif recommended is None:
+            verdict = "unknown"
+            risks.append("the page is empty: no text, no script, no link; nothing to plan from")
+            steps.append("Open the address in a browser: if it is empty there too, try another")
         elif managed or recommended == "browser" or stop is not None:
             verdict = "caution"
         else:
@@ -483,6 +501,9 @@ def build_plan(f: Findings) -> Plan:
         risks.append("robots.txt disallows: " + ", ".join(disallowed[:5]))
     if f.robots.crawl_delay:
         risks.append(f"robots.txt asks for {f.robots.crawl_delay:g}s between requests")
+    if f.cut and not f.file:
+        size = config.MAX_BODY_BYTES // 1_000_000
+        risks.append(f"the page is larger than {size} MB: only its first {size} MB was read")
     stale = _stale(f.sitemap, f.today)
     if stale:
         risks.append(stale)
@@ -497,11 +518,17 @@ def build_plan(f: Findings) -> Plan:
     if any(c.status == "skipped_budget" for c in f.feeds.candidates):
         risks.append("request budget ran out before every feed was probed (see --max-requests)")
 
+    if verdict == "unknown" and f.advice:
+        steps.append(f.advice)
     if verdict in ("good", "caution"):
         steps.append("Check the site's terms of service for data collection and reuse")
         steps.append("Write a starter profile with --profile profile.yaml and review it")
         if recommended == "browser":
             steps.append("Look for a JSON API in the browser's network tab before using a browser")
+            steps.append(
+                "This plan needs a browser on your computer, such as Playwright with Chromium; "
+                "scrapeplanner itself never opens one"
+            )
     if verdict == "caution" and managed:
         steps.append("If you need volume, ask the owner for an API or a feed")
 

@@ -5,6 +5,31 @@ All notable changes are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The JSON output has its own
 `schema_version`; a breaking change to it is a major version.
 
+## [Unreleased]
+
+### Fixed
+
+- An address that is a file (a PDF, a ZIP, an image) or an empty page gets verdict
+  `unknown` and a sentence that says what it is; it was planned for a headless browser.
+- An address that answers with JSON, RSS or Atom is read as the feed it is, with its
+  records counted; it was planned for a headless browser too.
+- Connection problems say what happened and what to try: a name that cannot be found, a
+  refused connection, a certificate that is not valid, https on a site that only speaks
+  http, no answer in time. The report no longer claims that robots.txt disallows a path
+  when robots.txt was never read.
+- Mistyped addresses are caught before anything is sent, with a suggestion: `https//host`,
+  `https:/host`, a space, a port that does not exist, two dots in a name.
+- A console without UTF-8 gets the report; it got a traceback. `--json` is plain ASCII
+  there.
+- `scrapeplanner` without an address shows the help. Ctrl+C says that there is no report.
+- `--delay` and `--timeout` take at most 3600 seconds; an infinite value stopped the run
+  with an internal error.
+- `--record` and `--profile` paths that cannot be written say why, before any request.
+- A page larger than 5 MB says that only its first 5 MB was read.
+- The plan's details are readable in a terminal of 80 columns.
+- For contributors: `mypy` passes after a plain `uv sync`, and
+  `python scripts/visuals/build.py` runs from a clean checkout.
+
 ## [0.2.1] - 2026-12-18
 
 The fixes after the independent audit of 11 Dec 2026 (docs/decisions.md D-024; what is left
