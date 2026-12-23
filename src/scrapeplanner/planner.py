@@ -14,12 +14,19 @@ the sitemap or a feed) or derived from a stated rule below. The rules:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date
 from urllib.parse import urlsplit
 
 from scrapeplanner import config
-from scrapeplanner.detectors.rendering import data_blobs
+from scrapeplanner.detectors.rendering import (
+    SECONDARY_TYPES,
+    data_blobs,
+    nothing_seen,
+    own_count,
+    record_types,
+)
 from scrapeplanner.models import (
     METHOD_LABELS,
     PLATFORM_LABELS,
@@ -29,6 +36,7 @@ from scrapeplanner.models import (
     FeedCandidate,
     FeedsReport,
     FitVerdict,
+    ListingReport,
     MethodName,
     MethodPlan,
     PageInfo,
@@ -46,8 +54,6 @@ from scrapeplanner.models import (
 BOT_MANAGED_DELAY = 5.0
 BOT_MANAGED_DAILY_CAP = 5_000
 STALE_SITEMAP_DAYS = 365
-SECONDARY_TYPES = frozenset({"Review", "VideoObject", "FAQPage", "QAPage", "HowTo"})
-"""schema.org types that describe or accompany a page's record rather than being it."""
 _FEED_RANK = {
     "greenhouse_api": 0,
     "lever_api": 0,
@@ -86,6 +92,12 @@ class Findings:
     """The page is larger than the size cap: only its first part was read."""
     advice: str = ""
     """What to do next when nothing could be read (address.network_problem)."""
+    listing: ListingReport = field(default_factory=ListingReport)
+    """The records in the raw HTML; not ``checked`` for a run stored before 0.2.2."""
+    allowed: Callable[[str], bool] = lambda _url: True
+    """robots.txt for any address the plan names."""
+    differs: list[str] = field(default_factory=list)
+    """Who gets another page at this address: ``phone``, ``language``."""
 
 
 def bot_managed_vendors(antibot: AntiBotReport) -> list[str]:
@@ -129,19 +141,36 @@ def _hours(requests: int | None, delay: float) -> float | None:
     return round(requests * delay / 3600, 2)
 
 
-def _discovery(f: Findings, items: int) -> tuple[int, str]:
-    """Requests needed to find ``items`` detail-page URLs, with a description."""
+def _no_use(sitemap: SitemapReport) -> bool:
+    return sitemap.broken or sitemap.other_host is not None
+
+
+def _detail_pages(f: Findings) -> list[str]:
+    """Pages of single records that the sitemap leads to and robots.txt allows."""
     sitemap = f.sitemap
-    per_file = None
-    if sitemap.child and sitemap.child.url_count:
-        per_file = sitemap.child.url_count
-    elif sitemap.kind == "urlset" and sitemap.url_count:
-        per_file = sitemap.url_count
+    source = sitemap.child or sitemap
+    if _no_use(source) or source.kind != "urlset" or not source.url_count:
+        return []
+    own = [url for url in source.sample_urls if url not in (f.page.url, f.page.final_url)]
+    return [url for url in own if f.allowed(url)][:3]
+
+
+def _discovery(f: Findings, items: int) -> tuple[int, int, str]:
+    """(records within reach, requests needed to find their pages, a description)."""
+    sitemap = f.sitemap
+    source = sitemap.child or sitemap
+    per_file = source.url_count if source.kind == "urlset" and not _no_use(source) else None
+    if per_file and (_detail_pages(f) or not f.listing.checked):
+        if sitemap.kind == "sitemapindex":
+            total = per_file * max(1, sitemap.child_sitemaps or 1)
+            files = min(math.ceil(items / per_file), max(1, sitemap.child_sitemaps or 1)) + 1
+        else:
+            total, files = per_file, 1
+        reach = items if source.truncated else min(items, total)
+        return reach, files, f"URLs from the sitemap (~{per_file:,} per file)"
     if per_file:
-        files = math.ceil(items / per_file)
-        extra = 1 if sitemap.kind == "sitemapindex" else 0
-        return files + extra, f"URLs from the sitemap (~{per_file:,} per file)"
-    return 0, "URLs from listing pages (count not measured)"
+        return items, 0, "robots.txt disallows the pages its sitemap lists"
+    return items, 0, "URLs from listing pages (count not measured)"
 
 
 _WHOLE_COUNT_FEEDS = frozenset(
@@ -157,7 +186,11 @@ def _empty(feed: FeedCandidate) -> bool:
 
 
 def _best_feed(feeds: FeedsReport) -> FeedCandidate | None:
-    ok = [c for c in feeds.candidates if c.status == "ok" and not _empty(c)]
+    ok = [
+        c
+        for c in feeds.candidates
+        if c.status == "ok" and not _empty(c) and c.matches_page is not False
+    ]
     ok.sort(key=lambda c: _FEED_RANK.get(c.kind, 99))
     return ok[0] if ok else None
 
@@ -169,6 +202,10 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
         summary = "no public feed answered" if tried else "no public feed found"
         if any(c.status == "ok" and _empty(c) for c in f.feeds.candidates):
             summary = "a public feed answered, with no records"
+        for other in f.feeds.candidates:
+            if other.status == "ok" and other.matches_page is False:
+                held = f"{other.total_items or other.items_seen or 0:,}"
+                summary = f"a public feed answered: its {held} records are not those of this page"
         if any(c.status == "skipped_robots" for c in f.feeds.candidates):
             summary += " (some disallowed by robots.txt)"
         return MethodPlan(name="feed_api", usable=False, summary=summary)
@@ -228,10 +265,22 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
         urls = [f"{base}?rows={size}&start={{offset}}"]
         summary = "CKAN API (package_search): dataset metadata and resource links"
     elif feed.kind == "shopify_product_js":
-        discovery, how = _discovery(f, items)
-        est = items + discovery
+        reach, discovery, how = _discovery(f, items)
+        est = reach + discovery
         notes.append(f"one request per product; {how}")
         summary = "Shopify /products/<handle>.js per product"
+    elif feed.kind == "json_link" and feed.items_seen:
+        total = feed.total_items or feed.items_seen
+        est = math.ceil(min(items, total) / feed.items_seen)
+        notes.append(f"one request returned {feed.items_seen:,} of {total:,} records")
+        if est > 1:
+            notes.append("how to ask for the next ones is not in the answer: see the site's docs")
+        summary = "JSON with the records in it"
+    elif feed.kind == "json_link":
+        est = 1
+        partial = True
+        notes.append("no list of records was recognised in this answer: open it and look")
+        summary = "a JSON address"
     else:
         est = 1
         partial = (feed.items_seen or 0) < items
@@ -262,16 +311,17 @@ def _per_page_method(
     fields: list[str],
     notes: list[str],
 ) -> MethodPlan:
+    page = f.page.final_url or f.page.url
+    partial = False
     if per_page > 1:
-        est = math.ceil(items / per_page)
-        notes = [*notes, f"{per_page} records on the analysed page: about {est} listing pages"]
-        urls = [f.page.final_url or f.page.url]
+        est, urls, partial, how = _list_pages(f, items, per_page)
+        notes = [*notes, *how]
     else:
-        discovery, how = _discovery(f, items)
-        est = items + discovery
-        notes = [*notes, f"one detail page per record; {how}"]
-        urls = f.sitemap.child.sample_urls[:3] if f.sitemap.child else f.sitemap.sample_urls[:3]
-        urls = urls or [f.page.final_url or f.page.url]
+        reach, discovery, words = _discovery(f, items)
+        est = reach + discovery
+        notes = [*notes, f"one detail page per record; {words}"]
+        urls = _detail_pages(f) if f.listing.checked else _first_urls(f)
+        urls = urls or [page]
     return MethodPlan(
         name=name,
         usable=True,
@@ -280,8 +330,43 @@ def _per_page_method(
         fields=fields,
         est_requests=est,
         est_hours=_hours(est, delay),
+        partial=partial,
         notes=notes,
     )
+
+
+def _first_urls(f: Findings) -> list[str]:
+    return f.sitemap.child.sample_urls[:3] if f.sitemap.child else f.sitemap.sample_urls[:3]
+
+
+def _list_pages(f: Findings, items: int, per_page: int) -> tuple[int, list[str], bool, list[str]]:
+    """(requests, addresses, only a part, notes) for a list with ``per_page`` records on the
+    analysed page: by its links, else record by record from the sitemap, else this page."""
+    page = f.page.final_url or f.page.url
+    est = math.ceil(items / per_page)
+    counted = f"{per_page} records on the analysed page"
+    onward = f.listing.next_url
+    why = ""
+    if onward and not f.allowed(onward):
+        why = "robots.txt disallows the next page of the list"
+    elif not onward and f.listing.more:
+        why = f"the list loads more by script ({f.listing.more})"
+    if not why:
+        pages = f"{counted}: about {est} listing {'page' if est == 1 else 'pages'}"
+        if onward and f.listing.pages is not None and f.listing.pages < est:
+            est = f.listing.pages
+            pages = f"{counted}; its pager ends at page {est}: {est} listing pages in all"
+        if onward:
+            return est, [page, onward], False, [pages]
+        if f.listing.checked:
+            pages += "; no link to a next page was seen, so the list may end here"
+        return est, [page], False, [pages]
+    details = _detail_pages(f)
+    if details:
+        reach, discovery, words = _discovery(f, items)
+        note = f"{counted}; {why}: one request per record instead, {words}"
+        return reach + discovery, details, False, [note]
+    return 1, [page], per_page < items, [f"{counted}, and no more: {why}"]
 
 
 def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
@@ -293,21 +378,42 @@ def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
             usable=False,
             summary=f"no schema.org records on this page (types seen: {others})",
         )
-    top = s.items[0]
-    records = [item for item in s.items if item.type not in ("ItemList", "OfferCatalog")]
+    good = record_types(s, f.listing)
+    if not good:
+        held = ", ".join(f"{own_count(item)} {item.type}" for item in s.items[:3])
+        whose = f"the {f.listing.records} records" if f.listing.records else "the list"
+        return MethodPlan(
+            name="structured_data",
+            usable=False,
+            summary=f"it holds {held}: not {whose} of this page",
+        )
+    listed = [item for item in s.items if item.type in good]
+    top = listed[0]
+    records = [item for item in listed if item.type not in ("ItemList", "OfferCatalog")]
     # The page's own records first: a product page carries one Product and several Review
     # items; the Product is the record, the reviews belong to it.
     primary = [item for item in records if item.type not in SECONDARY_TYPES]
     records = primary or records
-    per_page = max((item.count for item in records), default=1)
+    groups = [item for item in records if item.type == "ProductGroup" and own_count(item)]
+    records = groups or records  # a group's variants are one product
+    per_page = max((own_count(item) for item in records), default=1)
     if records and (top.type in ("ItemList", "OfferCatalog") or primary):
-        top = max(records, key=lambda item: item.count)
-    summary = f"{top.type} in {top.source} ({top.count} on the page)"
-    return _per_page_method("structured_data", f, items, delay, per_page, summary, top.fields, [])
+        top = max(records, key=own_count)
+    elif top.entries:
+        per_page = max(per_page, top.entries)
+    if f.listing.page == "record":
+        per_page = 1
+    count = top.entries if top.entries and not records else own_count(top) or top.count
+    summary = f"{top.type} in {top.source} ({count} on the page)"
+    return _per_page_method(
+        "structured_data", f, items, delay, max(1, per_page), summary, top.fields, []
+    )
 
 
 def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
     blobs = data_blobs(f.embedded)
+    if f.listing.page == "list" and blobs and blobs[0].records is not None:
+        blobs = [b for b in blobs if (b.records or 0) >= f.listing.records / 2]
     if not blobs:
         summary = "no large inline state"
         if any(b.bytes >= 5_000 for b in f.embedded.blobs):
@@ -322,7 +428,10 @@ def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
     if blob.kind in ("nuxt_data",):
         notes.append("Nuxt 3 devalue format: decode the array references before use")
     summary = f"{blob.locator} ({blob.bytes:,} bytes)"
-    return _per_page_method("embedded_json", f, items, delay, 1, summary, blob.keys, notes)
+    per_page = blob.records or 1
+    if f.listing.page == "record":
+        per_page = 1
+    return _per_page_method("embedded_json", f, items, delay, per_page, summary, blob.keys, notes)
 
 
 def _flight_after_html(f: Findings, methods: list[MethodPlan]) -> bool:
@@ -341,11 +450,21 @@ def _flight_after_html(f: Findings, methods: list[MethodPlan]) -> bool:
 
 
 def _html_method(f: Findings, items: int, delay: float) -> MethodPlan:
-    if not f.page.fetched or f.rendering.verdict in ("unknown", "browser_likely"):
+    unsure = f.rendering.verdict == "unknown" and nothing_seen(f.listing)
+    if not f.page.fetched or (f.rendering.verdict in ("unknown", "browser_likely") and not unsure):
         reason = "page not analysed" if not f.page.fetched else "little content without JavaScript"
+        if f.listing.blank_field:
+            reason = f"every record in the raw HTML has an empty {f.listing.blank_field}"
+        elif f.listing.empty or f.listing.frame:
+            reason = "the records are not in the raw HTML"
         return MethodPlan(name="html", usable=False, summary=reason)
+    if f.listing.blank_field or (f.listing.empty and not f.listing.records):
+        return MethodPlan(name="html", usable=False, summary="the records are not in the raw HTML")
+    per_page = f.listing.records if f.listing.page == "list" else 1
     summary = f"CSS selectors on server-rendered HTML ({f.rendering.text_chars:,} chars of text)"
-    plan = _per_page_method("html", f, items, delay, 1, summary, [], [])
+    if per_page > 1:
+        summary = f"CSS selectors on server-rendered HTML ({f.listing.selector})"
+    plan = _per_page_method("html", f, items, delay, per_page, summary, [], [])
     plan.notes.append("selectors break on redesigns; prefer the methods above when usable")
     return plan
 
@@ -354,15 +473,43 @@ def _browser_method(f: Findings, items: int, delay: float, needed: bool) -> Meth
     if not needed:
         served = f.page.fetched and (f.page.status or 0) < 400
         summary = (
-            "not needed: data is available without JavaScript"
+            "not known: look for the records in the page's source first"
             if served
+            and f.page.wall is None
+            and nothing_seen(f.listing)
+            and f.rendering.verdict == "unknown"
+            else "not needed: data is available without JavaScript"
+            if served and f.page.wall is None
             else "page not analysed"
             if not f.page.fetched
             else f"page not served (HTTP {f.page.status})"
+            if not served
+            else "the records are not on this page"
         )
         return MethodPlan(name="browser", usable=False, summary=summary)
-    discovery, how = _discovery(f, items)
-    est = items + discovery
+    est: int | None = None
+    how = "how many records one load shows is not known from the raw page"
+    if f.listing.next_url and f.listing.pages and f.allowed(f.listing.next_url):
+        est = min(items, f.listing.pages)
+        how = f"the pager ends at page {f.listing.pages:,}"
+    elif _detail_pages(f) or not f.listing.checked:
+        reach, discovery, words = _discovery(f, items)
+        est, how = reach + discovery, words
+        if f.listing.checked:
+            how = f"one page per record; {words}"
+    notes = [f"page loads only; each load also fetches scripts and API calls; {how}"]
+    api = f.listing.api
+    if api and f.allowed(api):
+        notes.append(
+            f"the page's own script asks {api} for data: open it first; if the records are "
+            "there, no browser is needed"
+        )
+    elif api:
+        notes.append(f"the page's own script asks {api} for data; robots.txt disallows it")
+    else:
+        notes.append("check the browser's network tab first: the page may call a JSON API")
+    if f.listing.frame:
+        notes.append(f"the page shows {f.listing.frame} in a frame: run scrapeplanner on that")
     return MethodPlan(
         name="browser",
         usable=True,
@@ -370,10 +517,73 @@ def _browser_method(f: Findings, items: int, delay: float, needed: bool) -> Meth
         urls=[f.page.final_url or f.page.url],
         est_requests=est,
         est_hours=_hours(est, delay),
-        notes=[
-            f"page loads only; each load also fetches scripts and API calls; {how}",
-            "check the browser's network tab first: the page may call a JSON API",
-        ],
+        notes=notes,
+    )
+
+
+DIFFERS = {
+    "phone": "the site can send phones another page: this plan is for the one a computer gets",
+    "language": "the page can differ by the reader's language or country: compare it with the "
+    "one your browser shows",
+}
+
+
+WALLS: dict[str, tuple[str, str]] = {
+    "not_found": (
+        "the site has nothing at this address, although it answered 200",
+        "Check the address in your browser, then give scrapeplanner the one that works",
+    ),
+    "refusal": ("the site refused the page, although it answered 200", ""),
+    "login": (
+        "the page asks for a login; scrapeplanner plans public pages only",
+        "If the data is yours, ask the site for an export or an API key",
+    ),
+    "consent": (
+        "a consent page stands in front of the records",
+        "Open the address in your browser and choose there; if the list then has an address of "
+        "its own, give scrapeplanner that one",
+    ),
+    "country": (
+        "the page only asks for a country or a language",
+        "Choose yours in your browser, then give scrapeplanner the address you land on",
+    ),
+    "age": (
+        "the page asks for the visitor's age before it shows anything",
+        "The records stand behind a question only a person can answer: ask the site for a feed",
+    ),
+    "queue": (
+        "a waiting room stands in front of the page: the site is busy",
+        "Come back later; do not ask again and again",
+    ),
+    "moved": (
+        "the page only sends its reader on to another address",
+        "Give scrapeplanner that address",
+    ),
+    "nothing": (
+        "nothing that looks like data was found on the page",
+        "Open the address in your browser; if you see the records there, give the address of "
+        "the page that lists them",
+    ),
+}
+"""What stands where the records should be -> (what it means, what to do next)."""
+
+
+def _check_first(f: Findings, recommended: MethodName | None) -> str | None:
+    """What the raw page could not show, when the plan rests on it."""
+    if recommended != "html" or not f.listing.checked:
+        return None
+    if f.listing.records and f.listing.empty:
+        return (
+            f"only {f.listing.records} records are in the raw page, and it also has an empty "
+            f"{f.listing.empty}. If your browser shows a longer list there, a script draws it and "
+            "plain requests will not get it"
+        )
+    if not nothing_seen(f.listing):
+        return None
+    return (
+        "no list and no single record was found in the raw page. If your browser shows records "
+        "at this address, a script draws them and plain requests will not get them: search the "
+        "page's source (Ctrl+U) for one name you see"
     )
 
 
@@ -439,12 +649,18 @@ def build_plan(f: Findings) -> Plan:
         _embedded_method(f, items, delay),
         _html_method(f, items, delay),
     ]
-    found_any = any(m.usable and not m.partial for m in methods)
+    if f.page.wall is not None:
+        for method in methods:
+            method.usable, method.summary = False, "the records are not on this page"
+            method.urls, method.notes = [], []
+            method.est_requests = method.est_hours = None
+    # the first page of a list is still the page's records; a feed's latest entries are not
+    found_any = any(m.usable and (not m.partial or m.name != "feed_api") for m in methods)
     # A page that answered 4xx or 5xx without a block (a 404, a 410) has nothing to render.
     page_served = f.page.fetched and (f.page.status or 0) < 400
     # An empty page, a PDF or an image does not change in a browser either.
     renderable = not f.file and f.rendering.verdict != "unknown"
-    browser_needed = page_served and not found_any and renderable
+    browser_needed = page_served and not found_any and renderable and f.page.wall is None
     methods.append(_browser_method(f, items, delay, browser_needed))
     if verdict == "not_a_fit":
         for method in methods:
@@ -459,8 +675,10 @@ def build_plan(f: Findings) -> Plan:
         ranked = [m for m in methods if m.name != "embedded_json"] + [embedded_plan]
     recommended = next((m.name for m in ranked if m.usable and not m.partial), None)
     if recommended is None:
-        recommended = next((m.name for m in ranked if m.usable), None)
+        partial = sorted(ranked, key=lambda m: m.name == "feed_api")
+        recommended = next((m.name for m in partial if m.usable), None)
 
+    doubt = _check_first(f, recommended)
     if verdict != "not_a_fit":
         if not f.page.fetched:
             verdict = "unknown"
@@ -480,11 +698,19 @@ def build_plan(f: Findings) -> Plan:
                 "Give scrapeplanner the page that lists or links such files; a single file is "
                 "one download"
             )
+        elif f.page.wall is not None:
+            what, next_step = WALLS[f.page.wall]
+            verdict = "not_a_fit" if f.page.wall == "login" else "unknown"
+            recommended = None
+            risks.append(f"{what}: {f.page.wall_reason}")
+            steps.append(
+                f"{next_step}: {f.page.wall_reason}" if f.page.wall == "moved" else next_step
+            )
         elif recommended is None:
             verdict = "unknown"
             risks.append("the page is empty: no text, no script, no link; nothing to plan from")
             steps.append("Open the address in a browser: if it is empty there too, try another")
-        elif managed or recommended == "browser" or stop is not None:
+        elif managed or recommended == "browser" or stop is not None or doubt is not None:
             verdict = "caution"
         else:
             verdict = "good"
@@ -507,8 +733,13 @@ def build_plan(f: Findings) -> Plan:
     stale = _stale(f.sitemap, f.today)
     if stale:
         risks.append(stale)
-    if f.page.fetched and f.platform.checked and f.platform.name == "unknown":
+    if f.platform.trace and verdict in ("good", "caution"):
+        risks.append(f"one sign of a platform is not enough to name it ({f.platform.trace})")
+    elif f.page.fetched and f.platform.checked and f.platform.name == "unknown":
         risks.append("platform not recognised: no platform-specific feed was probed")
+    if verdict in ("good", "caution"):
+        for who in f.differs:
+            risks.append(DIFFERS[who])
     if recommended in ("html", "browser", "embedded_json"):
         risks.append("page-layout methods break when the site changes; monitor field coverage")
     if f.structured.key_types and any(
@@ -521,6 +752,8 @@ def build_plan(f: Findings) -> Plan:
     if verdict == "unknown" and f.advice:
         steps.append(f.advice)
     if verdict in ("good", "caution"):
+        if doubt is not None:
+            steps.append(f"Check first: {doubt}")
         steps.append("Check the site's terms of service for data collection and reuse")
         steps.append("Write a starter profile with --profile profile.yaml and review it")
         if recommended == "browser":
@@ -538,6 +771,7 @@ def build_plan(f: Findings) -> Plan:
         items=items,
         rate=rate,
         methods=methods,
+        check_first=doubt if verdict == "caution" else None,
         risks=risks,
         next_steps=steps,
     )

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from scrapeplanner.html import HtmlDoc
-from scrapeplanner.models import Confidence, PlatformName, PlatformReport
+from scrapeplanner.models import PLATFORM_LABELS, Confidence, PlatformName, PlatformReport
 
 Where = Literal["header", "header_value", "cookie", "html", "generator", "url"]
 
@@ -305,6 +305,25 @@ IMPLIED: dict[str, frozenset[str]] = {
 }
 """Libraries a platform always brings; not repeated under ``frameworks``."""
 MIN_SCORE = 2
+DECISIVE = 3
+NEEDS_TWO = frozenset({"magento", "bigcommerce"})
+"""One strong sign alone does not name these: a path or a file name can be copied, and they
+have no public feed that could bear it out."""
+PROVED_BY_FEED = {
+    "shopify": "shopify_products_json",
+    "woocommerce": "woo_store_api",
+    "ckan": "ckan_api",
+    "socrata": "socrata_api",
+}
+"""One strong sign alone names these only when their own feed answers: a shop can carry a
+Shopify button or image, or a theme's CSS class, and run on something else."""
+
+
+def needs_proof(report: PlatformReport) -> str | None:
+    """The kind of feed that has to answer before the platform is named, if any."""
+    if report.confidence == "low" and len(report.evidence) == 1:
+        return PROVED_BY_FEED.get(report.name)
+    return None
 
 
 def _confidence(score: int) -> Confidence:
@@ -320,10 +339,12 @@ def detect(
     cookie_names: Sequence[str],
     doc: HtmlDoc,
     requested_url: str | None = None,
+    disproved: str | None = None,
 ) -> PlatformReport:
     """``requested_url``: the URL the user gave, when redirects led elsewhere. A hosted board
     URL (Greenhouse, Lever, Ashby) that redirects to the company's own careers page still
-    names the board: its public API answers for the board's token."""
+    names the board: its public API answers for the board's token. ``disproved``: a platform
+    whose one sign on the page was not borne out by its own feed."""
     lowered = {key.lower(): value for key, value in headers.items()}
     generator = doc.meta("generator")
     scores: dict[str, int] = {}
@@ -356,6 +377,11 @@ def detect(
 
     found = {name: score for name, score in scores.items() if score >= MIN_SCORE}
     report = PlatformReport(generator=generator, checked=True)
+    for name in list(found):
+        single = len(evidence[name]) == 1 and found[name] < DECISIVE
+        if name == disproved or (single and name in NEEDS_TWO):
+            del found[name]
+            report.trace = f"{PLATFORM_LABELS[name]}: {', '.join(evidence[name])}"
     chosen: PlatformName | None = None
     for group in GROUPS:
         candidates: list[PlatformName] = [name for name in group if name in found]

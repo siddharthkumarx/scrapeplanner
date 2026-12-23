@@ -66,6 +66,7 @@ class Link:
     type: str
     href: str
     title: str
+    media: str = ""
 
 
 def _attrs(node: LexborNode) -> dict[str, str]:
@@ -132,6 +133,7 @@ class HtmlDoc:
                     type=attrs.get("type", "").lower(),
                     href=self.absolute(attrs.get("href", "")),
                     title=attrs.get("title", ""),
+                    media=attrs.get("media", "").lower(),
                 )
             )
         return result

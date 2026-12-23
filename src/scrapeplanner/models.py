@@ -48,6 +48,9 @@ VendorName = Literal[
 ]
 MethodName = Literal["feed_api", "structured_data", "embedded_json", "html", "browser"]
 RenderVerdict = Literal["raw_html", "embedded_json", "browser_likely", "unknown"]
+WallName = Literal[
+    "not_found", "refusal", "login", "consent", "country", "age", "queue", "moved", "nothing"
+]
 FitVerdict = Literal["good", "caution", "not_a_fit", "unknown"]
 
 PLATFORM_LABELS: dict[str, str] = {
@@ -173,6 +176,9 @@ class PageInfo(_Model):
     bytes: int = 0
     title: str | None = None
     lang: str | None = None
+    wall: WallName | None = None
+    """What stands where the records should be, although the site answered 200."""
+    wall_reason: str | None = None
 
 
 class RobotsReport(_Model):
@@ -204,6 +210,10 @@ class SitemapReport(_Model):
     with_lastmod: int = 0
     sample_urls: list[str] = Field(default_factory=list, title="First URLs")
     truncated: bool = False
+    broken: bool = False
+    """The file breaks off in the middle or is not well formed: an XML parser refuses it."""
+    other_host: str | None = None
+    """The host its addresses are on, when that is another site's."""
     note: str | None = None
     child: SitemapReport | None = None
     """For a sitemap index: the one child sitemap that was read."""
@@ -215,6 +225,8 @@ class PlatformReport(_Model):
     evidence: list[str] = Field(default_factory=list)
     frameworks: list[str] = Field(default_factory=list)
     """Other stacks seen (e.g. ``nextjs`` under a headless Shopify)."""
+    trace: str | None = None
+    """One sign of a platform that is not enough to name it: an image on its host."""
     generator: str | None = None
     checked: bool = False
     """False when no HTML page was served to look at (blocked, disallowed, error)."""
@@ -238,6 +250,10 @@ class StructuredItem(_Model):
     type: str
     source: Literal["json-ld", "microdata"]
     count: int
+    nested: int = 0
+    """How many of them stand inside another record: a product's variants, its reviews."""
+    entries: int | None = None
+    """For a list (``ItemList``): the entries of the longest one."""
     fields: list[str] = Field(default_factory=list)
     """Key fields present on at least one item of this type."""
     sample: dict[str, str] = Field(default_factory=dict, title="First values")
@@ -251,6 +267,8 @@ class StructuredDataReport(_Model):
     items: list[StructuredItem] = Field(default_factory=list)
     key_types: list[str] = Field(default_factory=list)
     """Types that carry collectable records (Product, JobPosting, Article...)."""
+    names: list[str] = Field(default_factory=list, exclude=True)
+    """The first records' names, to compare with the page; not part of the output."""
 
 
 class EmbeddedBlob(_Model):
@@ -262,9 +280,15 @@ class EmbeddedBlob(_Model):
         "apollo_state",
         "redux_state",
         "json_script",
+        "json_attribute",
     ]
     locator: str
     bytes: int
+    records: int | None = None
+    """Records found in it; 0: it holds settings, words or a menu; null: not counted (not
+    plain JSON, or a report of version 0.2.1 and earlier)."""
+    matches_page: bool | None = None
+    """False: it has none of the records the page shows; null: it cannot be told."""
     keys: list[str] = Field(default_factory=list)
     details: dict[str, str] = Field(default_factory=dict)
 
@@ -284,6 +308,44 @@ class RenderingReport(_Model):
     app_shell: bool = False
     noscript_warning: bool = False
     reasons: list[str] = Field(default_factory=list)
+
+
+class ListingReport(_Model):
+    """The page's records in its raw HTML, and how a list of them goes on."""
+
+    checked: bool = False
+    """False when no page was looked at, and in reports of version 0.2.1 and earlier."""
+    page: Literal["list", "record", "unknown"] = "unknown"
+    """A list of records, or the page of one record."""
+    reason: str | None = None
+    records: int = 0
+    """Repeated records found in the raw HTML (cards, rows, tiles)."""
+    selector: str | None = None
+    """Where they stand, as a short CSS selector."""
+    inside: str | None = None
+    """``<template>`` or ``<noscript>`` when they stand only there."""
+    blank_field: str | None = None
+    """A value every record has a place for and none has: a script fills it in."""
+    empty: str | None = None
+    """The empty element where a script puts the records."""
+    frame: str | None = None
+    """A frame (``<iframe>``) of the same site, when the page itself has no records."""
+    next_url: str | None = None
+    """The link to the next page of the list."""
+    pages: int | None = None
+    """How many pages the list has, where its pager says so ("1 2 3 … 42")."""
+    more: str | None = None
+    """The sign that a script loads the next records."""
+    api: str | None = None
+    """An address the page's own script asks for data. Named, never requested."""
+    main_chars: int = 0
+    """Text outside the menu and the footer."""
+    script_runs: bool = False
+    links: list[str] = Field(default_factory=list, exclude=True)
+    """The records' own links; used by the plan, not part of the output."""
+    signs: list[str] = Field(default_factory=list, exclude=True)
+    """Names and addresses by which the same records are known elsewhere; not part of the
+    output."""
 
 
 class FeedCandidate(_Model):
@@ -314,6 +376,8 @@ class FeedCandidate(_Model):
     """Total the endpoint reports (e.g. the X-WP-Total header)."""
     page_size: int | None = None
     fields: list[str] = Field(default_factory=list)
+    matches_page: bool | None = None
+    """False: its records are not the ones on this page; null: could not be told."""
     note: str | None = None
 
 
@@ -347,6 +411,9 @@ class Plan(_Model):
     items: int
     rate: RatePlan
     methods: list[MethodPlan]
+    check_first: str | None = None
+    """What the raw page could not show, and how to check it before building on the plan;
+    null when the page showed everything the plan needs."""
     risks: list[str] = Field(default_factory=list)
     next_steps: list[str] = Field(default_factory=list)
 
@@ -372,4 +439,5 @@ class Report(_Model):
     embedded: EmbeddedStateReport
     rendering: RenderingReport
     feeds: FeedsReport
+    listing: ListingReport = Field(default_factory=ListingReport)
     plan: Plan

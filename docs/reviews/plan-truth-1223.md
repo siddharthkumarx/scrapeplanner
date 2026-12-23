@@ -1,8 +1,8 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A and B are done, and the baseline of stage C is committed. Next: fix
-the causes in the order of the list under stage C, then run
-`python -m tests.factory.run --name after`.
+**Continue here:** stages A, B and C are done, with the docs of stage C still to write
+(detection.md, architecture.md, output-formats.md, reading-a-report.md, politeness.md,
+decisions.md, CHANGELOG). Then stage D.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -25,7 +25,7 @@ wrong uses ran on 3.11 and 3.14 with the same exit codes on both.
 |---|---|---|
 | Gave it a PDF, a ZIP of 200 MB, an image | "POSSIBLE, WITH CARE", best method: headless browser | "UNKNOWN": "this address is a PDF document, not a web page", and to give it the page that links the files |
 | Gave it an address that answers with JSON | the same: headless browser | the feed itself is the plan, with its records counted; one request after robots.txt |
-| Gave it a page that leads to a login form | the same: headless browser | still said to be a page for a browser; fixed with the other walls in stage C |
+| Gave it a page that leads to a login form | the same: headless browser | "NOT A FIT": "the page asks for a login", and to ask the site for an export or an API key (stage C) |
 | Gave it an empty page | the same: headless browser | "UNKNOWN": "the page is empty: no text, no script, no link" |
 | Has no network, or mistyped the name | "could not connect ... [Errno -3]", and "robots.txt disallows: /", which was never read | "no such host", check the spelling and the connection; no word about robots.txt rules |
 | Typed `https//host` or `https:/host` | tried to connect to a host called "https" | "Did you mean https://host?", before anything is sent, exit code 2 |
@@ -103,7 +103,7 @@ Every claim that is not right is in `tests/factory/results/before.json`, by site
 | elsewhere | 0 |
 | forbidden | 9 |
 | over ten | 0 |
-| too fast | 159 |
+| too fast | 158 |
 
 What stands behind the wrong claims, largest group first:
 
@@ -122,9 +122,96 @@ What stands behind the wrong claims, largest group first:
    or the site's settings are taken for the page's records; so is a blog's posts API.
 7. **robots.txt**: one that starts with a byte order mark is read as if it had no rules, so 9
    forbidden addresses were requested on 3 sites. `Request-rate` is told to the reader but
-   not kept by the run itself (159 requests came too soon). A web page sent as `text/plain` counts as robots.txt.
+   not kept by the run itself (about 160 requests came too soon). A web page sent as `text/plain` counts as robots.txt.
    The plan can name addresses that robots.txt forbids.
 8. **Not said**: that a phone or another country gets another page.
 
 One made-up site type was corrected after the first run and before this table: the look-alike
 of Magento carried two traces that together are Magento; now it has one. No count changed.
+
+## Stage C: after
+
+The same 1,000 sites, the same right plans, the code of this branch. Every claim that is not
+right is in `tests/factory/results/after.json`.
+
+| Claim | Right | Wrong | Missed | Unsure |
+|---|---:|---:|---:|---:|
+| verdict | 687 → 1,000 | 313 → 0 | 0 → 0 | 0 → 0 |
+| method | 506 → 653 | 117 → 0 | 40 → 5 | 0 → 5 |
+| browser | 531 → 647 | 126 → 0 | 0 → 4 | 0 → 6 |
+| requests | 331 → 589 | 215 → 0 | 0 → 0 | 0 → 59 |
+| next pages | 112 → 180 | 68 → 0 | 0 → 0 | 0 → 0 |
+| platform | 462 → 657 | 195 → 0 | 0 → 0 | 0 → 0 |
+| feed | 190 → 196 | 0 → 0 | 6 → 0 | 3 → 3 |
+| robots.txt | 944 → 1,000 | 56 → 0 | 0 → 0 | 0 → 0 |
+| rate | 657 → 657 | 0 → 0 | 0 → 0 | 0 → 0 |
+| sitemap | 634 → 654 | 17 → 0 | 3 → 0 | 3 → 3 |
+| anti-bot | 657 → 657 | 0 → 0 | 0 → 0 | 0 → 0 |
+| other readers | 0 → 147 | 0 → 0 | 147 → 0 | 0 → 0 |
+| **all claims** | 5,711 → 7,037 | 1,107 → 0 | 196 → 9 | 6 → 76 |
+
+| Kind of site | Sites | Right | Wrong | Missed | Unsure |
+|---|---:|---:|---:|---:|---:|
+| a crawl-delay of a minute or more | 34 | 68 → 68 | 0 → 0 | 0 → 0 | 0 → 0 |
+| forbidden by robots.txt | 72 | 138 → 144 | 6 → 0 | 0 → 0 | 0 → 0 |
+| half and half | 42 | 287 → 375 | 67 → 0 | 16 → 0 | 0 → 12 |
+| listings drawn by a script | 26 | 207 → 238 | 19 → 0 | 14 → 0 | 0 → 2 |
+| listings from the server | 91 | 790 → 915 | 106 → 0 | 19 → 0 | 1 → 1 |
+| look like a shop platform | 195 | 1,478 → 1,950 | 404 → 0 | 70 → 6 | 1 → 25 |
+| odd addresses | 150 | 695 → 894 | 168 → 0 | 15 → 0 | 0 → 15 |
+| pages of one record | 50 | 408 → 453 | 28 → 0 | 12 → 0 | 1 → 5 |
+| shops on a platform | 169 | 1,483 → 1,658 | 124 → 0 | 50 → 3 | 3 → 16 |
+| walls with status 200 | 171 | 157 → 342 | 185 → 0 | 0 → 0 | 0 → 0 |
+
+| Manners, from the servers' logs | Before | Now |
+|---|---:|---:|
+| requests | 3,186 | 2,924 |
+| most per site | 7 | 7 |
+| after a refusal | 48 | 0 |
+| elsewhere | 0 | 0 |
+| forbidden | 9 | 0 |
+| over ten | 0 | 0 |
+| too fast | 158 | 0 |
+
+What was changed, by cause:
+
+1. **The records decide, not the amount of text.** A new detector (`detectors/listing.py`)
+   looks for elements that repeat with a link and a price, a date or an image; for the empty
+   element where a script puts them; and for the way the list goes on. A page with text, no
+   record in sight and a script that runs is "not clear", with a way to check it by hand
+   (`plan.check_first`), and never "no browser needed".
+2. **A wall is no page** (`detectors/wall.py`): not found, refused, login, consent, country, age,
+   queue, sent on, nothing there. The shape comes first (a password field, links to countries
+   only), the wording second, in about 15 languages. Nothing more is asked of the site.
+3. **Requests are counted as the list is built**: the next page, a pager that ends, a button or a
+   scroll listener, or the sitemap record by record; a file that breaks off or lists another
+   host is not counted on.
+4. **Inline data counts by its records**, not by its size, and only if it holds the records the
+   page shows. The same for structured data and for a feed.
+5. **One trace does not name a platform.** Shopify and WooCommerce need two, or their own feed to
+   answer; Magento and BigCommerce need two. The trace is reported.
+6. **robots.txt** is read as UTF-8 whatever the server says, a byte order mark is skipped, a web
+   page is no robots.txt whatever its type, and `Request-rate` is kept like a crawl-delay. The
+   plan names no address that robots.txt forbids.
+7. **Another page for phones or for a language** is said when the answer itself says so.
+
+The judge was made clearer in two places after the baseline, and the baseline was run again
+with it (no count of it changed): "how many page loads" without an answer is a miss only where
+the raw page or the sitemap tells it, and "the first page and no more" is not a wrong number
+but an open one.
+
+**Is it only learned by heart?** The rules were written while looking at these 1,000 sites, so
+the table alone proves little. Three other sets of 1,000 sites, from seeds the code had not
+seen: at first 8 and 3 wrong claims in about 7,250 and 7,100 (seeds 7 and 99), all from one cause (a
+list under 800 characters of text), then fixed; after the fix 0, 0 and 0 (seeds 7, 99 and
+2024). They still come from the same workshop. The nine runs recorded on practice sites
+(8 Dec 2026) are the only real pages used: the plan is better on three and worse on none.
+How the new rules do on real sites, only a battle run can tell; none was started.
+
+What is still open, and said as open:
+
+- 59 times the number of page loads is "not known": a page drawn by a script does not say how
+  many records one load shows.
+- 10 pages with text, an unnamed empty element and a script file: "not clear", and how to check.
+- 5 sites answered 429 after three requests: the feed or the sitemap was not read, and the
+  report says so.

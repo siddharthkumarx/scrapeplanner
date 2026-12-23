@@ -11,6 +11,23 @@
     "candidates": []
   },
   "input_url": "https://books.toscrape.com/",
+  "listing": {
+    "api": null,
+    "blank_field": null,
+    "checked": true,
+    "empty": null,
+    "frame": null,
+    "inside": null,
+    "main_chars": 903,
+    "more": null,
+    "next_url": "https://books.toscrape.com/catalogue/page-2.html",
+    "page": "list",
+    "pages": null,
+    "reason": null,
+    "records": 20,
+    "script_runs": true,
+    "selector": "ol.row > li.col-xs-6"
+  },
   "max_requests": 10,
   "page": {
     "bytes": 51294,
@@ -20,9 +37,12 @@
     "lang": "en-us",
     "status": 200,
     "title": "All products | Books to Scrape - Sandbox",
-    "url": "https://books.toscrape.com/"
+    "url": "https://books.toscrape.com/",
+    "wall": null,
+    "wall_reason": null
   },
   "plan": {
+    "check_first": null,
     "items": 1000,
     "methods": [
       {
@@ -59,18 +79,19 @@
         "usable": false
       },
       {
-        "est_hours": 0.28,
-        "est_requests": 1000,
+        "est_hours": 0.01,
+        "est_requests": 50,
         "fields": [],
         "name": "html",
         "notes": [
-          "one detail page per record; URLs from listing pages (count not measured)",
+          "20 records on the analysed page: about 50 listing pages",
           "selectors break on redesigns; prefer the methods above when usable"
         ],
         "partial": false,
-        "summary": "CSS selectors on server-rendered HTML (1,810 chars of text)",
+        "summary": "CSS selectors on server-rendered HTML (ol.row > li.col-xs-6)",
         "urls": [
-          "https://books.toscrape.com/"
+          "https://books.toscrape.com/",
+          "https://books.toscrape.com/catalogue/page-2.html"
         ],
         "usable": true
       },
@@ -109,7 +130,8 @@
     "evidence": [],
     "frameworks": [],
     "generator": null,
-    "name": "unknown"
+    "name": "unknown",
+    "trace": null
   },
   "rendering": {
     "app_shell": false,
@@ -118,7 +140,7 @@
     "links": 94,
     "noscript_warning": false,
     "reasons": [
-      "1,810 characters of text, 94 links"
+      "20 records in the raw HTML (ol.row > li.col-xs-6)"
     ],
     "script_bytes": 226,
     "text_chars": 1810,
@@ -169,6 +191,7 @@
   "schema_version": "1",
   "site": "books.toscrape.com",
   "sitemap": {
+    "broken": false,
     "child": null,
     "child_sitemaps": null,
     "fetched": true,
@@ -176,6 +199,7 @@
     "newest_lastmod": null,
     "note": "HTTP 404",
     "oldest_lastmod": null,
+    "other_host": null,
     "sample_urls": [],
     "source": "default",
     "status": 404,

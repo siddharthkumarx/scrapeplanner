@@ -131,6 +131,66 @@ def candidates(
     return found
 
 
+def _records(kind: str, data: Any) -> list[dict[str, Any]]:
+    if isinstance(data, dict):
+        key = {"shopify_products_json": "products"}.get(kind, "jobs")
+        data = data.get(key)
+    return [row for row in data if isinstance(row, dict)][:250] if isinstance(data, list) else []
+
+
+def _record_link(row: dict[str, Any]) -> str:
+    if isinstance(row.get("handle"), str):
+        return f"/products/{row['handle']}"
+    for key in ("permalink", "link", "hostedUrl", "absolute_url", "jobUrl", "url"):
+        if isinstance(value := row.get(key), str):
+            try:
+                return str(urlsplit(value).path).rstrip("/")
+            except ValueError:
+                return ""
+    return ""
+
+
+def _record_title(row: dict[str, Any]) -> str:
+    for key in ("title", "name", "text"):
+        value = row.get(key)
+        if isinstance(value, dict):
+            value = value.get("rendered")
+        if isinstance(value, str):
+            return " ".join(re.sub(r"<[^<>]*>|&#?\w+;", " ", value).lower().split())
+    return ""
+
+
+def same_records(kind: str, text: str, page_links: list[str], page_text: str) -> bool | None:
+    """Does the feed hold the records of the list on the page? A blog's posts API does not
+    hold the products its shop page lists. ``None``: it cannot be told from one answer."""
+    if kind not in ("shopify_products_json", "woo_store_api", "wp_rest", *_BOARD_KINDS):
+        return None
+    try:
+        rows = _records(kind, json.loads(text))
+    except (json.JSONDecodeError, RecursionError):
+        return None
+    paths = [path for link in page_links if (path := urlsplit(link).path.rstrip("/"))]
+    if len(paths) < 3 or not rows:
+        return None
+    seen = " ".join(page_text.lower().split())
+    links = [link for row in rows if (link := _record_link(row))]
+    for row in rows:
+        title = _record_title(row)
+        if len(title) >= 6 and title in seen:
+            return True
+    if set(links) & set(paths) or any(p.endswith(link) for link in links for p in paths):
+        return True
+    stems = {link.split("/")[1] for link in links if link.count("/") >= 2}
+    if not stems:
+        return None  # /my-post/: nothing in the address says what it is
+    if any(stem.isdigit() for stem in stems):  # /2026/12/my-post/
+        return any(re.match(r"/\d{4}/", path) for path in paths)
+    return any(f"/{stem}/" in f"{path}/" for stem in stems for path in paths)
+
+
+_BOARD_KINDS = ("greenhouse_api", "lever_api", "ashby_api")
+
+
 def _fields(item: Any) -> list[str]:
     if isinstance(item, dict):
         return [str(key) for key in list(item)[:MAX_FIELDS]]
@@ -282,6 +342,31 @@ def evaluate(
         if isinstance(data, list):
             result.items_seen = len(data)
             result.fields = _fields(data[0]) if data else []
+        elif rows := _longest_list(data):
+            result.items_seen = len(rows)
+            result.fields = _fields(rows[0])
+            stated = [data[key] for key in _TOTAL_KEYS if type(data.get(key)) is int]
+            result.total_items = max((n for n in stated if n >= len(rows)), default=None)
         else:
             result.fields = _fields(data)
     return result
+
+
+_TOTAL_KEYS = ("total", "count", "totalCount", "total_count", "totalItems", "total_items")
+
+
+def _longest_list(data: Any) -> list[dict[str, Any]]:
+    """The records of an answer such as ``{"items": [...], "total": 900}``."""
+    best: list[dict[str, Any]] = []
+    level = [data]
+    for _ in range(3):
+        deeper: list[Any] = []
+        for value in level:
+            for inner in value.values() if isinstance(value, dict) else ():
+                if isinstance(inner, dict):
+                    deeper.append(inner)
+                elif isinstance(inner, list):
+                    rows = [row for row in inner if isinstance(row, dict)]
+                    best = max(best, rows, key=len)
+        level = deeper[:200]
+    return best

@@ -1,0 +1,787 @@
+"""Where are the page's records: in the raw HTML, or in a container a script fills?
+
+Text alone does not answer it: a page can bring its menu, its headings and its footer from
+the server and draw the very list a reader came for. So this looks for the records
+themselves: elements that repeat (cards, rows, tiles), each with a link and a second field
+such as a price or a date; the empty element where a script puts them; and how the list
+goes on after this page.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from urllib.parse import parse_qsl, urlsplit
+
+from selectolax.lexbor import LexborHTMLParser, LexborNode
+
+from scrapeplanner.html import HtmlDoc
+from scrapeplanner.models import ListingReport
+
+MAX_ELEMENTS = 60_000
+"""Elements read per page; the first of a page this large hold its list."""
+MAX_CHILDREN = 5_000
+"""Children read per element, so that a list of 70,000 cards leaves room for what is in them."""
+MAX_TEMPLATES = 200
+MIN_RECORDS = 3
+"""Fewer repeated elements than this are no list."""
+MIN_ALIKE = 5
+"""The same for elements that only their shape makes records."""
+FEW_RECORDS = 9
+"""Up to this many can be teasers above a list that a script draws."""
+ARTICLE_CHARS = 800
+"""Running text of this length in one place is a record of its own: an article."""
+
+_SKIP = frozenset(
+    (
+        *("script", "style", "noscript", "template", "svg", "head", "select", "datalist"),
+        *("iframe", "object", "canvas", "video", "audio", "title", "meta", "link"),
+    )
+)
+_RECORD_TAGS = frozenset(
+    ("li", "div", "article", "section", "tr", "a", "figure", "dl", "tbody", "details", "ul")
+)
+_CHROME_TAGS = frozenset(("nav", "footer", "aside"))
+_CHROME_ROLES = frozenset(("navigation", "contentinfo", "banner", "menu", "menubar", "search"))
+_CHROME_NAMES = frozenset(
+    (
+        *("nav", "navbar", "navigation", "menu", "megamenu", "footer", "breadcrumb"),
+        *("breadcrumbs", "pagination", "pager", "sidebar", "cookie", "cookies", "consent"),
+    )
+)
+_CURRENCY = (
+    r"(?:(?:US|CA|AU|NZ|HK|A|C|S|R)?\$|[€£¥₹₽₩₺₫฿₴₪₦₱]|z[łl]|K[čc]|Ft|lei|лв|руб|грн|円|元|원|"
+    r"ر\.س|د\.إ|ج\.م|ريال|درهم|جنيه|रु|Rs\.?|kr|"
+    r"EUR|USD|GBP|CHF|PLN|SEK|NOK|DKK|CZK|HUF|RON|INR|JPY|CNY|RMB|RUB|BRL|AED|SAR|TRY|UAH|"
+    r"AUD|CAD|NZD|SGD|HKD|KRW|MXN|ZAR|ILS|EGP|MAD)"
+)
+_PRICE = re.compile(rf"{_CURRENCY}\s{{0,2}}\d|\d[\d.,'\s]{{0,12}}{_CURRENCY}(?![^\W\d_])")
+_DATE = re.compile(
+    r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\d{4}\s?年\s?\d{1,2}\s?月|"
+    r"\b\d{1,2}(?:st|nd|rd|th|\.)?\s+[^\W\d_]{3,9}\.?,?\s+\d{4}\b|"
+    r"\b[^\W\d_]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b"
+)
+_ID_ATTRS = ("itemscope", "data-product-id", "data-id", "data-sku", "data-item-id", "data-asin")
+_VALUE_NAMES = frozenset(("price", "prices", "amount", "cost", "stock", "availability", "salary"))
+
+_WORDS = re.compile(r"[a-z]+|\d+")
+_HOLDER = frozenset(
+    (
+        *("list", "lists", "listing", "listings", "result", "results", "product", "products"),
+        *("item", "items", "grid", "catalog", "catalogue", "collection", "feed", "cards"),
+        *("jobs", "vacancies", "positions", "articles", "posts", "offers", "properties"),
+        *("events", "tiles", "rows", "table", "entries", "records", "hits", "gallery"),
+    )
+)
+"""Names of an element that is made to hold a list."""
+_ROOTS = frozenset(("content", "main", "app", "root", "outlet", "next", "nuxt", "gatsby", "svelte"))
+"""Names of an element that is made to hold the whole page."""
+_NOT_HOLDER = frozenset(
+    (
+        *("modal", "modals", "toast", "toasts", "cart", "minicart", "drawer", "cookie"),
+        *("cookies", "consent", "chat", "ad", "ads", "banner", "popup", "overlay", "captcha"),
+        *("recaptcha", "map", "tooltip", "notification", "notifications", "alert", "alerts"),
+        *("newsletter", "recommendations", "recommended", "related", "recently", "viewed"),
+        *("wishlist", "social", "share", "menu", "nav", "navigation", "breadcrumb", "header"),
+        *("breadcrumbs", "pagination", "pager", "filter", "filters", "facets", "suggestions"),
+        *("autocomplete", "comments", "reviews", "footer", "hero", "video", "player", "portal"),
+        *("dialog", "announcer", "announcement", "icon", "icons", "sprite", "clearfix", "bar"),
+        *("divider", "spacer", "arrow", "badge", "badges", "sentinel", "more", "count"),
+    )
+)
+_WAITING_NAMES = frozenset(("skeleton", "skeletons", "loading", "loader", "spinner", "shimmer"))
+_WAITING_TEXT = re.compile(
+    r"^\W*(?:loading|please wait|one moment|wird geladen|l[äa]dt|bitte warten|chargement|"
+    r"cargando|caricamento|carregando|a carregar|laden|[łl]adowanie|wczytywanie|загрузка|"
+    r"подождите|جار[ٍي]? ?(?:ال)?تحميل|読み込み中|ロード中|加载中|載入中|正在加载|लोड)",
+    re.IGNORECASE,
+)
+
+_MORE_TEXT = re.compile(
+    r"^\W*(?:(?:load|show|view|see) (?:\d+ )?more|more (?:results|items|products)|"
+    r"mehr (?:laden|anzeigen|zeigen)|weitere (?:laden|anzeigen)|"
+    r"(?:afficher|voir|charger) (?:plus|la suite)|(?:ver|cargar|mostrar) m[áa]s|"
+    r"(?:mostra|carica|vedi) altr|(?:ver|carregar|mostrar) mais|meer (?:laden|tonen)|"
+    r"poka[żz] wi[ęe]cej|wi[ęe]cej|za[łl]aduj|показать (?:ещ|бол)|загрузить (?:ещ|бол)|"
+    r"(?:عرض|تحميل|إظهار) (?:ال)?مزيد|もっと見る|さらに(?:表示|読み込)|もっと|"
+    r"(?:加载|查看|顯示|显示|載入)更多|और (?:देखें|दिखाएं|लोड))",
+    re.IGNORECASE,
+)
+_MORE_NAMES = re.compile(
+    r"(?:load|show|view)[-_]?more|infinite|endless|(?:^|[\s_-])sentinel|lazy[-_]?load[-_]?list",
+    re.IGNORECASE,
+)
+_MORE_ATTRS = re.compile(
+    r"^data-(?:next|next-url|next-page|offset|cursor|infinite|load-more|page-url|more-url)$"
+)
+_PAGE_KEYS = frozenset(("page", "p", "pg", "paged", "pagenumber", "page_no", "pageno", "seite"))
+_OFFSET_KEYS = frozenset(("offset", "start", "from", "skip", "first"))
+_NUMBER = re.compile(r"[0-9]{1,9}")
+_CURSOR_KEYS = frozenset(("cursor", "after", "since", "next", "token", "page_token"))
+_PAGE_PATH = re.compile(
+    r"/(?:page|seite|pagina|strona)[/_-]?([0-9]{1,6})(?:\.[a-z]{2,5})?/?$", re.IGNORECASE
+)
+_NEXT_TEXT = re.compile(
+    r"^\W*(?:next|weiter|n[äa]chste|suivant|page suivante|siguiente|p[áa]gina siguiente|"
+    r"successiv|pr[óo]xim|volgende|nast[ęe]pn|следующ|далее|вперёд|التالي|الصفحة التالية|"
+    r"次|下一页|下一頁|अगल)|^\s*[›»→>]{1,2}\s*$",
+    re.IGNORECASE,
+)
+
+_FETCH = re.compile(
+    r"""(?:fetch|axios(?:\.get)?|\$\.(?:get|getJSON|ajax)|\.open)\s*\(\s*(?:["']GET["']\s*,\s*)?"""
+    r"""["'`]([^"'`\s$]{2,300})["'`$]""",
+    re.IGNORECASE,
+)
+_API_ATTRS = re.compile(r"^data-(?:api|api-url|endpoint|source|src-json|url|feed|json-url)$")
+_API_LIKE = re.compile(r"/(?:api|ajax|graphql|rest|data|search|json)\b|\.json\b|[?&]format=json")
+_QUOTED = re.compile(r"""["'`]#?([\w-]{1,80})""")
+"""The names a script has in quotes: ``getElementById("list")``, ``$("#list")``."""
+_WRITES = re.compile(
+    r"innerHTML|appendChild|\.append\(|insertAdjacent|textContent|render\(|mount\("
+)
+
+
+@dataclass(slots=True)
+class El:
+    """One element with what is inside it, summed up from its children."""
+
+    tag: str
+    attrs: dict[str, str | None]
+    parent: El | None
+    children: list[El] = field(default_factory=list)
+    own: str = ""
+    chars: int = 0
+    pieces: int = 0
+    """Separate pieces of text."""
+    links: list[str] = field(default_factory=list)
+    """The first links inside, as written."""
+    head: str = ""
+    """The first 120 characters."""
+    image: bool = False
+    price: bool = False
+    date: bool = False
+    chrome: bool = False
+    """Navigation, a footer, a cookie notice: never the records."""
+    inputs: int = 0
+    title: bool = False
+    """The page's own heading is in it."""
+    hollow: bool = False
+    """It holds a place for a price or a stock, and nothing is in it."""
+
+    @property
+    def names(self) -> set[str]:
+        text = f"{self.attrs.get('id') or ''} {self.attrs.get('class') or ''}"
+        parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower()
+        return set(_WORDS.findall(parts))
+
+    @property
+    def label(self) -> str:
+        """A short CSS selector for the reader."""
+        if name := (self.attrs.get("id") or "").split():
+            return f"{self.tag}#{name[0][:40]}"
+        if name := (self.attrs.get("class") or "").split():
+            return f"{self.tag}.{name[0][:40]}"
+        return self.tag
+
+
+def _element(node: LexborNode, parent: El | None) -> El:
+    return El(node.tag or "", dict(node.attributes), parent)
+
+
+def build(root: LexborNode | None) -> tuple[El, list[El]]:
+    """The elements under ``root`` in page order, with their sums. No recursion: the depth
+    of a page is the site's choice."""
+    top = El("body", dict(root.attributes) if root is not None else {}, None)
+    order = [top]
+    stack: list[tuple[LexborNode, El]] = [(root, top)] if root is not None else []
+    while stack and len(order) < MAX_ELEMENTS:
+        node, element = stack.pop()
+        texts = []
+        inner: list[tuple[LexborNode, El]] = []
+        for child in node.iter(include_text=True):
+            tag = child.tag or ""
+            if tag == "-text":
+                if text := " ".join((child.text(deep=False) or "").split()):
+                    texts.append(text)
+            elif len(inner) >= MAX_CHILDREN:
+                break
+            elif tag and not tag.startswith("-") and tag not in _SKIP:
+                made = _element(child, element)
+                element.children.append(made)
+                order.append(made)
+                inner.append((child, made))
+        element.own = " ".join(texts)[:2000]
+        element.pieces = len(texts)
+        element.chars = sum(map(len, texts))
+        stack.extend(reversed(inner))
+    for element in reversed(order):  # children before their parents
+        _sum_up(element)
+    return top, order
+
+
+def _sum_up(element: El) -> None:
+    attrs, tag = element.attrs, element.tag
+    heads = [element.own[:120]] if element.own else []
+    if tag == "a" and (href := (attrs.get("href") or "").strip()):
+        element.links.append(href)
+    element.image = tag in ("img", "picture")
+    element.title = tag == "h1"
+    element.date = tag == "time"
+    element.inputs = int(tag in ("input", "textarea", "button"))
+    for child in element.children:
+        element.chars += child.chars
+        element.pieces += child.pieces
+        element.image |= child.image
+        element.price |= child.price
+        element.date |= child.date
+        element.inputs += child.inputs
+        element.hollow |= child.hollow
+        element.title |= child.title
+        if len(element.links) < 40:
+            element.links.extend(child.links)
+        if child.head and sum(map(len, heads)) < 120:
+            heads.append(child.head)
+    element.head = " ".join(heads)[:120]
+    if not element.chars and not element.image and not element.inputs:
+        element.hollow |= bool(element.names & _VALUE_NAMES) and not attrs.get("content")
+    # a price can be split over several elements: look at the short text as a whole
+    text = element.head if element.chars <= 60 else element.own
+    if text and any(c.isdigit() for c in text):
+        element.price |= bool(_PRICE.search(text))
+        element.date |= bool(_DATE.search(text))
+    element.chrome = (
+        tag in _CHROME_TAGS
+        or (attrs.get("role") or "").lower() in _CHROME_ROLES
+        or (tag == "header" and any(c.tag == "nav" for c in element.children))
+        or (not element.price and not element.date and bool(element.names & _CHROME_NAMES))
+    )
+
+
+def outside_chrome(top: El) -> Iterator[El]:
+    stack = [top]
+    while stack:
+        element = stack.pop()
+        if element.chrome and element is not top:
+            continue
+        yield element
+        stack.extend(reversed(element.children))
+
+
+# -- the records ------------------------------------------------------------
+
+
+@dataclass
+class Group:
+    parent: El
+    members: list[El]
+    alike: bool = False
+    """Told by their shape only."""
+
+    @property
+    def chars(self) -> int:
+        return sum(member.chars for member in self.members)
+
+
+def _is_record(element: El) -> bool:
+    """A link or a value, and more than a menu entry has: a second field of its own."""
+    if element.chars < 2:
+        return False
+    if element.tag == "tr":
+        return _is_row(element)
+    if any(name in element.attrs for name in _ID_ATTRS) and element.pieces >= 1:
+        return True
+    linked = bool(element.links)
+    if element.price or element.date:
+        return element.pieces >= 2 or linked
+    if element.hollow and linked:
+        return True
+    if linked and element.image:
+        return True
+    return linked and element.pieces >= 2 and element.chars >= 20
+
+
+def _is_row(row: El) -> bool:
+    """A row of a table of records; "Weight | 2 kg" is a row about one record."""
+    cells = [cell.tag for cell in row.children]
+    if "td" not in cells:
+        return False
+    if row.pieces >= 3:
+        return True
+    return row.pieces == 2 and "th" not in cells and bool(row.links or row.price or row.date)
+
+
+def _shape(element: El) -> tuple[str, ...]:
+    return tuple(e.tag for e in _near(element, 4))
+
+
+def _usual(members: list[El]) -> str:
+    """The selector that most of them share."""
+    return Counter(m.label for m in members).most_common(1)[0][0]
+
+
+def _of_one_class(members: list[El]) -> list[El]:
+    names = Counter(m.attrs.get("class") for m in members)
+    usual = names.most_common(1)[0][0]
+    return [m for m in members if m.attrs.get("class") == usual]
+
+
+def _alike(members: list[El]) -> list[El]:
+    """Members of one class built alike, each with three pieces of text or more: records
+    without a link, a price or a date, such as a list of countries with their capitals."""
+    rich = [m for m in members if m.attrs.get("class") and m.pieces >= 3 and m.chars <= 1500]
+    if len(rich) < 2:
+        return []
+    rich = _of_one_class(rich)
+    shapes = Counter(_shape(m) for m in rich)
+    return rich if shapes.most_common(1)[0][1] >= 0.6 * len(rich) else []
+
+
+def _groups(top: El) -> list[Group]:
+    """Repeated records, siblings of one kind. Rows of a grid (each with a few cards) count
+    as one list of cards."""
+    found: list[Group] = []
+    holders: dict[int, Group] = {}
+    for element in outside_chrome(top):
+        if len(element.children) < 2:
+            continue
+        by_tag: dict[str, list[El]] = {}
+        for child in element.children:
+            if (child.tag in _RECORD_TAGS or "-" in child.tag) and not child.chrome:
+                by_tag.setdefault(child.tag, []).append(child)
+        best: Group | None = None
+        for members in by_tag.values():
+            real = [m for m in members if m.chars or m.image]
+            if sum(m.title for m in real) == 1:  # the page's one product, above the others
+                real = [m for m in real if not m.title]
+            good = [m for m in real if _is_record(m)]
+            alike = False
+            if len(good) < 2 or len(good) < 0.6 * len(real):
+                good, alike = _alike(real), True
+            if len(good) < 2 or len(good) < 0.6 * len(real):
+                continue
+            if best is None or len(good) > len(best.members):
+                best = Group(element, good, alike)
+        if best is not None:
+            holders[id(element)] = best
+            found.append(best)
+    # a group whose members each hold a group of their own is a grid of rows
+    merged: list[Group] = []
+    inner_of_rows: set[int] = set()
+    for group in found:
+        inner = [holders[id(e)] for m in group.members for e in _near(m) if id(e) in holders]
+        spread = len({id(_top_member(g.parent, group)) for g in inner})
+        whole = [m for g in inner for m in g.members if g.alike or _is_whole(m)]
+        if spread >= 0.6 * len(group.members) and len(whole) >= 2 * len(group.members):
+            distinct = {(c.links or [c.head])[0] for c in whole}
+            if len(distinct) >= 0.8 * len(whole):
+                if alike := all(g.alike for g in inner):
+                    whole = _of_one_class(whole)
+                merged.append(Group(group.parent, whole, alike))
+                inner_of_rows |= {id(g) for g in inner} | {id(group)}
+    return merged + [g for g in found if id(g) not in inner_of_rows]
+
+
+def _is_whole(card: El) -> bool:
+    """A card, not a part of one (its name, or its price)."""
+    return bool(card.links) and (card.price or card.date or card.image or card.pieces >= 2)
+
+
+def _near(element: El, depth: int = 3) -> Iterator[El]:
+    level = [element]
+    for _ in range(depth):
+        yield from level
+        level = [child for e in level for child in e.children]
+
+
+def _top_member(element: El, group: Group) -> El:
+    while element.parent is not None and element.parent is not group.parent:
+        element = element.parent
+    return element
+
+
+def _best(groups: list[Group]) -> Group | None:
+    lists = [g for g in groups if len(g.members) >= (MIN_ALIKE if g.alike else MIN_RECORDS)]
+    # the longest list of the page, by what it says: ten cards beat thirty bare links
+    return max(lists, key=lambda g: min(g.chars, 160 * len(g.members)), default=None)
+
+
+def _hollow(group: Group) -> str | None:
+    """A value every record has a place for and none has: a script fills it in."""
+    seen: dict[str, list[bool]] = {}
+    for member in group.members:
+        for element in _near(member, 6):
+            for name in element.names & _VALUE_NAMES:
+                blank = element.chars == 0 and not element.image and not element.inputs
+                seen.setdefault(name, []).append(blank and not element.attrs.get("content"))
+    for name, blanks in seen.items():
+        if len(blanks) >= 0.8 * len(group.members) and all(blanks) and not group.members[0].price:
+            return name
+    return None
+
+
+# -- where a script puts them ----------------------------------------------
+
+
+def _blank(element: El) -> bool:
+    if element.image or element.inputs or element.links:
+        return False
+    return element.chars == 0 or (element.chars <= 60 and bool(_WAITING_TEXT.search(element.head)))
+
+
+@dataclass
+class Holders:
+    """Empty elements a script can fill, the outermost first."""
+
+    sure: El | None = None
+    """Its name says that it holds a list or a page."""
+    likely: El | None = None
+    """It says "loading", a script names it, or its class is that of a whole page."""
+    unnamed: El | None = None
+    """An empty block with an id, and no other sign."""
+
+
+def _empty_holders(top: El, scripts: str) -> Holders:
+    found = Holders()
+    quoted = set(_QUOTED.findall(scripts)) if _WRITES.search(scripts) else set()
+    for element in outside_chrome(top):
+        if element is top or element.tag in ("a", "span", "i", "b", "p", "br", "hr", "input"):
+            continue
+        if not _blank(element):
+            continue
+        names = element.names
+        if names & _NOT_HOLDER and not names & _WAITING_NAMES:
+            continue
+        identity = element.attrs.get("id") or ""
+        written = identity in quoted
+        marked = (
+            names & (_HOLDER | _WAITING_NAMES)
+            or element.attrs.get("aria-busy") == "true"
+            or element.tag == "main"
+            or set(_WORDS.findall(identity.lower())) & _ROOTS
+        )
+        if marked:
+            found.sure = element
+            break
+        if names & _ROOTS or "-" in element.tag or element.chars > 0 or written:
+            found.likely = found.likely or element
+        elif identity and element.tag in ("div", "section", "ul", "ol", "table"):
+            found.unnamed = found.unnamed or element
+    return found
+
+
+# -- how the list goes on ---------------------------------------------------
+
+
+def _numbered(href: str) -> tuple[str, int] | None:
+    """(kind, number) when the address asks for a page, an offset or a cursor."""
+    try:
+        parts = urlsplit(href)
+        pairs = parse_qsl(parts.query)
+    except ValueError:
+        return None
+    for key, value in pairs:
+        name = key.lower().rsplit("[", 1)[-1].rstrip("]")
+        number = int(value) if _NUMBER.fullmatch(value) else None
+        if name in _PAGE_KEYS and number is not None:
+            return "page", number
+        if name in _OFFSET_KEYS and number is not None:
+            return "offset", number
+        if name in _CURSOR_KEYS and value:
+            return "cursor", 0
+    if match := _PAGE_PATH.search(parts.path):
+        return "page", int(match.group(1))
+    return None
+
+
+def _next_link(doc: HtmlDoc, order: list[El]) -> str | None:
+    """The link to the next page of the list, if the page has one."""
+    for link in doc.links:
+        if "next" in link.rel.split():
+            return link.href
+    here = urlsplit(doc.base_url)
+    now = _numbered(doc.base_url)
+    current = now[1] if now else 1
+    numbered: list[tuple[int, str]] = []
+    for element in order:
+        if element.tag != "a" or not (href := (element.attrs.get("href") or "").strip()):
+            continue
+        rel = (element.attrs.get("rel") or "").lower().split()
+        if href.startswith(("#", "javascript:")):
+            continue
+        target = doc.absolute(href)
+        if not target or urlsplit(target).netloc != here.netloc:
+            continue
+        if "next" in rel:
+            return target
+        kind = _numbered(target)
+        around = element.names | (element.parent.names if element.parent else set())
+        if _NEXT_TEXT.search(element.head) and element.chars <= 30 and (kind or "next" in around):
+            return target
+        if kind is None:
+            continue
+        if "next" in element.names:
+            return target
+        same = _PAGE_PATH.sub("", urlsplit(target).path).rstrip("/") == _PAGE_PATH.sub(
+            "", here.path
+        ).rstrip("/")
+        if same and (kind[1] > current or (kind[0] == "offset" and kind[1] > 0)):
+            numbered.append((kind[1], target))
+    return min(numbered)[1] if numbered else None
+
+
+def _last_page(doc: HtmlDoc, order: list[El]) -> int | None:
+    """How many pages the list has, where the pager says so: "1 2 3 … 42". A plain
+    "1 2 3 4 5" can be the first few of many."""
+    here = _PAGE_PATH.sub("", urlsplit(doc.base_url).path).rstrip("/")
+    numbers = []
+    last: list[int] = []
+    for element in order:
+        if element.tag != "a" or not (href := (element.attrs.get("href") or "").strip()):
+            continue
+        kind = _numbered(target) if (target := doc.absolute(href)) else None
+        if kind is None or kind[0] != "page":
+            continue
+        if _PAGE_PATH.sub("", urlsplit(target).path).rstrip("/") == here:
+            if "last" in element.names or "last" in (element.attrs.get("rel") or "").split():
+                last.append(kind[1])
+            elif element.head.strip() == str(kind[1]):
+                numbers.append(kind[1])
+    if last:
+        return max(last)
+    written = sorted(set(numbers))
+    if len(written) >= 3 and written[-1] - written[-2] > 1:
+        return written[-1]
+    return None
+
+
+def _more_by_script(order: list[El], scripts: str) -> str | None:
+    """The sign that a script loads the next records: a button, a mark, a scroll listener."""
+    for element in order:
+        names = f"{element.attrs.get('class') or ''} {element.attrs.get('id') or ''}"
+        pressed = element.tag == "button" or element.attrs.get("role") == "button"
+        href = element.attrs.get("href") or ""
+        pressed = pressed or (element.tag == "a" and href in ("", "#", "javascript:void(0)"))
+        if pressed and element.chars <= 40 and _MORE_TEXT.search(element.head):
+            return f'the button "{element.head[:40]}"'
+        if _MORE_NAMES.search(names):
+            return element.label
+        if element.chars == 0 and any(_MORE_ATTRS.match(name) for name in element.attrs):
+            return element.label
+    if re.search(r"""addEventListener\(\s*["']scroll["']|IntersectionObserver""", scripts) and (
+        _FETCH.search(scripts)
+    ):
+        return "a script that loads on scrolling"
+    return None
+
+
+# -- the page's own API -----------------------------------------------------
+
+
+def _api(doc: HtmlDoc, order: list[El], scripts: str) -> str | None:
+    """An address the page's own script asks for data, as far as the raw page shows it."""
+    host = urlsplit(doc.base_url).netloc
+    found = [m.group(1) for m in _FETCH.finditer(scripts)]
+    for element in order:
+        for name, value in element.attrs.items():
+            if value and _API_ATTRS.match(name) and _API_LIKE.search(value):
+                found.append(value)
+    for address in found:
+        target = doc.absolute(address)
+        if target and urlsplit(target).netloc == host and target != doc.base_url:
+            return target
+    return None
+
+
+def _frame(doc: HtmlDoc) -> str | None:
+    """A frame of the same site that can hold the list."""
+    for node in doc.tree.css("iframe[src]"):
+        attrs = dict(node.attributes)
+        target = doc.absolute(attrs.get("src") or "")
+        hidden = "display:none" in (attrs.get("style") or "").replace(" ", "")
+        small = any((attrs.get(side) or "") in ("0", "1") for side in ("width", "height"))
+        if hidden or small or "hidden" in attrs:
+            continue
+        if target and urlsplit(target).netloc == urlsplit(doc.base_url).netloc:
+            return target
+    return None
+
+
+# -- one record or a list ---------------------------------------------------
+
+
+def _flat(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def _own_record(doc: HtmlDoc, top: El, group: Group | None, names: list[str]) -> str | None:
+    """Why the page is about one record, or ``None``. A page of one product also lists
+    others that go with it."""
+    inside = {id(e) for m in group.members for e in _near(m, 8)} if group else set()
+    headings = [
+        e
+        for e in outside_chrome(top)
+        if e.tag in ("h1", "h2", "h3", "h4") and id(e) not in inside and e.chars
+    ]
+    first = [e for e in headings if e.tag == "h1"][:3]
+    kind = (doc.meta("og:type") or "").lower()
+    if kind in ("product", "og:product", "product.item", "book", "video.movie"):
+        return f"og:type {kind}"
+    # with one record in its data, any heading may name it; with several, only the first can
+    titles = [_flat(e.head) for e in (headings if len(set(names)) == 1 else first)]
+    for name in names[:1]:
+        flat = _flat(name)[:110]
+        if len(flat) >= 4 and any(flat == t or (len(flat) > 12 and flat in t) for t in titles):
+            return "its heading is the name in its data"
+    for heading in first:
+        block = heading.parent
+        for _ in range(3):
+            if block is None or block is top or (group and _holds(block, group)):
+                break
+            if block.price or (block.date and len(block.links) < MIN_RECORDS):
+                return "a value next to its heading"
+            block = block.parent
+    return None
+
+
+def _holds(element: El, group: Group) -> bool:
+    current: El | None = group.parent
+    while current is not None:
+        if current is element:
+            return True
+        current = current.parent
+    return False
+
+
+def _article(top: El) -> bool:
+    """Running text in one place."""
+    for element in outside_chrome(top):
+        long = [c for c in element.children if c.tag in ("p", "blockquote") and c.chars >= 60]
+        text = sum(c.chars * _weight(c.head) for c in long)
+        if len(long) >= 3 and text >= ARTICLE_CHARS:
+            return True
+    return False
+
+
+def _weight(text: str) -> float:
+    """Chinese and Japanese say in one character what takes two or three letters."""
+    dense = sum("\u3040" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7a3" for c in text)
+    return 2.5 if text and dense > 0.3 * len(text) else 1.0
+
+
+def detect(doc: HtmlDoc, names: list[str] | None = None) -> ListingReport:
+    """``names``: the names of the records in the page's structured data, in page order."""
+    top, order = build(doc.tree.body)
+    scripts = "\n".join(s.text for s in doc.scripts if s.text and "json" not in s.type)[:400_000]
+    report = ListingReport(checked=True)
+    report.main_chars = _main_chars(top)
+    report.script_runs = any("json" not in s.type for s in doc.scripts)
+    group = _best(_groups(top))
+    if group is None:
+        for tag in ("template", "noscript"):  # written out for whoever has no scripts
+            group = _best(_groups(_inner(doc, tag)))
+            if group is not None:
+                report.inside = f"<{tag}>"
+                break
+    why = _own_record(doc, top, group, names or [])
+    if why is not None:
+        report.page = "record"
+        report.reason = why
+    elif group is not None:
+        report.page = "list"
+    elif _article(top) and len(set(names or [])) < MIN_RECORDS:
+        report.page = "record"
+        report.reason = "running text"
+    if group is not None:
+        report.records = len(group.members)
+        report.selector = f"{group.parent.label} > {_usual(group.members)}"
+        report.links = [link for m in group.members if (link := _first_link(doc, m))][:60]
+        report.signs = _signs(group, report.links)
+        report.blank_field = _hollow(group)
+    if why is None:
+        _look_for_holders(report, doc, _empty_holders(top, scripts), top)
+    report.next_url = _next_link(doc, order)
+    if report.next_url is not None:
+        report.pages = _last_page(doc, order)
+    else:
+        report.more = _more_by_script(order, scripts)
+    report.api = _api(doc, order, scripts)
+    return report
+
+
+def _look_for_holders(report: ListingReport, doc: HtmlDoc, found: Holders, top: El) -> None:
+    """An empty place for a list, on a page whose records were not found, or are few."""
+    if report.records:
+        few = report.records < FEW_RECORDS and not report.inside
+        if few and found.sure is not None and found.sure.names & _HOLDER:
+            report.empty = found.sure.label  # a few teasers, and the list itself is empty
+        return
+    if report.page != "record":
+        holder = found.sure or found.likely
+        if holder is not None:
+            report.empty = holder.label
+        else:
+            report.frame = _frame(doc)
+        return
+    if found.sure is not None:
+        report.empty = found.sure.label
+        report.page, report.reason = "unknown", None
+        return
+    # running text, and an empty element below it: an article, or the words above a list
+    told = found.likely is not None and (found.likely.chars > 0 or found.likely.attrs.get("id"))
+    some = found.likely is not None or found.unnamed is not None
+    if told or (some and not _marked_as_article(doc, top)):
+        report.page, report.reason = "unknown", None
+
+
+def _marked_as_article(doc: HtmlDoc, top: El) -> bool:
+    if "article" in (doc.meta("og:type") or "").lower() or doc.meta("article:published_time"):
+        return True
+    return any(e.tag == "article" or e.date for e in outside_chrome(top))
+
+
+def _signs(group: Group, links: list[str]) -> list[str]:
+    signs = []
+    for link in links[:8]:
+        tail = urlsplit(link).path.rstrip("/").rsplit("/", 1)[-1]
+        if len(tail) >= 5:
+            signs.append(tail)
+    for member in group.members[:8]:
+        said = next((e.own for e in _near(member, 6) if len(e.own) >= 8), "")
+        if said:
+            signs.append(said[:40])
+    return signs
+
+
+def _first_link(doc: HtmlDoc, member: El) -> str:
+    links = [link for link in member.links if not link.startswith(("#", "javascript:", "mailto:"))]
+    return doc.absolute(links[0]) if links else ""
+
+
+def _main_chars(top: El) -> int:
+    total = 0.0
+    for element in outside_chrome(top):
+        if element.own and element.tag not in ("button", "label", "option"):
+            total += len(element.own) * _weight(element.own)
+    return int(total)
+
+
+def _inner(doc: HtmlDoc, tag: str) -> El:
+    """The elements inside every ``<template>`` or ``<noscript>`` of the page."""
+    page = doc.html[:2_000_000]
+    opened = re.compile(rf"<{tag}\b[^<>]*>", re.IGNORECASE)
+    closed = re.compile(rf"</{tag}\b", re.IGNORECASE)
+    parts: list[str] = []
+    end = 0
+    while len(parts) < MAX_TEMPLATES and (start := opened.search(page, end)):
+        last = closed.search(page, start.end())
+        if last is None:  # never closed: looking again from each one would be quadratic
+            break
+        parts.append(page[start.end() : last.start()])
+        end = last.end()
+    text = "".join(parts)
+    if "<a" not in text.lower():
+        return build(None)[0]
+    return build(LexborHTMLParser(f"<body>{text}</body>").body)[0]

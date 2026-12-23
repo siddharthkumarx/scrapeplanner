@@ -1,0 +1,252 @@
+{
+ "sites": 1000,
+ "crashed": 0,
+ "total": {
+  "right": 7037,
+  "wrong": 0,
+  "missed": 9,
+  "unsure": 76
+ },
+ "claims": {
+  "verdict": {
+   "right": 1000,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "method": {
+   "right": 653,
+   "wrong": 0,
+   "missed": 5,
+   "unsure": 5
+  },
+  "browser": {
+   "right": 647,
+   "wrong": 0,
+   "missed": 4,
+   "unsure": 6
+  },
+  "requests": {
+   "right": 589,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 59
+  },
+  "next pages": {
+   "right": 180,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "platform": {
+   "right": 657,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "feed": {
+   "right": 196,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 3
+  },
+  "robots.txt": {
+   "right": 1000,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "rate": {
+   "right": 657,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "sitemap": {
+   "right": 654,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 3
+  },
+  "anti-bot": {
+   "right": 657,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "other readers": {
+   "right": 147,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  }
+ },
+ "kinds": {
+  "a crawl-delay of a minute or more": {
+   "sites": 34,
+   "right": 68,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "forbidden by robots.txt": {
+   "sites": 72,
+   "right": 144,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  },
+  "half and half": {
+   "sites": 42,
+   "right": 375,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 12
+  },
+  "listings drawn by a script": {
+   "sites": 26,
+   "right": 238,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 2
+  },
+  "listings from the server": {
+   "sites": 91,
+   "right": 915,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 1
+  },
+  "look like a shop platform": {
+   "sites": 195,
+   "right": 1950,
+   "wrong": 0,
+   "missed": 6,
+   "unsure": 25
+  },
+  "odd addresses": {
+   "sites": 150,
+   "right": 894,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 15
+  },
+  "pages of one record": {
+   "sites": 50,
+   "right": 453,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 5
+  },
+  "shops on a platform": {
+   "sites": 169,
+   "right": 1658,
+   "wrong": 0,
+   "missed": 3,
+   "unsure": 16
+  },
+  "walls with status 200": {
+   "sites": 171,
+   "right": 342,
+   "wrong": 0,
+   "missed": 0,
+   "unsure": 0
+  }
+ },
+ "manners": {
+  "requests": 2924,
+  "most per site": 7,
+  "after a refusal": 0,
+  "elsewhere": 0,
+  "forbidden": 0,
+  "over ten": 0,
+  "too fast": 0
+ },
+ "not_right": [
+{"id": 6, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 6, "claim": "sitemap", "outcome": "unsure", "note": "not read"},
+{"id": 21, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 60, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 67, "claim": "sitemap", "outcome": "unsure", "note": "not read"},
+{"id": 74, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 77, "claim": "feed", "outcome": "unsure", "note": "not found"},
+{"id": 106, "claim": "method", "outcome": "missed", "note": "browser, right is feed_api"},
+{"id": 106, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 106, "claim": "feed", "outcome": "unsure", "note": "not found"},
+{"id": 107, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 110, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 132, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 157, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 204, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 205, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 206, "claim": "sitemap", "outcome": "unsure", "note": "not read"},
+{"id": 218, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 234, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 235, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 238, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 251, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 284, "claim": "requests", "outcome": "unsure", "note": "the first page only"},
+{"id": 289, "claim": "method", "outcome": "unsure", "note": "html with a doubt, right is browser"},
+{"id": 289, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 290, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 315, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 354, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 378, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 381, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 414, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 416, "claim": "method", "outcome": "missed", "note": "html with a doubt, right is browser"},
+{"id": 416, "claim": "browser", "outcome": "missed", "note": "not known"},
+{"id": 417, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 426, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 430, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 446, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 458, "claim": "method", "outcome": "missed", "note": "html with a doubt, right is browser"},
+{"id": 458, "claim": "browser", "outcome": "missed", "note": "not known"},
+{"id": 467, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 488, "claim": "requests", "outcome": "unsure", "note": "the first page only"},
+{"id": 488, "claim": "feed", "outcome": "unsure", "note": "not found"},
+{"id": 489, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 490, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 545, "claim": "method", "outcome": "unsure", "note": "html with a doubt, right is browser"},
+{"id": 545, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 567, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 570, "claim": "method", "outcome": "missed", "note": "html with a doubt, right is browser"},
+{"id": 570, "claim": "browser", "outcome": "missed", "note": "not known"},
+{"id": 592, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 605, "claim": "method", "outcome": "missed", "note": "html with a doubt, right is browser"},
+{"id": 605, "claim": "browser", "outcome": "missed", "note": "not known"},
+{"id": 666, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 684, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 692, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 730, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 772, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 782, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 783, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 787, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 798, "claim": "method", "outcome": "unsure", "note": "html with a doubt, right is browser"},
+{"id": 798, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 801, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 807, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 810, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 811, "claim": "method", "outcome": "unsure", "note": "html with a doubt, right is browser"},
+{"id": 811, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 813, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 840, "claim": "method", "outcome": "unsure", "note": "html with a doubt, right is browser"},
+{"id": 840, "claim": "browser", "outcome": "unsure", "note": "not known"},
+{"id": 876, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 877, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 880, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 888, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 891, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 925, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 926, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 929, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 937, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 940, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 974, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 975, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 978, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 986, "claim": "requests", "outcome": "unsure", "note": "not known"},
+{"id": 989, "claim": "requests", "outcome": "unsure", "note": "not known"}
+]
+}

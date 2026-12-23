@@ -8,7 +8,8 @@ Usage::
 
 * ``assets/hero.svg`` and ``assets/hero-still.svg``: a recorded run on a scraping practice
   site (run ``HERO_RUN``); every terminal line is produced by the real report renderer
-  (``scrapeplanner.output.terminal``) from the committed ``report.json``.
+  (``scrapeplanner.output.terminal``) from the current code's replay of the recorded
+  responses, like the output blocks of the README (``scripts/real_run.py``).
 * ``assets/ladder.svg`` and ``assets/ladder-still.svg``: the method ladder with the best
   method per site of the latest published battle run (its aggregate in ``proof/runs/``).
 * ``assets/battle.svg`` and ``proof/trend.svg`` (with stills): the latest published battle
@@ -29,9 +30,11 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # battle/, not installed
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import battle_visuals as bv
+import real_run
 import svgkit as k
 from rich.segment import Segment
 
@@ -47,9 +50,9 @@ W = 1000
 PAD = 40
 
 
-def load_report(site: str, run: str = HERO_RUN) -> Report:
-    path = ROOT / "checks" / "results" / run / site / "report.json"
-    return Report.model_validate_json(path.read_text(encoding="utf-8"))
+def load_report(site: str) -> Report:
+    """What the current code makes of the recorded responses, as in the README's blocks."""
+    return real_run.replay(site)
 
 
 def day(iso: str) -> str:
@@ -286,8 +289,8 @@ def terminal_scene(
         f"terminal types '{command}'; the report says verdict GOOD FIT, best method "
         f"{label}, platform {report.platform.name}, {report.requests_used} of "
         f"{report.max_requests} requests used. The plan lists five methods cheapest first and "
-        f"highlights {label}: about {rec:,} requests for {report.plan.items:,} records, "
-        f"against {html:,} for HTML parsing."
+        f"highlights {label}: about {rec:,} requests for {report.plan.items:,} records"
+        + (f", against {html:,} for HTML parsing." if html != rec else ".")
     )
     return canvas
 

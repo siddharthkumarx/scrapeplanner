@@ -19,9 +19,8 @@ _WINDOW_STATE = re.compile(
     r"__INITIAL_DATA__|__STATE__|__DATA__|__APP_STATE__|__SERVER_DATA__)\s*=\s*"
 )
 _NUXT2 = re.compile(r"window\.__NUXT__\s*=")
-_ANY_WINDOW = re.compile(r"\bwindow\.([A-Za-z_$][\w$]*)\s*=\s*(?=[{\[])")
-"""Any other global a page assigns a JSON literal to (a framework's or a site's own state)."""
-MIN_WINDOW_JSON_BYTES = 5_000
+_ANY_WINDOW = re.compile(r"\b(?:window\.|var\s+|let\s+|const\s+)([A-Za-z_$][\w$]*)\s*=\s*(?=[{\[])")
+"""Any other name a page assigns a JSON literal to (a framework's or a site's own state)."""
 _NEXT_FLIGHT = "self.__next_f.push("
 
 
@@ -61,34 +60,112 @@ def _locator(script: Script) -> str:
     return f"script[type={script.type}]"
 
 
-_NAME_KEYS = frozenset({"title", "name", "headline", "text"})
+_NAME_KEY = re.compile(
+    r"^(?:title|name|headline|heading|label|subject|question|text)$|(?:Title|Name|Headline)$|"
+    r"_(?:title|name|headline)$"
+)
+_MENU_KEY = re.compile(
+    r"^(?:_*id|key|uid|uuid|slug|url|uri|href|link|path|route|to|target|rel|icon|children|items|"
+    r"order|position|index|level|depth|parent|parentId|type|__typename|class(?:Name)?|active|"
+    r"selected|enabled|disabled|visible|code|locale|lang)$",
+    re.IGNORECASE,
+)
+"""All that an entry of a menu or a choice has beside its name; a record says more."""
+_NOT_RECORDS = re.compile(
+    r"nav|menu|header|footer|breadcrumb|locale|language|translation|i18n|messages|labels|words|"
+    r"countr|currenc|settings|config|options|feature|flags|experiment|analytics|social|theme|"
+    r"filters?$|facets?$|sort|routes?$|meta$|seo",
+    re.IGNORECASE,
+)
+"""Parts of a site's state that never hold its records, by their key."""
+_RECORD_KEY = re.compile(
+    r"(?:items?|products?|records?|results?|entr(?:y|ies)|jobs?|vacanc(?:y|ies)|posts?|articles?|"
+    r"offers?|events?|listings?|propert(?:y|ies)|vehicles?|books?|recipes?|rows|data)$",
+    re.IGNORECASE,
+)
+SINGLE_BYTES = 200
+"""A single object of this size is more than a widget's title."""
 MAX_WINDOW_ASSIGNMENTS = 50
-"""``window.<name> =`` assignments read per script; a page with thousands is hostile."""
+"""assignments read per script; a page with thousands is hostile."""
 
 
-def _has_records(value: Any, budget: int = 50_000) -> bool:
-    """A list of at least three objects that carry a title or name: records, not config."""
-    stack = [value]
+def _record_like(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    names = [str(key) for key in value if _NAME_KEY.search(str(key))]
+    if not names:
+        return False
+    more = [
+        key
+        for key, said in value.items()
+        if said not in (None, "", [], {}) and not isinstance(said, bool) and str(key) != names[0]
+    ]
+    return any(not _MENU_KEY.match(str(key)) for key in more)
+
+
+def _rich(value: Any) -> bool:
+    """An object of four plain values or more: a record in words this code does not know."""
+    if not isinstance(value, dict):
+        return False
+    return sum(isinstance(v, (str, int, float)) and v not in ("", None) for v in value.values()) > 3
+
+
+def _nested(value: Any) -> bool:
+    if isinstance(value, str):  # JSON packed into a string of the state
+        return len(value) >= SINGLE_BYTES and value[:1] in ("{", "[")
+    return isinstance(value, (dict, list))
+
+
+def _opened(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value)
+    except (json.JSONDecodeError, RecursionError):
+        return None
+
+
+def _size(value: Any) -> int:
+    return len(json.dumps(value, ensure_ascii=False))
+
+
+def count_records(value: Any, budget: int = 50_000) -> int:
+    """The records in a site's state: the longest list (or map) of objects with a name and
+    something said about them; 1 for a single one; 0 for settings, words or a menu. A small
+    single object counts only under a name of a record: a chat window has a title too."""
+    stack: list[tuple[Any, str]] = [(value, "")]
+    most = single = 0
     while stack and budget > 0:
         budget -= 1
-        item = stack.pop()
+        item, key = stack.pop()
+        if key and _NOT_RECORDS.search(key):
+            continue
         if isinstance(item, dict):
-            stack.extend(item.values())
+            entries = [v for v in item.values() if isinstance(v, dict)]
+            if len(entries) >= 3 and len(entries) >= 0.6 * len(item):  # objects by their id
+                most = max(most, sum(map(_record_like, entries)))
+            elif _record_like(item) and (_RECORD_KEY.search(key) or _size(item) >= SINGLE_BYTES):
+                single = 1
+            stack.extend((_opened(v), str(k)) for k, v in item.items() if _nested(v))
         elif isinstance(item, list):
-            named = [v for v in item if isinstance(v, dict) and _NAME_KEYS & set(v)]
-            if len(named) >= 3:
-                return True
-            stack.extend(item)
-    return False
+            entries = [v for v in item if isinstance(v, dict)]
+            good = sum(map(_record_like, entries))
+            if good < 2:
+                good = sum(map(_rich, entries))
+            if good >= 2:
+                most = max(most, good)
+            elif good == 1 and len(entries) == 1 and _RECORD_KEY.search(key):
+                single = 1
+            stack.extend((v, key) for v in item[:500] if isinstance(v, (dict, list)))
+    return most or single
 
 
-def _window_json(text: str, size: int) -> EmbeddedBlob | None:
-    """``window.<name> = {...}`` with a JSON literal of 5 KB or more that holds records (a
-    list of objects with a title or name): inline state a plain HTTP client can read,
-    whatever the framework (a hosted job board, a store). Configuration objects do not count."""
-    if size < MIN_WINDOW_JSON_BYTES:
-        return None
+def _window_json(text: str) -> EmbeddedBlob | None:
+    """``window.<name> = {...}`` with a JSON literal that holds records: inline state a plain
+    HTTP client can read, whatever the framework (a hosted job board, a store).
+    Configuration objects do not count."""
     decoder = json.JSONDecoder()
+    best: EmbeddedBlob | None = None
     for index, match in enumerate(_ANY_WINDOW.finditer(text)):
         if index >= MAX_WINDOW_ASSIGNMENTS:
             break
@@ -98,18 +175,99 @@ def _window_json(text: str, size: int) -> EmbeddedBlob | None:
         except (json.JSONDecodeError, RecursionError):
             continue
         end -= start
-        if end >= MIN_WINDOW_JSON_BYTES and _has_records(value):
-            return EmbeddedBlob(
+        records = count_records(value)
+        if records > (best.records or 0 if best else 0):  # the longest list of the script
+            best = EmbeddedBlob(
                 kind="json_script",
-                locator=f"window.{match.group(1)}",
+                locator=match.group(0).split("=")[0].strip(),
                 bytes=end,
+                records=records,
                 keys=_keys(value),
                 details={"format": "json"},
             )
-    return None
+    return best
 
 
-def detect(doc: HtmlDoc) -> EmbeddedStateReport:
+def _counted(value: Any) -> int | None:
+    return None if value is None else count_records(value)
+
+
+_JSON_ATTR = re.compile(r"""\sdata-[\w-]+=(?:"\s*(?:\{|\[|&#?\w+;)|'\s*[{\[])""")
+MIN_ATTRIBUTE_CHARS = 200
+
+
+def _attribute_json(doc: HtmlDoc) -> list[EmbeddedBlob]:
+    """Records as JSON in a ``data-`` attribute of the element that draws them."""
+    if not _JSON_ATTR.search(doc.html):
+        return []
+    found: list[EmbeddedBlob] = []
+    for node in doc.tree.css("body *"):
+        for name, value in node.attributes.items():
+            if not name.startswith("data-") or len(value or "") < MIN_ATTRIBUTE_CHARS:
+                continue
+            text = (value or "").strip()
+            data = _json_after(text, 0) if text[:1] in ("{", "[") else None
+            records = count_records(data) if data is not None else 0
+            if records >= 2:
+                tag = f"{node.tag}#{node.id}" if node.id else str(node.tag)
+                found.append(
+                    EmbeddedBlob(
+                        kind="json_attribute",
+                        locator=f"{tag}[{name}]",
+                        bytes=len(text.encode("utf-8")),
+                        records=records,
+                        keys=_keys(data),
+                        details={"format": "json"},
+                    )
+                )
+        if len(found) >= MAX_BLOBS:
+            break
+    return found
+
+
+_ESCAPED = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
+def _says(text: str, signs: list[str]) -> bool | None:
+    """Does a script hold the records the page shows? ``None``: the page shows none."""
+    if not signs:
+        return None
+    if any(sign in text for sign in signs):
+        return True
+    if "\\u" in text or "\\/" in text:
+        plain = _ESCAPED.sub(lambda m: chr(int(m.group(1), 16)), text).replace("\\/", "/")
+        return any(sign in plain for sign in signs)
+    return False
+
+
+def detect(doc: HtmlDoc, signs: list[str] | None = None) -> EmbeddedStateReport:
+    """``signs``: names and addresses of records the page shows (listing.signs); a state that
+    has none of them is something else, such as a widget's settings."""
+    report = _detect(doc)
+    if signs:
+        texts = {blob.locator: _source(doc, blob) for blob in report.blobs}
+        for blob in report.blobs:
+            blob.matches_page = _says(texts[blob.locator] or "", signs)
+        report.blobs.sort(key=lambda blob: blob.matches_page is False)
+    return report
+
+
+def _source(doc: HtmlDoc, blob: EmbeddedBlob) -> str:
+    """The text a blob was read from; for the parts of a flight payload, all of them."""
+    if blob.kind == "json_attribute":
+        return doc.html
+    if blob.kind == "next_flight":
+        return "".join(s.text for s in doc.scripts if _NEXT_FLIGHT in s.text)
+    name = blob.locator.removeprefix("script").lstrip("#")
+    for script in doc.scripts:
+        if (script.id and script.id == name) or (
+            not script.id and _locator(script) == blob.locator
+        ):
+            return script.text
+    return "".join(s.text for s in doc.scripts if blob.locator in s.text)
+
+
+def _detect(doc: HtmlDoc) -> EmbeddedStateReport:
     blobs: list[EmbeddedBlob] = []
     flight_chunks = 0
     flight_bytes = 0
@@ -132,6 +290,7 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                     kind="next_data",
                     locator="script#__NEXT_DATA__",
                     bytes=size,
+                    records=_counted(data),
                     keys=_keys(page_props),
                     details=details,
                 )
@@ -142,6 +301,7 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                     kind="nuxt_data",
                     locator="script#__NUXT_DATA__",
                     bytes=size,
+                    records=_counted(_json_after(text, 0)),
                     details={"format": "devalue (Nuxt 3)"},
                 )
             )
@@ -156,6 +316,7 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                     kind="nuxt_state",
                     locator="window.__NUXT__",
                     bytes=size,
+                    records=_counted(value),
                     keys=_keys(value),
                     details={"format": "json" if value is not None else "javascript (Nuxt 2)"},
                 )
@@ -169,17 +330,25 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                     kind="apollo_state" if apollo else "redux_state",
                     locator=f"window.{name}",
                     bytes=size,
+                    records=_counted(value),
                     keys=_apollo_keys(value) if apollo else _keys(value),
                     details={"format": "json" if value is not None else "javascript"},
                 )
             )
-        elif blob := _window_json(text, size):
+        elif blob := _window_json(text):
             blobs.append(blob)
-        elif script.type in ("application/json", "text/json") and size >= MIN_JSON_SCRIPT_BYTES:
+        elif script.type in ("application/json", "text/json"):
             value = _json_after(text, 0)
+            records = _counted(value)
+            if size < MIN_JSON_SCRIPT_BYTES and not records:
+                continue
             blobs.append(
                 EmbeddedBlob(
-                    kind="json_script", locator=_locator(script), bytes=size, keys=_keys(value)
+                    kind="json_script",
+                    locator=_locator(script),
+                    bytes=size,
+                    records=records,
+                    keys=_keys(value),
                 )
             )
     if flight_chunks:
@@ -191,5 +360,7 @@ def detect(doc: HtmlDoc) -> EmbeddedStateReport:
                 details={"chunks": str(flight_chunks), "format": "React Server Components"},
             )
         )
-    blobs.sort(key=lambda blob: -blob.bytes)
+    blobs.extend(_attribute_json(doc))
+    # the state that holds the records first, then by size
+    blobs.sort(key=lambda blob: (-min(blob.records or 0, 1), -blob.bytes))
     return EmbeddedStateReport(blobs=blobs[:MAX_BLOBS])

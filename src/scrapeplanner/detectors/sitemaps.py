@@ -91,7 +91,10 @@ def parse(body: bytes, *, truncated: bool = False) -> tuple[SitemapReport, list[
             report.kind = "invalid"
             report.note = "not XML"
             return report, []
+        report.broken = not report.truncated  # cut off by the site, not by this tool's cap
         report.truncated = True
+        if report.broken:
+            report.note = "the file breaks off or is not well formed: an XML parser refuses it"
     if root == "urlset":
         report.kind = "urlset"
         report.url_count = count

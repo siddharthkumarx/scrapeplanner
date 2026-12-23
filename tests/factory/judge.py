@@ -123,16 +123,20 @@ def _browser(truth: Truth, report: Report) -> Claim:
     return Claim("browser", "wrong", "needed, said not" if not raw else "not needed, said so")
 
 
-def _requests(truth: Truth, report: Report) -> Claim | None:
+def _requests(truth: Truth, report: Report, log: list[Seen]) -> Claim | None:
     method = _method(report)
     right = truth["requests"].get(method.get("name"))
     if right is None or method["name"] not in truth["works"]:
         return None
     said = method["est_requests"]
     if said is None:
-        return Claim("requests", _unsure(truth) if method["name"] == "browser" else "missed")
+        # the raw page tells it by a pager with its last page, or the sitemap record by record
+        told = (truth["way_shown"] and truth["more"] == "links") or truth["by_sitemap"]
+        return Claim("requests", "missed" if told and not limited(log) else "unsure", "not known")
     if any(value / 2 <= said <= max(value * 2, 3) for value in right):
         return Claim("requests", "right")
+    if "and no more" in " ".join(method.get("notes", [])):  # "24 records, and no more"
+        return Claim("requests", "unsure" if limited(log) else "missed", "the first page only")
     return Claim("requests", "wrong", f"{said}, right is {' or '.join(map(str, right))}")
 
 
@@ -292,7 +296,7 @@ def judge(
     if truth["page"] == "records":
         claims += [
             _browser(truth, report),
-            _requests(truth, report),
+            _requests(truth, report, log),
             _next_pages(truth, report),
             _platform(truth, report),
             _feed(truth, report, log),

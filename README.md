@@ -139,7 +139,8 @@ estimate:
   requests: 334
   hours: 0.09
 notes:
-- '3 records on the analysed page: about 334 listing pages'
+- '3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list
+  may end here'
 - 'platform not recognised: no platform-specific feed was probed'
 ```
 
@@ -205,10 +206,12 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 │                 https://web-scraping.dev/sitemap.xml                                             │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Data found ─────────────────────────────────────────────────────────────────────────────────────╮
-│ Review x5   json-ld: -                                                                           │
-│ Product x1  json-ld: name, brand, image, description, offers.lowPrice, offers.priceCurrency,     │
-│             offers.availability, aggregateRating.ratingValue                                     │
-│ Rendering   schema.org records in the HTML: Product, Review; 1,611 characters of text, 28 links  │
+│ Review x5            json-ld: -                                                                  │
+│ Product x1           json-ld: name, brand, image, description, offers.lowPrice,                  │
+│                      offers.priceCurrency, offers.availability, aggregateRating.ratingValue      │
+│ script#reviews-data  708 bytes                                                                   │
+│ Rendering            schema.org records in the HTML: Product, Review; one record in the raw HTML │
+│                      (its heading is the name in its data)                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ Risks                                                                                            │

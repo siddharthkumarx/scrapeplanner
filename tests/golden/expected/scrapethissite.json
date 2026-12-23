@@ -21,6 +21,23 @@
     "candidates": []
   },
   "input_url": "https://www.scrapethissite.com/pages/simple/",
+  "listing": {
+    "api": null,
+    "blank_field": null,
+    "checked": true,
+    "empty": null,
+    "frame": null,
+    "inside": null,
+    "main_chars": 16043,
+    "more": null,
+    "next_url": null,
+    "page": "list",
+    "pages": null,
+    "reason": null,
+    "records": 251,
+    "script_runs": true,
+    "selector": "div.container > div.col-md-4"
+  },
   "max_requests": 10,
   "page": {
     "bytes": 203728,
@@ -30,9 +47,12 @@
     "lang": "en",
     "status": 200,
     "title": "Countries of the World: A Simple Example | Scrape This Site | A public sandbox for learning web scraping",
-    "url": "https://www.scrapethissite.com/pages/simple/"
+    "url": "https://www.scrapethissite.com/pages/simple/",
+    "wall": null,
+    "wall_reason": null
   },
   "plan": {
+    "check_first": null,
     "items": 1000,
     "methods": [
       {
@@ -69,16 +89,16 @@
         "usable": false
       },
       {
-        "est_hours": 0.28,
-        "est_requests": 1000,
+        "est_hours": 0.0,
+        "est_requests": 4,
         "fields": [],
         "name": "html",
         "notes": [
-          "one detail page per record; URLs from listing pages (count not measured)",
+          "251 records on the analysed page: about 4 listing pages; no link to a next page was seen, so the list may end here",
           "selectors break on redesigns; prefer the methods above when usable"
         ],
         "partial": false,
-        "summary": "CSS selectors on server-rendered HTML (18,132 chars of text)",
+        "summary": "CSS selectors on server-rendered HTML (div.container > div.col-md-4)",
         "urls": [
           "https://www.scrapethissite.com/pages/simple/"
         ],
@@ -119,7 +139,8 @@
     "evidence": [],
     "frameworks": [],
     "generator": null,
-    "name": "unknown"
+    "name": "unknown",
+    "trace": null
   },
   "rendering": {
     "app_shell": false,
@@ -128,7 +149,7 @@
     "links": 7,
     "noscript_warning": false,
     "reasons": [
-      "18,132 characters of text, 7 links"
+      "251 records in the raw HTML (div.container > div.col-md-4)"
     ],
     "script_bytes": 2387,
     "text_chars": 18132,
@@ -179,6 +200,7 @@
   "schema_version": "1",
   "site": "www.scrapethissite.com",
   "sitemap": {
+    "broken": false,
     "child": null,
     "child_sitemaps": null,
     "fetched": true,
@@ -186,6 +208,7 @@
     "newest_lastmod": null,
     "note": "HTTP 404",
     "oldest_lastmod": null,
+    "other_host": null,
     "sample_urls": [],
     "source": "default",
     "status": 404,

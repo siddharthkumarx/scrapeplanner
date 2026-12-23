@@ -120,6 +120,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "PLC0415"]
 "tests/factory/**" = ["T201", "RUF001"]  # prints its tables; sites in ten languages
+"src/scrapeplanner/detectors/listing.py" = ["RUF001"]  # signs in the languages of the web
+"src/scrapeplanner/detectors/wall.py" = ["RUF001"]
 "scripts/**" = ["T201"]
 "checks/**" = ["T201"]
 "battle/**" = ["T201"]

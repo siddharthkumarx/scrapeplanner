@@ -6,7 +6,6 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from scrapeplanner import config
 from scrapeplanner.models import RobotsReport
 
 if TYPE_CHECKING:
@@ -33,8 +32,6 @@ def build_report(robots_url: str, robots: HostRobots | None, urls: Iterable[str]
         report.paths.setdefault(_path_key(url), robots.allowed(url))
     if robots.parser is not None:
         report.crawl_delay = robots.crawl_delay
-        rate = robots.parser.request_rate(config.UA_TOKEN)
-        if rate is not None:
-            report.request_rate = f"{rate.requests}/{rate.seconds}s"
+        report.request_rate = robots.request_rate
         report.sitemaps = [str(url) for url in robots.parser.sitemaps]
     return report

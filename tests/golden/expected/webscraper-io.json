@@ -11,6 +11,23 @@
     "candidates": []
   },
   "input_url": "https://webscraper.io/test-sites/e-commerce/allinone",
+  "listing": {
+    "api": null,
+    "blank_field": null,
+    "checked": true,
+    "empty": null,
+    "frame": null,
+    "inside": null,
+    "main_chars": 553,
+    "more": null,
+    "next_url": null,
+    "page": "list",
+    "pages": null,
+    "reason": null,
+    "records": 3,
+    "script_runs": true,
+    "selector": "div.row > div.col-md-4"
+  },
   "max_requests": 10,
   "page": {
     "bytes": 30199,
@@ -20,9 +37,12 @@
     "lang": "en",
     "status": 200,
     "title": "Allinone | Web Scraper Test Sites",
-    "url": "https://webscraper.io/test-sites/e-commerce/allinone"
+    "url": "https://webscraper.io/test-sites/e-commerce/allinone",
+    "wall": null,
+    "wall_reason": null
   },
   "plan": {
+    "check_first": null,
     "items": 1000,
     "methods": [
       {
@@ -48,7 +68,7 @@
         ],
         "name": "structured_data",
         "notes": [
-          "3 records on the analysed page: about 334 listing pages"
+          "3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list may end here"
         ],
         "partial": false,
         "summary": "Product in microdata (3 on the page)",
@@ -69,20 +89,18 @@
         "usable": false
       },
       {
-        "est_hours": 0.28,
-        "est_requests": 1009,
+        "est_hours": 0.09,
+        "est_requests": 334,
         "fields": [],
         "name": "html",
         "notes": [
-          "one detail page per record; URLs from the sitemap (~133 per file)",
+          "3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list may end here",
           "selectors break on redesigns; prefer the methods above when usable"
         ],
         "partial": false,
-        "summary": "CSS selectors on server-rendered HTML (1,346 chars of text)",
+        "summary": "CSS selectors on server-rendered HTML (div.row > div.col-md-4)",
         "urls": [
-          "https://webscraper.io/",
-          "https://webscraper.io/web-scraper-extension",
-          "https://webscraper.io/pricing"
+          "https://webscraper.io/test-sites/e-commerce/allinone"
         ],
         "usable": true
       },
@@ -120,7 +138,8 @@
     "evidence": [],
     "frameworks": [],
     "generator": null,
-    "name": "unknown"
+    "name": "unknown",
+    "trace": null
   },
   "rendering": {
     "app_shell": false,
@@ -130,7 +149,7 @@
     "noscript_warning": false,
     "reasons": [
       "schema.org records in the HTML: Product",
-      "1,346 characters of text, 52 links"
+      "3 records in the raw HTML (div.row > div.col-md-4)"
     ],
     "script_bytes": 2259,
     "text_chars": 1346,
@@ -192,7 +211,9 @@
   "schema_version": "1",
   "site": "webscraper.io",
   "sitemap": {
+    "broken": false,
     "child": {
+      "broken": false,
       "child": null,
       "child_sitemaps": null,
       "fetched": true,
@@ -200,6 +221,7 @@
       "newest_lastmod": null,
       "note": null,
       "oldest_lastmod": null,
+      "other_host": null,
       "sample_urls": [
         "https://webscraper.io/",
         "https://webscraper.io/web-scraper-extension",
@@ -220,6 +242,7 @@
     "newest_lastmod": "2026-10-27",
     "note": null,
     "oldest_lastmod": "2026-10-27",
+    "other_host": null,
     "sample_urls": [
       "https://webscraper.io/pages_sitemap.xml",
       "https://webscraper.io/blog_sitemap.xml",
@@ -239,6 +262,7 @@
     "items": [
       {
         "count": 3,
+        "entries": null,
         "fields": [
           "name",
           "image",
@@ -246,6 +270,7 @@
           "offers.price",
           "offers.priceCurrency"
         ],
+        "nested": 0,
         "sample": {
           "name": "/test-sites/e-commerce/allinone/product/22",
           "offers.price": "$107.99",

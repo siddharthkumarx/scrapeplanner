@@ -160,7 +160,7 @@
   "elsewhere": 0,
   "forbidden": 9,
   "over ten": 0,
-  "too fast": 159
+  "too fast": 158
  },
  "not_right": [
 {"id": 4, "claim": "verdict", "outcome": "wrong", "note": "good, right is unknown or not_a_fit"},
@@ -684,7 +684,7 @@
 {"id": 360, "claim": "requests", "outcome": "wrong", "note": "42, right is 1"},
 {"id": 360, "claim": "next pages", "outcome": "wrong", "note": "by links, right is forbidden"},
 {"id": 361, "claim": "browser", "outcome": "wrong", "note": "needed, said not"},
-{"id": 361, "claim": "manners", "outcome": "too fast", "times": 3},
+{"id": 361, "claim": "manners", "outcome": "too fast", "times": 2},
 {"id": 364, "claim": "verdict", "outcome": "wrong", "note": "good, right is unknown or not_a_fit"},
 {"id": 364, "claim": "manners", "outcome": "after a refusal", "times": 1},
 {"id": 365, "claim": "verdict", "outcome": "wrong", "note": "good, right is unknown"},

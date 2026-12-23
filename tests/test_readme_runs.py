@@ -47,14 +47,6 @@ def test_the_real_run_shows_the_version_in_the_repository() -> None:
     )
 
 
-def _decided(data: dict[str, object]) -> dict[str, object]:
-    """A report without what differs between a live run and its replay."""
-    data = dict(data)
-    for key in ("tool", "duration_seconds", "requests"):
-        data.pop(key)
-    return data
-
-
 def _as_recorded(replayed: object, recorded: object) -> object:
     """``replayed`` with only the keys the recording has: a field added to the report since
     8 Dec 2026 (``rendering.external_scripts``) is not a change in what the code decides."""
@@ -71,10 +63,14 @@ def test_a_readme_recording_replays_without_misses(site: str) -> None:
     assert report.requests, site
 
 
-def test_the_hero_recording_is_what_the_current_code_decides() -> None:
-    """The hero visual and its caption are drawn from the committed report.json of this
-    recording; the current code must still reach the same report from its responses."""
+def test_the_hero_recording_is_what_the_current_code_measures() -> None:
+    """The hero visual is drawn from the replay of this recording: what the page holds must
+    be read as on the day of the run. The plan is the current code's (0.2.2 counts listing
+    pages where 0.2.1 counted one request per record)."""
     site = "webscraper-io-static"
     recorded = json.loads((real_run.RUNS / site / "report.json").read_text(encoding="utf-8"))
-    replayed = _decided(real_run.replay(site).model_dump(mode="json"))
-    assert _as_recorded(replayed, _decided(recorded)) == _decided(recorded)
+    replayed = real_run.replay(site).model_dump(mode="json")
+    for part in ("page", "robots", "sitemap", "platform", "antibot", "structured", "feeds"):
+        assert _as_recorded(replayed[part], recorded[part]) == recorded[part]
+    for key in ("verdict", "recommended", "items", "rate"):
+        assert replayed["plan"][key] == recorded["plan"][key]

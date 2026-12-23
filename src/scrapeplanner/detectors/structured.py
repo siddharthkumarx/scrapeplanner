@@ -143,6 +143,8 @@ SAMPLE_FIELDS = frozenset(
     }
 )
 SAMPLE_MAX_CHARS = 80
+NAME_FIELDS = ("name", "headline", "title")
+MAX_NAMES = 60
 _TRAILING_COMMA = re.compile(r",\s*([}\]])")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -174,25 +176,42 @@ MAX_JSON_DEPTH = 100
 thousands of levels deep, and a recursive walk then overflowed the stack (audit P-17)."""
 
 
-def _walk_typed(node: Any) -> Iterator[tuple[str, dict[str, Any]]]:
+LIST_TYPES = frozenset({"ItemList", "OfferCatalog"})
+PLACE_TYPES = frozenset(
+    {"LocalBusiness", "Store", "Restaurant", "Hotel", "LodgingBusiness", "Place", "Residence"}
+)
+"""A business or a place: on most pages the site's own card, not one of its records."""
+Typed = tuple[str, dict[str, Any], bool]
+"""(type, the item, whether it stands inside another record)."""
+
+
+def _is_whole(name: str) -> bool:
+    """What stands inside an item of this type is a part of it: a product's variants. A list
+    and a shop hold records of their own."""
+    return name in KEY_TYPES and name not in LIST_TYPES and name not in PLACE_TYPES
+
+
+def _walk_typed(node: Any) -> Iterator[Typed]:
     """Every dict with an @type, depth first, including @graph members. Iterative, and
     no deeper than ``MAX_JSON_DEPTH``."""
-    stack: list[tuple[Any, int]] = [(node, 0)]
+    stack: list[tuple[Any, int, bool]] = [(node, 0, False)]
     while stack:
-        current, depth = stack.pop()
+        current, depth, nested = stack.pop()
         if depth > MAX_JSON_DEPTH:
             continue
         if isinstance(current, list):
-            stack.extend((item, depth + 1) for item in reversed(current))
+            stack.extend((item, depth + 1, nested) for item in reversed(current))
         elif isinstance(current, dict):
-            for name in _type_names(current.get("@type")):
-                yield name, current
+            names = _type_names(current.get("@type"))
+            for name in names:
+                yield name, current, nested
+            inside = nested or any(map(_is_whole, names))
             children = [
                 value
                 for key, value in current.items()
                 if key != "@context" and isinstance(value, (dict, list))
             ]
-            stack.extend((value, depth + 1) for value in reversed(children))
+            stack.extend((value, depth + 1, inside) for value in reversed(children))
 
 
 def _get(item: dict[str, Any], path: str) -> Any:
@@ -240,8 +259,9 @@ def _microdata_value(node: LexborNode) -> str:
     return node.text(deep=True)
 
 
-def _microdata_items(doc: HtmlDoc) -> list[tuple[list[str], dict[str, Any], bool]]:
-    """Return (types, properties, is_top_level) for each itemscope element."""
+def _microdata_items(doc: HtmlDoc) -> list[tuple[list[str], dict[str, Any], bool, bool]]:
+    """Return (types, properties, is_top_level, is_inside_a_record) for each itemscope
+    element."""
     scopes: dict[int, tuple[LexborNode, dict[str, Any]]] = {}
     for node in doc.tree.css("[itemscope]"):
         scopes[node.mem_id] = (node, {})
@@ -266,12 +286,23 @@ def _microdata_items(doc: HtmlDoc) -> list[tuple[list[str], dict[str, Any], bool
         for name in names:
             scopes[scope_id][1].setdefault(name, value)
 
+    def types_of(node: LexborNode) -> list[str]:
+        return _type_names((node.attributes.get("itemtype") or "").split())
+
     items = []
     for node, props in scopes.values():
-        types = _type_names((node.attributes.get("itemtype") or "").split())
+        types = types_of(node)
         if types:
-            items.append((types, props, "itemprop" not in node.attributes))
+            holder = owner(node)
+            around = types_of(scopes[holder][0]) if holder is not None else []
+            nested = any(map(_is_whole, around))
+            items.append((types, props, "itemprop" not in node.attributes, nested))
     return items
+
+
+def _entries(item: dict[str, Any]) -> int:
+    listed = item.get("itemListElement")
+    return len(listed) if isinstance(listed, list) else int(listed is not None)
 
 
 # -- report ----------------------------------------------------------------
@@ -280,12 +311,18 @@ def _microdata_items(doc: HtmlDoc) -> list[tuple[list[str], dict[str, Any], bool
 def _summarise(
     report: StructuredDataReport,
     source: str,
-    typed: list[tuple[str, dict[str, Any]]],
+    typed: list[Typed],
 ) -> None:
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for name, item in typed:
+    inside: dict[str, int] = {}
+    for name, item, nested in typed:
         report.types[name] = report.types.get(name, 0) + 1
         grouped.setdefault(name, []).append(item)
+        inside[name] = inside.get(name, 0) + nested
+        if name in KEY_TYPES and not nested and len(report.names) < MAX_NAMES:
+            called = next((v for key in NAME_FIELDS if _present(v := _get(item, key))), None)
+            if called is not None and name not in LIST_TYPES:
+                report.names.append(_as_text(called))
     for name, items in grouped.items():
         if name not in KEY_TYPES:
             continue
@@ -302,6 +339,8 @@ def _summarise(
                 type=name,
                 source=source,  # type: ignore[arg-type]
                 count=len(items),
+                nested=inside[name],
+                entries=max(map(_entries, items)) if name in LIST_TYPES else None,
                 fields=present,
                 sample=sample,
             )
@@ -310,7 +349,7 @@ def _summarise(
 
 def detect(doc: HtmlDoc) -> StructuredDataReport:
     report = StructuredDataReport()
-    typed: list[tuple[str, dict[str, Any]]] = []
+    typed: list[Typed] = []
     for script in doc.scripts:
         if script.type != "application/ld+json":
             continue
@@ -327,8 +366,8 @@ def detect(doc: HtmlDoc) -> StructuredDataReport:
     _summarise(report, "json-ld", typed)
 
     micro = _microdata_items(doc)
-    report.microdata_items = sum(1 for _, _, top in micro if top)
-    micro_typed = [(name, props) for types, props, _ in micro for name in types]
+    report.microdata_items = sum(1 for _, _, top, _ in micro if top)
+    micro_typed = [(name, props, nested) for types, props, _, nested in micro for name in types]
     _summarise(report, "microdata", micro_typed)
 
     order = {name: index for index, name in enumerate(sorted(report.types))}

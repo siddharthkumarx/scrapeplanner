@@ -60,7 +60,8 @@
             "nuxt_state",
             "apollo_state",
             "redux_state",
-            "json_script"
+            "json_script",
+            "json_attribute"
           ],
           "title": "Kind",
           "type": "string"
@@ -68,6 +69,30 @@
         "locator": {
           "title": "Locator",
           "type": "string"
+        },
+        "matches_page": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matches Page"
+        },
+        "records": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Records"
         }
       },
       "required": [
@@ -145,6 +170,18 @@
           "title": "Kind",
           "type": "string"
         },
+        "matches_page": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matches Page"
+        },
         "note": {
           "anyOf": [
             {
@@ -219,6 +256,178 @@
         }
       },
       "title": "FeedsReport",
+      "type": "object"
+    },
+    "ListingReport": {
+      "additionalProperties": false,
+      "description": "The page's records in its raw HTML, and how a list of them goes on.",
+      "properties": {
+        "api": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api"
+        },
+        "blank_field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blank Field"
+        },
+        "checked": {
+          "default": false,
+          "title": "Checked",
+          "type": "boolean"
+        },
+        "empty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty"
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame"
+        },
+        "inside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inside"
+        },
+        "links": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "main_chars": {
+          "default": 0,
+          "title": "Main Chars",
+          "type": "integer"
+        },
+        "more": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "More"
+        },
+        "next_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Url"
+        },
+        "page": {
+          "default": "unknown",
+          "enum": [
+            "list",
+            "record",
+            "unknown"
+          ],
+          "title": "Page",
+          "type": "string"
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pages"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "records": {
+          "default": 0,
+          "title": "Records",
+          "type": "integer"
+        },
+        "script_runs": {
+          "default": false,
+          "title": "Script Runs",
+          "type": "boolean"
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selector"
+        },
+        "signs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Signs",
+          "type": "array"
+        }
+      },
+      "title": "ListingReport",
       "type": "object"
     },
     "MethodPlan": {
@@ -378,6 +587,41 @@
         "url": {
           "title": "Url",
           "type": "string"
+        },
+        "wall": {
+          "anyOf": [
+            {
+              "enum": [
+                "not_found",
+                "refusal",
+                "login",
+                "consent",
+                "country",
+                "age",
+                "queue",
+                "moved",
+                "nothing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall"
+        },
+        "wall_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Reason"
         }
       },
       "required": [
@@ -389,6 +633,18 @@
     "Plan": {
       "additionalProperties": false,
       "properties": {
+        "check_first": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check First"
+        },
         "items": {
           "title": "Items",
           "type": "integer"
@@ -542,6 +798,18 @@
           ],
           "title": "Name",
           "type": "string"
+        },
+        "trace": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace"
         }
       },
       "title": "PlatformReport",
@@ -796,6 +1064,11 @@
     "SitemapReport": {
       "additionalProperties": false,
       "properties": {
+        "broken": {
+          "default": false,
+          "title": "Broken",
+          "type": "boolean"
+        },
         "child": {
           "anyOf": [
             {
@@ -876,6 +1149,18 @@
           ],
           "default": null,
           "title": "Oldest Lastmod"
+        },
+        "other_host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Other Host"
         },
         "sample_urls": {
           "items": {
@@ -1041,6 +1326,13 @@
           "title": "Microdata Items",
           "type": "integer"
         },
+        "names": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Names",
+          "type": "array"
+        },
         "types": {
           "additionalProperties": {
             "type": "integer"
@@ -1059,12 +1351,29 @@
           "title": "Count",
           "type": "integer"
         },
+        "entries": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entries"
+        },
         "fields": {
           "items": {
             "type": "string"
           },
           "title": "Fields",
           "type": "array"
+        },
+        "nested": {
+          "default": 0,
+          "title": "Nested",
+          "type": "integer"
         },
         "sample": {
           "additionalProperties": {
@@ -1185,6 +1494,9 @@
     "input_url": {
       "title": "Input Url",
       "type": "string"
+    },
+    "listing": {
+      "$ref": "#/$defs/ListingReport"
     },
     "max_requests": {
       "title": "Max Requests",

@@ -79,6 +79,12 @@ def _fmt_hours(hours: float | None) -> str:
     return f"{hours:.1f} h"
 
 
+def _rendering(report: Report) -> str:
+    if report.rendering.verdict == "unknown" and report.page.fetched:
+        return "not clear: no records seen in the raw HTML"
+    return RENDER_LABELS[report.rendering.verdict]
+
+
 def _summary(report: Report) -> Table:
     plan = report.plan
     label, style = VERDICT_STYLE[plan.verdict]
@@ -90,7 +96,7 @@ def _summary(report: Report) -> Table:
         ("Best method", METHOD_LABELS[plan.recommended] if plan.recommended else "none"),
         ("Platform", describe(report.platform)),
         ("Anti-bot", antibot or "none seen"),
-        ("Rendering", RENDER_LABELS[report.rendering.verdict]),
+        ("Rendering", _rendering(report)),
         (
             "Polite rate",
             f"1 request every {plan.rate.delay_seconds:g}s"
@@ -196,7 +202,11 @@ def _robots(report: Report) -> Table:
     sitemap = report.sitemap
     if sitemap.url:
         if sitemap.kind == "urlset":
-            what = f"{sitemap.url_count:,} URLs" + (" (truncated)" if sitemap.truncated else "")
+            what = f"{sitemap.url_count:,} URLs" + (
+                " (truncated)" if sitemap.truncated and not sitemap.broken else ""
+            )
+            if sitemap.note:
+                what += f" ({sitemap.note})"
         elif sitemap.kind == "sitemapindex":
             what = f"index of {sitemap.child_sitemaps:,} sitemaps"
         else:
@@ -208,6 +218,8 @@ def _robots(report: Report) -> Table:
         if child is not None:
             if child.url_count is not None:
                 child_text = f"{child.url_count:,} URLs"
+                if child.note:
+                    child_text += f" ({child.note})"
                 if child.newest_lastmod:
                     child_text += f", newest lastmod {child.newest_lastmod}"
             else:

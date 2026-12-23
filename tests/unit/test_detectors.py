@@ -302,7 +302,8 @@ def test_rendering_verdicts() -> None:
     assert _render("<body>" + "<p>word </p>" * 200 + "</body>") == "raw_html"
     shell = '<body><div id="root"></div><script>' + "x" * 20000 + "</script></body>"
     assert _render(shell) == "browser_likely"
-    state = json.dumps({"props": {"pageProps": {"x": "y" * 8000}}})
+    rows = [{"title": f"Lamp {i}", "price": "9.90"} for i in range(200)]
+    state = json.dumps({"props": {"pageProps": {"x": rows}}})
     next_shell = (
         '<body><div id="__next"></div>'
         f'<script id="__NEXT_DATA__" type="application/json">{state}</script></body>'

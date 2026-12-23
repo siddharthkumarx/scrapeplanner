@@ -30,10 +30,12 @@ from scrapeplanner.detectors import (
     content,
     embedded,
     feeds,
+    listing,
     platform,
     rendering,
     robots,
     structured,
+    wall,
 )
 from scrapeplanner.detectors import sitemaps as sitemap_detector
 from scrapeplanner.fetch import (
@@ -51,6 +53,7 @@ from scrapeplanner.models import (
     EmbeddedStateReport,
     FeedCandidate,
     FeedsReport,
+    ListingReport,
     PageInfo,
     PlatformReport,
     RenderingReport,
@@ -102,6 +105,33 @@ def _proxy_note() -> str:
     )
 
 
+def _other_host(report: SitemapReport, base: str) -> str | None:
+    """The host of the sitemap's addresses when none of them is on this site."""
+    own = (urlsplit(base).hostname or "").removeprefix("www.")
+    hosts = [
+        (urlsplit(url).hostname or "").removeprefix("www.")
+        for url in report.sample_urls
+        if host_key(url)
+    ]
+    for host in hosts:
+        if host == own or host.endswith(f".{own}") or own.endswith(f".{host}"):
+            return None
+    return hosts[0] if hosts else None
+
+
+def _differs(page: FetchedPage, doc: HtmlDoc) -> list[str]:
+    """Who gets another page at the same address, as the answer itself says."""
+    vary = {part.strip().lower() for part in page.headers.get("vary", "").split(",")}
+    found = []
+    if "user-agent" in vary or any(
+        link.rel == "alternate" and "max-width" in link.media for link in doc.links
+    ):
+        found.append("phone")
+    if "accept-language" in vary:
+        found.append("language")
+    return found
+
+
 def _child_hints(platform_report: PlatformReport, key_types: list[str]) -> tuple[str, ...]:
     if platform_report.name in ("shopify", "woocommerce", "magento", "bigcommerce"):
         return _CHILD_HINTS["commerce"]
@@ -125,6 +155,7 @@ class _Run:
         """What a served page is: a web page, data, or a file."""
         self.advice = ""
         """What to do next when nothing could be read."""
+        self.listing = ListingReport()
 
     def get(self, url: str, purpose: str) -> FetchedPage | None:
         """Fetch, translating refusals into ``None`` (they are already logged)."""
@@ -217,6 +248,9 @@ class _Run:
             report.note = f"HTTP {page.status}"
             return report, []
         parsed, children = sitemap_detector.parse(page.body, truncated=page.truncated)
+        parsed.other_host = _other_host(parsed, self.base)
+        if parsed.other_host:
+            parsed.note = f"its addresses are on another host ({parsed.other_host})"
         merged = parsed.model_copy(
             update={
                 "url": report.url,
@@ -277,7 +311,28 @@ class _Run:
             result.status = "blocked"
         elif page.truncated and result.status == "invalid":
             result.note = "response larger than the 5 MB cap; not parsed"
+        if result.status == "ok" and self.doc is not None and self.listing.page == "list":
+            result.matches_page = feeds.same_records(
+                result.kind, page.text, self.listing.links, self.doc.visible_text
+            )
         return result
+
+    def look_for_wall(self, *, records: bool) -> None:
+        """A login form, a refusal or a "not found" in place of the page: name it, and ask
+        the site for nothing more."""
+        if self.doc is None or self.fetcher.stopped is not None:
+            return
+        found = wall.detect(self.doc, self.listing, records=records)
+        if found is None:
+            return
+        self.page_info.wall = found.name
+        self.page_info.wall_reason = found.reason
+        if found.name == "refusal":
+            self.fetcher.stopped = StopInfo(
+                reason="blocked",
+                url=self.base,
+                detail=f"the site refused the page, with HTTP 200: {found.reason}",
+            )
 
     def _why_skipped(self, url: str) -> str | None:
         for skipped in reversed(self.fetcher.skipped):
@@ -338,10 +393,16 @@ def analyze(
                 requested_url=url if redirected else None,
             )
             structured_report = structured.detect(run.doc)
-            embedded_report = embedded.detect(run.doc)
+            run.listing = listing.detect(run.doc, structured_report.names)
+            embedded_report = embedded.detect(run.doc, run.listing.signs)
             rendering_report = rendering.detect(
-                run.doc, structured_report, embedded_report, platform_report
+                run.doc, structured_report, embedded_report, platform_report, run.listing
             )
+            has_data = bool(
+                rendering.record_types(structured_report, run.listing)
+                or rendering.data_blobs(embedded_report)
+            )
+            run.look_for_wall(records=has_data)
             stop = fetcher.stopped
             if stop is not None and stop.url == run.page.final_url:
                 # The "page" was a block or challenge page: nothing of the site to look at.
@@ -359,7 +420,7 @@ def analyze(
         own_feed = run.own_feed()
         if own_feed is not None:
             candidates = [own_feed]
-        elif run.page is not None and run.doc is not None:
+        elif run.page is not None and run.doc is not None and run.page_info.wall is None:
             candidates = feeds.candidates(platform_report, run.doc, run.base, requested_url=url)
             probed: list[FeedCandidate] = []
             if candidates and candidates[0].kind in WHOLE_SET_FEEDS:
@@ -392,6 +453,18 @@ def analyze(
                 hints = _child_hints(platform_report, structured_report.key_types)
                 run.fetch_child_sitemap(sitemap_report, children, hints)
             candidates = probed
+            proof = platform.needs_proof(platform_report)
+            if proof is not None and not any(
+                c.kind == proof and c.status == "ok" for c in candidates
+            ):
+                # one sign of a platform, and its own feed does not answer: not that platform
+                platform_report = platform.detect(
+                    run.page.headers,
+                    run.page.cookie_names,
+                    run.doc,
+                    requested_url=url if run.page.final_url != url else None,
+                    disproved=platform_report.name,
+                )
 
         origin = host_key(run.base)
         used_urls = [run.base]
@@ -435,6 +508,9 @@ def analyze(
                 file=run.content.label if run.content and run.content.kind == "file" else "",
                 cut=run.page is not None and run.page.truncated,
                 advice=run.advice,
+                listing=run.listing,
+                allowed=lambda target: fetcher.is_allowed(target) is not False,
+                differs=_differs(run.page, run.doc) if run.page and run.doc else [],
             )
         )
         return Report(
@@ -457,5 +533,6 @@ def analyze(
             embedded=embedded_report,
             rendering=rendering_report,
             feeds=FeedsReport(candidates=candidates),
+            listing=run.listing,
             plan=plan,
         )

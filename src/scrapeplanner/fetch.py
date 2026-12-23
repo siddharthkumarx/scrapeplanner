@@ -5,7 +5,8 @@ Guarantees, per run:
 * robots.txt of a host is read before any other URL on that host, and every
   URL is checked against it for our user agent;
 * at most ``max_requests`` requests in total, counting each redirect hop;
-* at least ``delay`` seconds (or the robots.txt crawl-delay) between requests;
+* at least ``delay`` seconds between requests, or what robots.txt asks for (crawl-delay,
+  request-rate);
 * the first block or challenge stops the run; later calls raise ``BlockedError``;
 * a request is cut off after a wall-clock deadline, and the run stops sending once its
   network time is spent;
@@ -184,6 +185,18 @@ def decode_body(body: bytes, content_type: str) -> str:
     return body.decode("utf-8", errors="replace")
 
 
+_HTML_START = re.compile(r"\s*(?:<!--.{0,2000}?-->\s*)*<(?:!doctype\s+html|html)\b", re.I | re.S)
+
+
+def decode_robots(body: bytes) -> str:
+    """robots.txt is UTF-8 (RFC 9309, 2.3), whatever charset the server names. A byte order
+    mark is not part of the first line: read as if it were, ``User-agent: *`` was no line at
+    all and its rules were lost. A file in UTF-16 is read too: its rules are meant."""
+    if body.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return body.decode("utf-16", errors="replace")
+    return body.decode("utf-8-sig", errors="replace")
+
+
 @dataclass
 class HostRobots:
     """robots.txt state for one host."""
@@ -212,6 +225,19 @@ class HostRobots:
             return None
         value = self.parser.crawl_delay(config.UA_TOKEN)
         return float(value) if value is not None else None
+
+    @property
+    def request_rate(self) -> str | None:
+        """``Request-rate`` as "requests/seconds s", such as ``1/5s``."""
+        rate = self.parser.request_rate(config.UA_TOKEN) if self.parser else None
+        return f"{rate.requests}/{rate.seconds}s" if rate is not None else None
+
+    @property
+    def pace(self) -> float:
+        """Seconds between two requests that this host asks for, by either field."""
+        rate = self.parser.request_rate(config.UA_TOKEN) if self.parser else None
+        per = rate.seconds / rate.requests if rate is not None and rate.requests > 0 else 0.0
+        return max(self.crawl_delay or 0.0, per)
 
 
 def host_key(url: str) -> str:
@@ -295,8 +321,7 @@ class PoliteFetcher:
 
     def delay_for(self, url: str) -> float:
         robots = self.robots.get(host_key(url))
-        crawl_delay = robots.crawl_delay if robots else None
-        return max(self.base_delay, crawl_delay or 0.0)
+        return max(self.base_delay, robots.pace if robots else 0.0)
 
     def is_allowed(self, url: str) -> bool | None:
         """robots.txt verdict for ``url``; ``None`` if that host's robots is not loaded."""
@@ -330,12 +355,14 @@ class PoliteFetcher:
         else:
             state = self._robots_from_response(robots_url, page)
         self.robots[key] = state
-        delay = state.crawl_delay
-        if delay is not None and delay > config.MAX_CRAWL_DELAY:
+        if state.pace > config.MAX_CRAWL_DELAY:
+            asked = f"crawl-delay {state.crawl_delay:g}s" if state.crawl_delay else ""
+            if state.pace > (state.crawl_delay or 0.0):
+                asked = f"request-rate {state.request_rate}"
             self.stopped = StopInfo(
                 reason="crawl_delay",
                 url=robots_url,
-                detail=f"crawl-delay {delay:g}s is above the {config.MAX_CRAWL_DELAY:g}s cap",
+                detail=f"{asked} is above the {config.MAX_CRAWL_DELAY:g}s cap",
             )
         return state
 
@@ -350,8 +377,8 @@ class PoliteFetcher:
     def _robots_from_response(self, robots_url: str, page: FetchedPage) -> HostRobots:
         status = page.status
         if 200 <= status < 300:
-            text = decode_body(page.body, page.headers.get("content-type", ""))
-            if "html" in page.content_type and "<html" in text[:2000].lower():
+            text = decode_robots(page.body)
+            if _HTML_START.match(text):  # whatever type it is sent as
                 return HostRobots(
                     robots_url, status, None, False, note="robots.txt served HTML; no rules"
                 )

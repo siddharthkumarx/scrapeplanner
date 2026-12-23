@@ -178,6 +178,41 @@ def test_a_hostile_error_page_is_read_in_bounded_time() -> None:
     assert time.perf_counter() - start < 1.0
 
 
+MANY = 1_500_000
+HOSTILE = {
+    "cards": '<div class="c"><a href="/p/1">Lamp one here</a><b>19 €</b></div>',
+    "empty boxes": '<div id="a1"></div>',
+    "open templates": '<template><a href="/x">',
+    "page links": '<a href="?page=2">2</a>',
+    "attributes": '<p data-x="[1,2,3,' + "4," * 120 + '5]">',
+    "currency signs": "€ ",
+    "refresh": '<meta http-equiv="refresh" content="  ;;;; url url">',
+}
+
+
+@pytest.mark.parametrize("piece", HOSTILE.values(), ids=HOSTILE.keys())
+def test_a_page_of_one_thing_repeated_is_read_in_bounded_time(piece: str) -> None:
+    script = "<script>" + "a1 innerHTML 'a1' " * 2000 + "</script>"
+    body = f"<html><body>{piece * (MANY // len(piece))}{script}</body></html>"
+    routes: dict[str, Route] = {
+        "https://shop.test/robots.txt": ROBOTS_OK,
+        "https://shop.test/": (200, HTML, body),
+    }
+    start = time.perf_counter()
+    run(routes)
+    assert time.perf_counter() - start < 5.0
+
+
+def test_numbers_no_page_has_do_not_end_the_run() -> None:
+    links = f'<a href="?page=²">2</a><a href="?page={"9" * 5000}">Next</a>'
+    head = f'<meta http-equiv="refresh" content="{"9" * 5000}; url=/x">'
+    routes: dict[str, Route] = {
+        "https://shop.test/robots.txt": ROBOTS_OK,
+        "https://shop.test/": (200, HTML, f"<html><head>{head}</head><body>{links}</body></html>"),
+    }
+    assert run(routes).plan.verdict in ("unknown", "caution")
+
+
 def test_nested_microdata_is_read_in_bounded_time() -> None:
     page = (
         "<html><body>" + '<div itemprop="name">' * 3000 + "x" + "</div>" * 3000 + "</body></html>"

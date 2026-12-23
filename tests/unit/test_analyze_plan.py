@@ -102,7 +102,7 @@ def test_shopify_plan() -> None:
     assert feed.est_requests == 1  # 40 products < 250: one page holds the catalog
     assert feed.urls == ["https://shop.test/products.json?limit=250&page={page}"]
     html = next(m for m in plan.methods if m.name == "html")
-    assert html.est_requests == 1000 + 20 + 1  # detail pages + sitemap files + index
+    assert html.est_requests == 100 + 2 + 1  # the index's two files of 50 pages each, and it
     assert report.robots.paths["/products.json?limit=250"] is True
 
 
