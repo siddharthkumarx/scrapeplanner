@@ -290,8 +290,9 @@ def test_a_terminal_of_the_usual_width_gets_the_stacked_plan() -> None:
 
 
 def invoke(*args: str) -> tuple[int, str]:
+    """The exit code and the words. On GitHub the help is coloured, in the middle of a flag."""
     result = CliRunner().invoke(cli.app, list(args))
-    return result.exit_code, result.output
+    return result.exit_code, re.sub(r"\x1b\[[0-9;]*m", "", result.output)
 
 
 def test_no_address_shows_the_help() -> None:

@@ -359,5 +359,9 @@ Taken on the side that holds back or changes less; each can be turned round.
 11. **P-14, P-26 (the rest) and P-31 stay open**: they need a live run or the owner.
 12. **Windows was imitated on Linux** (paths with spaces, consoles without UTF-8). Nobody has
     run 0.2.2 on a Windows computer.
-13. **A WordPress site's posts API is the plan only where the page shows posts**; on a page
+13. **`pip-audit` stays red in `ci`**, on main as on this branch: Pillow 13.0.0 has a known
+    fault (CVE-2026-137940) without a fixed version. Only the picture scripts use Pillow, never
+    the package. The check was not silenced; the line that would do it is in
+    `docs/publish-checklist.md`.
+14. **A WordPress site's posts API is the plan only where the page shows posts**; on a page
     that does not say what it shows, the plan falls back to the page itself.
