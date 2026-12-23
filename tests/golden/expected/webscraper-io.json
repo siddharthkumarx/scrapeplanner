@@ -84,7 +84,7 @@
         "name": "embedded_json",
         "notes": [],
         "partial": false,
-        "summary": "no large inline state",
+        "summary": "no data in the page's scripts",
         "urls": [],
         "usable": false
       },
@@ -95,7 +95,7 @@
         "name": "html",
         "notes": [
           "3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list may end here",
-          "selectors break on redesigns; prefer the methods above when usable"
+          "breaks when the site changes its layout"
         ],
         "partial": false,
         "summary": "CSS selectors on server-rendered HTML (div.row > div.col-md-4)",
@@ -128,7 +128,7 @@
     },
     "recommended": "structured_data",
     "risks": [
-      "platform not recognised: no platform-specific feed was probed"
+      "no known shop or blog system was recognised, so none of their feeds was tried"
     ],
     "verdict": "good"
   },

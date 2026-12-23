@@ -21,12 +21,21 @@ VERDICT_STYLE = {
     "not_a_fit": ("NOT A FIT", "bold red"),
     "unknown": ("UNKNOWN", "bold magenta"),
 }
-RENDER_LABELS = {
-    "raw_html": "data in the raw HTML",
-    "embedded_json": "data in embedded JSON",
-    "browser_likely": "needs a browser",
-    "unknown": "not analysed",
+BROWSER_LABELS = {
+    "raw_html": "no: the data is in the page's HTML",
+    "embedded_json": "no: the data is in the page's scripts",
+    "browser_likely": "yes: a script draws the records",
+    "unknown": "not known",
 }
+PAGE_METHODS = ("structured_data", "embedded_json", "html")
+HOW = {
+    "feed_api": "Read the public feed",
+    "structured_data": "Read the schema.org data in the pages",
+    "embedded_json": "Read the JSON inside the pages",
+    "html": "Read the pages' HTML",
+    "browser": "Open the pages in a browser",
+}
+"""The recommended method as something to do."""
 
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
@@ -79,10 +88,62 @@ def _fmt_hours(hours: float | None) -> str:
     return f"{hours:.1f} h"
 
 
-def _rendering(report: Report) -> str:
-    if report.rendering.verdict == "unknown" and report.page.fetched:
-        return "not clear: no records seen in the raw HTML"
-    return RENDER_LABELS[report.rendering.verdict]
+def _browser(report: Report) -> str:
+    verdict, best = report.rendering.verdict, report.plan.recommended
+    if verdict == "unknown" and report.plan.check_first:
+        return "not known: no records seen in the page's HTML"
+    if verdict == "browser_likely" and best not in (None, "browser"):
+        return "no: a script draws the page, but the best method does not need it"
+    return BROWSER_LABELS[verdict]
+
+
+def _sentence(text: str) -> str:
+    if not text.startswith("robots.txt"):
+        text = text[:1].upper() + text[1:]
+    return text if text.endswith((".", "!", "?")) else f"{text}."
+
+
+def in_short(report: Report) -> str:
+    """The whole answer in a sentence or two, for someone who reads nothing else."""
+    plan = report.plan
+    best = next((m for m in plan.methods if m.name == plan.recommended), None)
+    if best is None or plan.verdict in ("not_a_fit", "unknown"):
+        return _sentence(plan.risks[0]) if plan.risks else "Nothing to plan from."
+    cost = ""
+    alone = best.urls == [report.page.final_url or report.page.url]
+    if best.name in PAGE_METHODS and alone and report.listing.page == "list":
+        cost = f"{report.listing.records} records on this one, and no link to more was seen"
+        if (best.est_requests or 1) > 1:
+            cost += f"; {plan.items:,} would take about {best.est_requests:,} such pages"
+    elif best.partial:
+        cost = "it holds a part of the records only"
+    elif best.est_requests is not None:
+        time = _fmt_hours(best.est_hours).replace("< 1 min", "under a minute")
+        cost = (
+            f"{best.est_requests:,} {_plural(best.est_requests, 'request')} for "
+            f"up to {plan.items:,} records, {time} at the polite rate"
+        )
+    if plan.check_first:
+        return f"Not settled: do the check first. If plain requests get the records: {cost}."
+    said = f"{HOW[best.name]}: {cost}." if cost else f"{HOW[best.name]}."
+    said += " A script draws the records." if best.name == "browser" else " No browser needed."
+    if any(hit.bot_management for hit in report.antibot.vendors):
+        said += " Bot management watches the site: stop at the first refusal."
+    if report.stopped:
+        said += " The site refused one request of this run: see Stopped."
+    return said
+
+
+def _first_step(report: Report) -> list[tuple[str, RenderableType | str]]:
+    """What to do now, where the answer is not simply the plan."""
+    plan = report.plan
+    if plan.check_first:
+        return [("Check first", _sentence(plan.check_first))]
+    if plan.recommended == "browser" and plan.next_steps:
+        return [("Do next", _sentence(plan.next_steps[0]))]
+    if plan.verdict in ("not_a_fit", "unknown") and plan.next_steps:
+        return [("Do next", _sentence(plan.next_steps[0]))]
+    return []
 
 
 def _summary(report: Report) -> Table:
@@ -93,10 +154,12 @@ def _summary(report: Report) -> Table:
     )
     rows: list[tuple[str, RenderableType | str]] = [
         ("Verdict", Text(label, style=style)),
+        ("In short", in_short(report)),
+        *_first_step(report),
         ("Best method", METHOD_LABELS[plan.recommended] if plan.recommended else "none"),
         ("Platform", describe(report.platform)),
         ("Anti-bot", antibot or "none seen"),
-        ("Rendering", _rendering(report)),
+        ("Browser", _browser(report)),
         (
             "Polite rate",
             f"1 request every {plan.rate.delay_seconds:g}s"
@@ -108,11 +171,11 @@ def _summary(report: Report) -> Table:
         ),
         (
             "This run",
-            f"{report.requests_used}/{report.max_requests} requests, "
+            f"{report.requests_used} of at most {report.max_requests} requests, "
             f"{report.duration_seconds:.1f}s",
         ),
     ]
-    if report.stopped:
+    if report.stopped and report.stopped.detail not in in_short(report):
         rows.append(("Stopped", Text(f"{report.stopped.detail}", style="red")))
     return _kv(rows)
 
@@ -166,7 +229,7 @@ def _methods_compact(report: Report) -> Group:
             lines.append(
                 _indent(
                     f"{method.est_requests:,} {_plural(method.est_requests, 'request')} "
-                    f"for {plan.items:,} · "
+                    f"for up to {plan.items:,} · "
                     f"{_fmt_hours(method.est_hours)}"
                 )
             )
@@ -252,7 +315,7 @@ def _data(report: Report) -> Table:
         style = "green" if candidate.status == "ok" else "dim"
         rows.append((candidate.kind, Text(f"{status}\n{candidate.url}", style=style)))
     if report.rendering.reasons:
-        rows.append(("Rendering", "; ".join(report.rendering.reasons[:3])))
+        rows.append(("In the page", "; ".join(report.rendering.reasons[:3])))
     return _kv(rows)
 
 
@@ -288,20 +351,27 @@ def renderables(report: Report, width: int) -> dict[str, RenderableType]:
         "plan": Panel(
             plan_view, title="Plan (cheapest first)", title_align="left", box=box.ROUNDED
         ),
-        "rules": Panel(_robots(report), title="Rules", title_align="left", box=box.ROUNDED),
-        "data": Panel(_data(report), title="Data found", title_align="left", box=box.ROUNDED),
         "risks": Panel(
             Group(
-                Text("Risks", style="bold"),
-                _list(report.plan.risks, "yellow"),
-                Text(""),
                 Text("Next steps", style="bold"),
                 _list(report.plan.next_steps, ""),
+                Text(""),
+                Text("Risks", style="bold"),
+                _list(report.plan.risks, "yellow"),
             ),
             box=box.ROUNDED,
         ),
+        "rules": Panel(_robots(report), title="Rules", title_align="left", box=box.ROUNDED),
+        "data": Panel(_data(report), title="Data found", title_align="left", box=box.ROUNDED),
         "requests": _requests_compact(report) if narrow else _requests(report),
+        "answer": _answer(report),
     }
+
+
+def _answer(report: Report) -> Text:
+    """The verdict again as the last line: a long report leaves its end on the screen."""
+    label, style = VERDICT_STYLE[report.plan.verdict]
+    return Text.assemble("\n", (label, style), f"  {in_short(report)}", overflow="fold")
 
 
 def _requests_compact(report: Report) -> Group:

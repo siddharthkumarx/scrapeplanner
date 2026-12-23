@@ -372,11 +372,11 @@ def _list_pages(f: Findings, items: int, per_page: int) -> tuple[int, list[str],
 def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
     s = f.structured
     if not s.items:
-        others = ", ".join(sorted(s.types)) if s.types else "none"
+        others = f" (only {', '.join(sorted(s.types))})" if s.types else ""
         return MethodPlan(
             name="structured_data",
             usable=False,
-            summary=f"no schema.org records on this page (types seen: {others})",
+            summary=f"no schema.org records on this page{others}",
         )
     good = record_types(s, f.listing)
     if not good:
@@ -415,9 +415,9 @@ def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
     if f.listing.page == "list" and blobs and blobs[0].records is not None:
         blobs = [b for b in blobs if (b.records or 0) >= f.listing.records / 2]
     if not blobs:
-        summary = "no large inline state"
+        summary = "no data in the page's scripts"
         if any(b.bytes >= 5_000 for b in f.embedded.blobs):
-            summary = "inline state holds a widget's or the site's settings, not records"
+            summary = "the page's scripts hold settings or a widget, not the records"
         return MethodPlan(name="embedded_json", usable=False, summary=summary)
     blob = blobs[0]
     notes = []
@@ -452,7 +452,7 @@ def _flight_after_html(f: Findings, methods: list[MethodPlan]) -> bool:
 def _html_method(f: Findings, items: int, delay: float) -> MethodPlan:
     unsure = f.rendering.verdict == "unknown" and nothing_seen(f.listing)
     if not f.page.fetched or (f.rendering.verdict in ("unknown", "browser_likely") and not unsure):
-        reason = "page not analysed" if not f.page.fetched else "little content without JavaScript"
+        reason = "little content without JavaScript"
         if f.listing.blank_field:
             reason = f"every record in the raw HTML has an empty {f.listing.blank_field}"
         elif f.listing.empty or f.listing.frame:
@@ -465,7 +465,7 @@ def _html_method(f: Findings, items: int, delay: float) -> MethodPlan:
     if per_page > 1:
         summary = f"CSS selectors on server-rendered HTML ({f.listing.selector})"
     plan = _per_page_method("html", f, items, delay, per_page, summary, [], [])
-    plan.notes.append("selectors break on redesigns; prefer the methods above when usable")
+    plan.notes.append("breaks when the site changes its layout")
     return plan
 
 
@@ -480,7 +480,7 @@ def _browser_method(f: Findings, items: int, delay: float, needed: bool) -> Meth
             and f.rendering.verdict == "unknown"
             else "not needed: data is available without JavaScript"
             if served and f.page.wall is None
-            else "page not analysed"
+            else "the page was not read"
             if not f.page.fetched
             else f"page not served (HTTP {f.page.status})"
             if not served
@@ -528,14 +528,18 @@ DIFFERS = {
 }
 
 
+CHECK_THE_ADDRESS = "Check the address in your browser, then give scrapeplanner the one that works"
+ASK_THE_OWNER = "Ask the site owner for permission, an API key or a data export"
+
+
 WALLS: dict[str, tuple[str, str]] = {
     "not_found": (
         "the site has nothing at this address, although it answered 200",
-        "Check the address in your browser, then give scrapeplanner the one that works",
+        CHECK_THE_ADDRESS,
     ),
     "refusal": ("the site refused the page, although it answered 200", ""),
     "login": (
-        "the page asks for a login; scrapeplanner plans public pages only",
+        "the page asks for a login, and scrapeplanner plans public pages only",
         "If the data is yours, ask the site for an export or an API key",
     ),
     "consent": (
@@ -618,18 +622,22 @@ def build_plan(f: Findings) -> Plan:
     elif f.robots.disallow_all:
         verdict = "not_a_fit"
         risks.append(
-            f"robots.txt could not be read ({f.robots.note or 'error'}): treated as "
-            "'disallow everything'"
+            "robots.txt could not be read, so nothing else was asked for "
+            f"({f.robots.note or 'error'})"
         )
+        steps.append("Try again later: a site whose robots.txt fails is not read at all")
     if not unreachable and f.robots.paths and not f.robots.paths.get(_path(f.page.url), True):
         verdict = "not_a_fit"
-        risks.append("robots.txt disallows the requested page for our user agent")
+        risks.append("robots.txt does not allow this page, so it was not read")
+        steps.append(ASK_THE_OWNER)
     if stop is not None and stop.reason == "robots":
         verdict = "not_a_fit"
-        risks.append(f"robots.txt disallows {stop.url}: {stop.detail}")
+        risks.append(f"{stop.detail} ({stop.url})")
+        steps.append(ASK_THE_OWNER)
     if fatal and stop is not None:
         verdict = "not_a_fit"
-        risks.append(f"stopped at the first block: {stop.detail} ({stop.url})")
+        said = stop.detail if "refused" in stop.detail else f"the site refused: {stop.detail}"
+        risks.append(f"{said}; the run stopped there ({stop.url})")
         steps.append(
             "Ask the site owner for access, an API key or a data export; "
             "do not try to get past the block"
@@ -642,6 +650,7 @@ def build_plan(f: Findings) -> Plan:
     if f.stopped is not None and f.stopped.reason == "crawl_delay":
         verdict = "not_a_fit"
         risks.append(f.stopped.detail)
+        steps.append(ASK_THE_OWNER)
 
     methods = [
         _feed_method(f, items, delay),
@@ -649,9 +658,10 @@ def build_plan(f: Findings) -> Plan:
         _embedded_method(f, items, delay),
         _html_method(f, items, delay),
     ]
-    if f.page.wall is not None:
+    if f.page.wall is not None or not f.page.fetched:
+        why = "the page was not read" if f.page.wall is None else "the records are not on this page"
         for method in methods:
-            method.usable, method.summary = False, "the records are not on this page"
+            method.usable, method.summary = False, why
             method.urls, method.notes = [], []
             method.est_requests = method.est_hours = None
     # the first page of a list is still the page's records; a feed's latest entries are not
@@ -687,9 +697,7 @@ def build_plan(f: Findings) -> Plan:
                 risks.append(f"the page could not be fetched{why}; nothing to plan from")
         elif not page_served:
             verdict = "unknown"
-            risks.append(
-                f"the page answered HTTP {f.page.status}; nothing to plan from: check the URL"
-            )
+            risks.append(f"the page answered HTTP {f.page.status}: there is nothing to plan from")
         elif f.file:
             verdict = "unknown"
             recommended = None
@@ -702,7 +710,7 @@ def build_plan(f: Findings) -> Plan:
             what, next_step = WALLS[f.page.wall]
             verdict = "not_a_fit" if f.page.wall == "login" else "unknown"
             recommended = None
-            risks.append(f"{what}: {f.page.wall_reason}")
+            risks.append(f"{what} ({f.page.wall_reason})")
             steps.append(
                 f"{next_step}: {f.page.wall_reason}" if f.page.wall == "moved" else next_step
             )
@@ -720,7 +728,7 @@ def build_plan(f: Findings) -> Plan:
         if hit.status == "present":
             risks.append(
                 f"{VENDOR_LABELS[name]} bot management is in front of the site: keep to the "
-                "rate below and stop at the first challenge"
+                "polite rate and stop at the first challenge"
             )
     disallowed = [path for path, ok in f.robots.paths.items() if not ok]
     if disallowed and verdict != "not_a_fit":
@@ -736,12 +744,17 @@ def build_plan(f: Findings) -> Plan:
     if f.platform.trace and verdict in ("good", "caution"):
         risks.append(f"one sign of a platform is not enough to name it ({f.platform.trace})")
     elif f.page.fetched and f.platform.checked and f.platform.name == "unknown":
-        risks.append("platform not recognised: no platform-specific feed was probed")
+        risks.append(
+            "no known shop or blog system was recognised, so none of their feeds was tried"
+        )
     if verdict in ("good", "caution"):
         for who in f.differs:
             risks.append(DIFFERS[who])
     if recommended in ("html", "browser", "embedded_json"):
-        risks.append("page-layout methods break when the site changes; monitor field coverage")
+        risks.append(
+            "this method breaks when the site changes its pages: check on every run that no "
+            "field comes back empty"
+        )
     if f.structured.key_types and any(
         t in ("Review", "JobPosting") for t in f.structured.key_types
     ):
@@ -751,13 +764,22 @@ def build_plan(f: Findings) -> Plan:
 
     if verdict == "unknown" and f.advice:
         steps.append(f.advice)
+    elif verdict == "unknown" and not steps:
+        steps.append(CHECK_THE_ADDRESS)
     if verdict in ("good", "caution"):
         if doubt is not None:
             steps.append(f"Check first: {doubt}")
+        if recommended == "browser":
+            api = f.listing.api
+            steps.append(
+                f"Try {api} first: the page's own script asks it for data; if the records are "
+                "there, no browser is needed"
+                if api and f.allowed(api)
+                else "Look for a JSON API in the browser's network tab before using a browser"
+            )
         steps.append("Check the site's terms of service for data collection and reuse")
         steps.append("Write a starter profile with --profile profile.yaml and review it")
         if recommended == "browser":
-            steps.append("Look for a JSON API in the browser's network tab before using a browser")
             steps.append(
                 "This plan needs a browser on your computer, such as Playwright with Chromium; "
                 "scrapeplanner itself never opens one"
@@ -773,7 +795,7 @@ def build_plan(f: Findings) -> Plan:
         methods=methods,
         check_first=doubt if verdict == "caution" else None,
         risks=risks,
-        next_steps=steps,
+        next_steps=list(dict.fromkeys(steps)),
     )
 
 

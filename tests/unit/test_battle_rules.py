@@ -244,7 +244,7 @@ def test_a_widgets_settings_are_not_the_pages_records() -> None:
     report = run(routes, "https://shop.test/")
     embedded = next(m for m in report.plan.methods if m.name == "embedded_json")
     assert not embedded.usable
-    assert embedded.summary == "inline state holds a widget's or the site's settings, not records"
+    assert embedded.summary == "the page's scripts hold settings or a widget, not the records"
     assert report.plan.recommended == "html"
 
 

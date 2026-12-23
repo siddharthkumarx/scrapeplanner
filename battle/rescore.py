@@ -189,6 +189,8 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
             rendering.client_library(platform),
             listing,
         )
+    if c.get("wall"):
+        render.verdict = "unknown"  # as analyze() does: the page asked for was not seen
     delay = float(c.get("delay") or BASE_DELAY)
     return Findings(
         page=PageInfo(

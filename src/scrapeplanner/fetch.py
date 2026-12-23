@@ -362,7 +362,8 @@ class PoliteFetcher:
             self.stopped = StopInfo(
                 reason="crawl_delay",
                 url=robots_url,
-                detail=f"{asked} is above the {config.MAX_CRAWL_DELAY:g}s cap",
+                detail=f"robots.txt sets {asked}: above {config.MAX_CRAWL_DELAY:g}s "
+                "scrapeplanner makes no plan",
             )
         return state
 

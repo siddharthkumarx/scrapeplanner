@@ -214,8 +214,13 @@ def _worded(said: str, text: str, form: bool, buttons: str) -> Wall | None:
     return None
 
 
+SENTENCE_ENDS = (". ", "! ", "? ", "\u3002", "\u0964")
+
+
 def _quote(text: str, match: re.Match[str]) -> str:
-    """The words that were found, with a little of what stands around them."""
-    start = text.rfind(" ", 0, max(0, match.start() - 15)) + 1
-    end = text.find(" ", min(len(text), match.end() + 15))
-    return text[start : end if end > 0 else len(text)][:80].strip(" .")
+    """The sentence the words were found in, or the part of a long one that holds them."""
+    before = max(text.rfind(mark, 0, match.start()) for mark in SENTENCE_ENDS)
+    after = [i for mark in SENTENCE_ENDS if (i := text.find(mark, match.end())) >= 0]
+    start = max(before + 1, text.rfind(" ", 0, max(0, match.start() - 15)) + 1)
+    end = min(after, default=len(text))
+    return text[start : min(end, match.end() + 60)].strip(" .\u3002\u0964")

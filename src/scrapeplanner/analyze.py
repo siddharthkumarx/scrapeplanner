@@ -194,14 +194,12 @@ class _Run:
                 self.error = StopInfo(
                     reason="robots",
                     url=hop.url,
-                    detail="the page redirects to a URL that robots.txt disallows",
+                    detail="the page sends its reader on to an address that robots.txt disallows",
                 )
             return
         if page.bad_redirect is not None or page.too_many_redirects:
-            why = "a malformed address" if page.bad_redirect else "too many redirects"
-            self.error = StopInfo(
-                reason="error", url=self.url, detail=f"the page redirects to {why}"
-            )
+            why = "to a malformed address" if page.bad_redirect else "in circles or too many times"
+            self.error = StopInfo(reason="error", url=self.url, detail=f"the page redirects {why}")
             return
         self.page = page
         info = self.page_info
@@ -403,6 +401,8 @@ def analyze(
                 or rendering.data_blobs(embedded_report)
             )
             run.look_for_wall(records=has_data)
+            if run.page_info.wall is not None:
+                rendering_report.verdict = "unknown"  # the page that was asked for was not seen
             stop = fetcher.stopped
             if stop is not None and stop.url == run.page.final_url:
                 # The "page" was a block or challenge page: nothing of the site to look at.

@@ -63,7 +63,7 @@
         "name": "structured_data",
         "notes": [],
         "partial": false,
-        "summary": "no schema.org records on this page (types seen: CreativeWork)",
+        "summary": "no schema.org records on this page (only CreativeWork)",
         "urls": [],
         "usable": false
       },
@@ -74,7 +74,7 @@
         "name": "embedded_json",
         "notes": [],
         "partial": false,
-        "summary": "no large inline state",
+        "summary": "no data in the page's scripts",
         "urls": [],
         "usable": false
       },
@@ -85,7 +85,7 @@
         "name": "html",
         "notes": [
           "10 records on the analysed page: about 100 listing pages",
-          "selectors break on redesigns; prefer the methods above when usable"
+          "breaks when the site changes its layout"
         ],
         "partial": false,
         "summary": "CSS selectors on server-rendered HTML (div.col-md-8 > div.quote)",
@@ -119,8 +119,8 @@
     },
     "recommended": "html",
     "risks": [
-      "platform not recognised: no platform-specific feed was probed",
-      "page-layout methods break when the site changes; monitor field coverage"
+      "no known shop or blog system was recognised, so none of their feeds was tried",
+      "this method breaks when the site changes its pages: check on every run that no field comes back empty"
     ],
     "verdict": "good"
   },

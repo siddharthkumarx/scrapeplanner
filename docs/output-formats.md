@@ -65,7 +65,8 @@ checkers, not as a promise of a Python API.
   show, and null when it showed everything. A program that acts on the plan without a person
   should stop there.
 - `rendering.verdict` is `unknown` more often than before: on a page with text, no record in
-  sight and scripts that run. Version 0.2.1 said `raw_html` there.
+  sight and scripts that run, and where `page.wall` is set. Version 0.2.1 said `raw_html`
+  there.
 - `est_requests` is null for a method whose list does not say how it goes on.
 
 The top of a report:

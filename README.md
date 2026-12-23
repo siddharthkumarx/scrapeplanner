@@ -52,12 +52,14 @@ and a test fails when the code would print something else.
 ```text
 ╭─ scrapeplanner 0.2.2.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
 │ Verdict      GOOD FIT                                                                            │
+│ In short     Read the schema.org data in the pages: 3 records on this one, and no link to more   │
+│              was seen; 1,000 would take about 334 such pages. No browser needed.                 │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
 │ Anti-bot     none seen                                                                           │
-│ Rendering    data in the raw HTML                                                                │
+│ Browser      no: the data is in the page's HTML                                                  │
 │ Polite rate  1 request every 1s                                                                  │
-│ This run     4/10 requests, 3.3s                                                                 │
+│ This run     4 of at most 10 requests, 3.3s                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -141,7 +143,7 @@ estimate:
 notes:
 - '3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list
   may end here'
-- 'platform not recognised: no platform-specific feed was probed'
+- no known shop or blog system was recognised, so none of their feeds was tried
 ```
 
 </details>
@@ -166,12 +168,14 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 ```text
 ╭─ scrapeplanner 0.2.2.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
+│ In short     Read the schema.org data in the pages: 1,000 requests for up to 1,000 records, 34   │
+│              min at the polite rate. No browser needed.                                          │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
 │ Anti-bot     none seen                                                                           │
-│ Rendering    data in the raw HTML                                                                │
+│ Browser      no: the data is in the page's HTML                                                  │
 │ Polite rate  1 request every 2s                                                                  │
-│ This run     3/10 requests, 4.4s                                                                 │
+│ This run     3 of at most 10 requests, 4.4s                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Plan (cheapest first) ──────────────────────────────────────────────────────────────────────────╮
 │                                                                                                  │
@@ -183,19 +187,28 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 │                                                                 - one detail page per record;    │
 │                                                                 URLs from listing pages (count   │
 │                                                                 not measured)                    │
-│   3   Embedded JSON     no                         -        -   no large inline state            │
+│   3   Embedded JSON     no                         -        -   no data in the page's scripts    │
 │   4   HTML              usable                 1,000   34 min   CSS selectors on                 │
 │                                                                 server-rendered HTML (1,611      │
 │                                                                 chars of text)                   │
 │                                                                 - one detail page per record;    │
 │                                                                 URLs from listing pages (count   │
 │                                                                 not measured)                    │
-│                                                                 - selectors break on redesigns;  │
-│                                                                 prefer the methods above when    │
-│                                                                 usable                           │
+│                                                                 - breaks when the site changes   │
+│                                                                 its layout                       │
 │   5   Browser           no                         -        -   not needed: data is available    │
 │                                                                 without JavaScript               │
 │                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Next steps                                                                                       │
+│ - Check the site's terms of service for data collection and reuse                                │
+│ - Write a starter profile with --profile profile.yaml and review it                              │
+│                                                                                                  │
+│ Risks                                                                                            │
+│ - robots.txt asks for 2s between requests                                                        │
+│ - no known shop or blog system was recognised, so none of their feeds was tried                  │
+│ - reviews and job posts can name people: collect only the fields you need                        │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Rules ──────────────────────────────────────────────────────────────────────────────────────────╮
 │ robots.txt      found (HTTP 200)                                                                 │
@@ -210,18 +223,8 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 │ Product x1           json-ld: name, brand, image, description, offers.lowPrice,                  │
 │                      offers.priceCurrency, offers.availability, aggregateRating.ratingValue      │
 │ script#reviews-data  708 bytes                                                                   │
-│ Rendering            schema.org records in the HTML: Product, Review; one record in the raw HTML │
+│ In the page          schema.org records in the HTML: Product, Review; one record in the raw HTML │
 │                      (its heading is the name in its data)                                       │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Risks                                                                                            │
-│ - robots.txt asks for 2s between requests                                                        │
-│ - platform not recognised: no platform-specific feed was probed                                  │
-│ - reviews and job posts can name people: collect only the fields you need                        │
-│                                                                                                  │
-│ Next steps                                                                                       │
-│ - Check the site's terms of service for data collection and reuse                                │
-│ - Write a starter profile with --profile profile.yaml and review it                              │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
  #   Status   Purpose    ms   URL
@@ -229,6 +232,10 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
  1      200   robots    231   https://web-scraping.dev/robots.txt
  2      200   page      104   https://web-scraping.dev/product/1
  3      200   sitemap    52   https://web-scraping.dev/sitemap.xml
+
+
+GOOD FIT  Read the schema.org data in the pages: 1,000 requests for up to 1,000 records, 34 min at
+the polite rate. No browser needed.
 ```
 
 </details>

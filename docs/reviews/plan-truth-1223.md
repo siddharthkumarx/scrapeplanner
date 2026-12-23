@@ -1,7 +1,7 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A to D and extra 1 are done. Next: extra 2 (ten reports read by a
-newcomer), extra 3 (release 0.2.2), then the gate.
+**Continue here:** stages A to D, extra 1 and extra 2 are done. Next: extra 3 (release
+0.2.2), then the gate.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -230,3 +230,23 @@ a socket or a pause, in 15 seconds: every kind of claim that was wrong or missed
 every kind of site it was found on, every value of every property, and the sites that were
 wrong on an unseen seed. With the code of 86370c7, 96 of its 111 tests fail. The whole factory,
 over real connections: `python -m tests.factory.run`.
+
+## Extra 2: ten reports read as a newcomer
+
+Ten kinds of site at 80 columns: a shop with a feed, a paged list, data in a script tag, a page
+drawn by a script (with and without a known API), a login, a refusal, a page robots.txt
+forbids, a "not found", and one that is not settled. What was in the way, and now:
+
+| Read | Now |
+|---|---|
+| The first panel held labels, not an answer; why and what to do stood 40 lines below | "In short" and, without a plan, "Do next" are its second and third line |
+| A terminal ends on the request log, so the answer had scrolled away | the last line repeats the verdict and the answer |
+| Login, refusal and "not found" pages: "Rendering: data in the raw HTML" (wrong) | "Browser: not known"; `rendering.verdict` is `unknown` there |
+| A page robots.txt forbids: "no public feed found", "Next steps: none" (nobody had looked) | "the page was not read", and whom to ask |
+| "14 requests for 1,000 records" on a list that ends at page 14 | "for up to 1,000 records" |
+| Only a browser: the page's own API stood in the last note of the last method | it is the first thing to try |
+| "no large inline state", "selectors break on redesigns", "platform-specific feed was probed" | said in plain words |
+| Rules and evidence before the next steps | next steps and risks right after the plan |
+
+The JSON keeps its keys. The factory's result is the same after the change: 7,037 right, 0
+wrong, 9 missed, 76 unsure.

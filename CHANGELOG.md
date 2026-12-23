@@ -23,6 +23,9 @@ as they were measured.
   such when the site answers with status 200, and nothing more is sent. It was planned as if
   it were the page.
 - The address a page's own script asks for data is named. It is not requested.
+- The report starts with the answer in a sentence or two ("In short"), says what to do next
+  where there is no plan, and repeats the answer in its last line. Next steps come before the
+  rules and the evidence, in plainer words.
 - Another page for phones or for other languages is said, when the site's answer says so.
 - `tests/factory/`: the 1,000 sites, the judge and the two results.
 
@@ -50,6 +53,8 @@ as they were measured.
   `unknown` and a sentence that says what it is; it was planned for a headless browser.
 - An address that answers with JSON, RSS or Atom is read as the feed it is, with its
   records counted; it was planned for a headless browser too.
+- A login page, a refusal, a "not found" and a page that robots.txt forbids are no longer
+  described as if they had been read ("data in the raw HTML", "no public feed found").
 - Connection problems say what happened and what to try: a name that cannot be found, a
   refused connection, a certificate that is not valid, https on a site that only speaks
   http, no answer in time. The report no longer claims that robots.txt disallows a path
