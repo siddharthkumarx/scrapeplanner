@@ -50,7 +50,7 @@ and a test fails when the code would print something else.
 **Report** (first panel; the plan is in the picture above):
 
 ```text
-╭─ scrapeplanner 0.2.2.dev0  ·  https://webscraper.io/test-sites/e-commerce/static ────────────────╮
+╭─ scrapeplanner 0.2.2  ·  https://webscraper.io/test-sites/e-commerce/static ─────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ In short     Read the schema.org data in the pages: 3 records on this one, and no link to more   │
 │              was seen; 1,000 would take about 334 such pages. No browser needed.                 │
@@ -101,7 +101,7 @@ scrapeplanner https://webscraper.io/test-sites/e-commerce/static --json \
 # Starter profile written by scrapeplanner. Review before use.
 # Every value comes from one analysis run; re-run to refresh it.
 profile_version: 1
-generated_by: scrapeplanner 0.2.2.dev0
+generated_by: scrapeplanner 0.2.2
 generated_at: '2026-12-08T22:56:35+00:00'
 site: https://webscraper.io
 verdict: good
@@ -122,7 +122,7 @@ rate:
   max_requests_per_day: null
   reason: default 1s between requests
 politeness:
-  user_agent: scrapeplanner/0.2.2.dev0 (+https://github.com/siddharthkumarx/scrapeplanner)
+  user_agent: scrapeplanner/0.2.2 (+https://github.com/siddharthkumarx/scrapeplanner)
   respect_robots_txt: true
   crawl_delay: null
   stop_on:
@@ -166,7 +166,7 @@ robots.txt asks for 2 seconds between requests, and the plan follows it:
 <summary>The full report: plan, rules, data found, risks, request log</summary>
 
 ```text
-╭─ scrapeplanner 0.2.2.dev0  ·  https://web-scraping.dev/product/1 ────────────────────────────────╮
+╭─ scrapeplanner 0.2.2  ·  https://web-scraping.dev/product/1 ─────────────────────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ In short     Read the schema.org data in the pages: 1,000 requests for up to 1,000 records, 34   │
 │              min at the polite rate. No browser needed.                                          │

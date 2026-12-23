@@ -7,10 +7,17 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-Every claim of the report was checked on 1,000 made-up sites whose right plan is known
-(`tests/factory/`, D-025). At first about one claim in six was wrong; the causes are fixed.
-These are not real sites: the battle's numbers in the README are from version 0.2.0 and stay
-as they were measured.
+## [0.2.2] - 2026-12-23
+
+Fewer wrong claims, and a report that starts with the answer. Every claim was checked on
+1,000 made-up sites whose right plan is known (`tests/factory/`, D-025): in 0.2.1 about one
+claim in six was wrong there, the worst of them "no browser needed" for a page that a script
+fills. The causes are fixed. How much this helps on real sites is not measured yet: the
+battle's numbers in the README are from version 0.2.0 and stay as they were measured.
+
+If a program reads `--json`: `schema_version` stays 1 and no key went away, but
+`rendering.verdict` is `unknown` and `plan.verdict` is `caution` or `unknown` more often than
+before. Look at the new `plan.check_first` before you act on a plan.
 
 ### Added
 
@@ -277,7 +284,9 @@ detects and recommends only; it never tries to get past a block.
 - Stacked report layout for terminals narrower than 80 columns.
 - JSON Schema of the `--json` output in `docs/report.schema.json`.
 
-[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/siddharthkumarx/scrapeplanner/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/siddharthkumarx/scrapeplanner/tree/v0.1.0

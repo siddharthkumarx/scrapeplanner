@@ -57,14 +57,53 @@ Released: `v0.1.0` on 2026-11-22 (D-018), https://pypi.org/project/scrapeplanner
 
 ## 5. Every release (the owner tags; D-018)
 
-- [ ] Set `__version__` to the release (`0.2.1`), move the CHANGELOG entries under it with
-      the date.
+- [ ] Set `__version__` to the release (`0.2.2`), move the CHANGELOG entries under it with
+      the date, and set `version` and `date-released` in `CITATION.cff`.
 - [ ] `uv run python scripts/real_run.py`: the README's recorded outputs replay through the
       code with the new version in their titles; `tests/test_readme_runs.py` fails until
       they do (audit P-25). The PyPI page is this README, so check it before the tag.
 - [ ] `uv run python -m battle.publish --check` and the full CI on the release commit.
 - [ ] Update "Continue here" in `docs/maintainers.md`: what is on PyPI, which tag, what
       main carries next (audit P-30).
-- [ ] Tag, push the tag, approve the `pypi` environment.
+- [ ] Tag, push the tag, approve the `pypi` environment. The lines for 0.2.2 are
+      [below](#the-lines-for-022).
 - [ ] After the release, set `__version__` on main to the next `.dev0` and run
       `scripts/real_run.py` again.
+
+### The lines for 0.2.2
+
+0.2.2 is prepared on the branch `plan-truth-1223`: version, CHANGELOG, CITATION, README
+outputs and pictures. If the tag comes on a later day than 23 Dec 2026, change the date in
+`CHANGELOG.md` and `CITATION.cff` first.
+
+Merge the branch, on your computer:
+
+```bash
+git switch main && git pull --ff-only
+git merge --no-edit origin/plan-truth-1223
+git push origin main
+```
+
+Wait until the `ci` workflow is green on main. Then tag:
+
+```bash
+git tag -a v0.2.2 -m "scrapeplanner 0.2.2"
+git push origin v0.2.2
+```
+
+Approve the `pypi` environment when GitHub asks (Actions, release). Then look at what
+people get:
+
+```bash
+pipx install --force scrapeplanner==0.2.2
+scrapeplanner https://webscraper.io/test-sites/e-commerce/static
+```
+
+Then main goes on as `0.2.3.dev0`:
+
+```bash
+sed -i.bak 's/"0.2.2"/"0.2.3.dev0"/' src/scrapeplanner/__init__.py && rm src/scrapeplanner/__init__.py.bak
+uv run python scripts/real_run.py
+git commit -am "Main carries 0.2.3.dev0 after the 0.2.2 release"
+git push origin main
+```

@@ -1,7 +1,7 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A to D, extra 1 and extra 2 are done. Next: extra 3 (release
-0.2.2), then the gate.
+**Continue here:** stages A to D and the three extras are done; 0.2.2 is prepared and not
+tagged. Next: the gate (every Python version, coverage, a fresh reviewer with 15 sites).
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
