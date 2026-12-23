@@ -275,6 +275,20 @@ def scope(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+MIN_UNSEEN = 30
+"""A rate on unseen pages is given from this many judged pages on as many domains: under it
+the interval is wider than the difference it should show."""
+
+
+def unseen(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The rates on the pages the rules had not seen (battle.unseen), or only their number."""
+    mine = [r for r in rows if r.get("unseen")]
+    judged = [r for r in mine if status_of(r, "plan") in ("right", "wrong", "undecided")]
+    if _breadth(judged) < MIN_UNSEEN:
+        return {"pages": len(mine), "enough": False}
+    return {"pages": len(mine), "enough": True, **summarise(mine), "scope": scope(mine)}
+
+
 def compute(rows: list[dict[str, Any]]) -> dict[str, Any]:
     overall = {**summarise(rows), "scope": scope(rows)}
     tiers = {
@@ -287,6 +301,7 @@ def compute(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
     return {
         "overall": overall,
+        "unseen": unseen(rows),
         "tiers": tiers,
         "methods": methods(rows),
         "categories": by_category(rows),

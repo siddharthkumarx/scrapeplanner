@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 import tempfile
@@ -803,6 +804,8 @@ def main(argv: list[str] | None = None) -> int:
         "shards": args.shards,
         "version": __version__,
         "code": provenance.digest(),
+        "tool_code": provenance.tool_digest(),
+        "commit": os.environ.get("GITHUB_SHA"),  # stays in the vault (audit P-13)
         "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (args.out / "meta.json").write_text(json.dumps(meta) + "\n", "utf-8")

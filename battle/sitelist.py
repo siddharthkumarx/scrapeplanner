@@ -229,6 +229,9 @@ class Site(_Model):
     tier: int
     category: str
     source: str
+    added: date | None = None
+    """When the page joined the list; every page added after 23 Dec 2026 has it. A page
+    without it counts as known to the rules (battle.unseen)."""
     known: Known | None = None
     robots: CheckResult | None = None
     terms: CheckResult | None = None

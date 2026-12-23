@@ -69,7 +69,8 @@ checked by `tests/test_canvas.py` and `tests/visual/test_visuals.py`:
 
 - The outermost canvas is **#F3F8F7**: never pure white, never dark, never transparent
   with dark text. Every PNG has it on all four edges; every SVG starts with a full-size
-  rect in it.
+  rect in it. The video may be one step off per channel: its format cannot store the colour
+  exactly (audit P-35).
 - Cards #FFFFFF with border #E2EAE8 and radius 14. Headings #0B1416, body #3D4B49, muted
   #5F716E, accent #0B7468, good #0E8A7D and change #D98E14 (good and change only for marks
   and tints, never for text, which must reach 4.5:1).
@@ -165,17 +166,23 @@ After each battle run:
 1. Clone the vault next to this repository and set
    `BATTLE_VAULT=<vault>/scrapeplanner` for every command below.
 2. Read `review/<run>.yaml` there (excerpts in `review/<run>/`) and label each case in the
-   vault's `labels.yaml` (run, site id, check, `right`, `wrong` or `undecided`, a one-line
-   reason). The owner's review is the final say.
-3. Recompute and publish: `uv run python -m battle.collect --relabel <run>` (with the
-   visual group: `uv run --group visual ...`); commit the vault, then proof/, README.md
-   and assets/ here. `uv run pytest tests/battle/test_privacy.py` must pass first.
+   vault's `labels.yaml`: `run`, `id`, `check`, `label` (`right`, `wrong` or `undecided`),
+   `reason` (what the page shows, not what the tool said), `by` and `date`. Only undecided
+   checks take a label (docs/battle.md, "Review and labels").
+3. Try it: `uv run python -m battle.collect --relabel <run>` writes the vault's files only.
+   Then commit and push the vault, and start `battle.yml` with `mode: relabel` and
+   `stored_run: <run>`: it recomputes, checks the privacy rules and publishes.
 4. For every wrong claim or miss, fix the detector or the planner with a test rebuilt from
-   the recorded features (no third-party page body), never a rule that names one host.
+   the recorded features (no third-party page body), never a rule that names one host. Write
+   the page into the vault's `cited.yaml` (`id`, `date`, `why`) if it has an `added` date.
 
-Round 2 of the fixes (D-023) is re-scored on the stored run of 9 Dec:
-`uv run python -m battle.rescore --run battle-2026-12-09-6` writes
-`battle-2026-12-09-6-rescored` (vault and proof/), then `battle.publish` as above. The
+Pages added to the vault's `sites.yaml` get `added: <date>`: they are the ones whose rate is
+shown as unseen (docs/battle.md, "Pages the rules have not seen").
+
+Round 2 of the fixes (D-023) is re-scored on the stored run of 9 Dec
+(`battle-2026-12-09-6-rescored`). A stored run is re-scored with `battle.yml`, `mode:
+rescore` and `stored_run: <run>`; `uv run python -m battle.rescore --run <run>` on a computer
+writes the vault's files only. The
 Saturday run of 12 Dec 2026 ran the code of 0.2.0, before round 2 reached `main`; the first
 Saturday run after this branch is merged is the first fresh measurement of round 2 and of
 the audit fixes. Label its queue as above. Every run so far is measured on the pages the

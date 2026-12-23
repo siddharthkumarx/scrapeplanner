@@ -215,6 +215,24 @@ def first_weekly() -> str | None:
     return str(run) if run else None
 
 
+def unseen_text(r: dict[str, Any]) -> str:
+    """The rate on pages the rules had not seen, where the run has enough of them. The
+    number comes from the aggregate alone; one that the tool's digest does not back is
+    refused, and a re-scored run never has one."""
+    got = r.get("unseen") or {}
+    if not got.get("enough"):
+        return ""
+    if rescored(r) or not r["meta"].get("tool_code"):
+        raise ValueError(f"{r['meta']['run']}: unseen pages without the code they were unseen by")
+    pw, wc = got["plan_worked"], got["wrong_claims"]
+    return (
+        f"On the {_n(got['pages'])} pages that no rule had seen before this run, the plan"
+        f" worked on {pct(pw['rate'])} ({_n(pw['k'])} of {_n(pw['n'])}, 95% interval"
+        f" {ci_text(pw)}), with {_n(wc['k'])} wrong claims. Every other rate is measured on all"
+        " pages."
+    )
+
+
 def readme_section(rs: list[dict[str, Any]]) -> str:
     r = rs[-1]
     o = r["overall"]
@@ -270,6 +288,7 @@ def readme_section(rs: list[dict[str, Any]]) -> str:
         "**Read these numbers with care.**",
         "",
         f"- **Measured on known pages.** {list_note()}" if list_note() else "",
+        *([f"- **Pages the rules had not seen.** {unseen_text(r)}"] if unseen_text(r) else []),
         f"- **Pages are not independent.** The {_n(pw['n'])} judged pages sit on"
         f" {_n(sc.get('judged_hosts', 0))} hosts and {_n(sc.get('domains_judged', 0))}"
         f" registrable domains; the {len(largest)} largest domains hold {_n(sum(largest))} of"
@@ -555,6 +574,8 @@ def proof_readme(rs: list[dict[str, Any]], pub: list[dict[str, Any]]) -> str:
         " wider. Undecided cases count as not worked.",
         "",
     ]
+    if measured(pub) and (text := unseen_text(measured(pub)[-1])):
+        lines += [f"`{measured(pub)[-1]['meta']['run']}`: {text}", ""]
     if measured(pub):
         lines += [_visual("trend", trend_alt(measured(pub)), 760, base="."), ""]
     lines += [

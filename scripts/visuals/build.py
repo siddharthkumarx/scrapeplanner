@@ -86,7 +86,8 @@ def method_estimates(report: Report) -> tuple[str, int, int]:
 
 def hero_caption(report: Report) -> str:
     label, rec, html = method_estimates(report)
-    return f"{label}: {rec:,} requests for {report.plan.items:,} records, not {html:,}"
+    against = f", not {html:,}" if html > rec else ""
+    return f"{label}: {rec:,} requests for {report.plan.items:,} records{against}"
 
 
 # -- the terminal scene: command typed, summary panel, then the plan -----------------------

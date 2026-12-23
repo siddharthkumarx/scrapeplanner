@@ -3,6 +3,8 @@ name: ci
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "23 5 * * 3"  # every Wednesday: a new version of a dependency shows here first
 
 permissions:
   contents: read
@@ -20,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
       - run: uv sync --locked
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
@@ -29,6 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
       - run: uv sync --locked --all-groups
       - run: uv run mypy
 
@@ -42,15 +48,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.14.0"
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
       - run: uv run pytest
+
+  newest:
+    # what a new user gets today: the newest versions pyproject.toml allows, not the lock's;
+    # and the oldest it promises to work with
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [highest, lowest-direct]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+      - run: uv sync --upgrade --resolution ${{ matrix.resolution }}
+      - run: uv run --no-sync pytest
 
   visual:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
       - run: uv sync --locked --group visual
       - run: uv run playwright install --with-deps chromium
       - name: Canvas rule, with the PNG edge checks (needs Pillow)
@@ -101,18 +127,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
       - name: Export locked runtime and dev dependencies
-        run: uv export --locked --all-groups --no-emit-project --no-hashes -o /tmp/requirements.txt
-      - name: Audit
-        run: uvx pip-audit==2.10.1 --strict --requirement /tmp/requirements.txt --no-deps --disable-pip
+        run: uv export --locked --all-groups --no-emit-project -q -o /tmp/requirements.txt
+      - name: Audit exactly the locked files (hashes required)
+        run: uvx pip-audit==2.10.1 --strict --requirement /tmp/requirements.txt --require-hashes --disable-pip
 
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: uv build
-      - run: uvx twine check --strict dist/*
+        with:
+          version: "0.14.0"
+      - name: Build with the locked, hashed build tools
+        run: |
+          uv export --locked --only-group release --no-emit-project -q -o /tmp/release.txt
+          uv build --build-constraints /tmp/release.txt --require-hashes
+      - run: uv run --locked --only-group release twine check --strict dist/*
       - name: Smoke-test the wheel in a clean environment
         run: |
           uv venv /tmp/wheel-env

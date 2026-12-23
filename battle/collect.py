@@ -5,6 +5,9 @@ Usage::
     python -m battle.collect --run battle-2026-12-12 --expected 16   # after a run (Actions)
     python -m battle.collect --relabel battle-2026-12-12             # after editing labels
 
+A relabelled run reaches proof/ only from the workflow (battle.yml, mode: relabel); on a
+computer the command writes the vault's files alone, to look at them.
+
 Private, in the vault (battle.vault): ``results/<run>/`` (``sites.jsonl`` with the per-site
 claims, features and checks, ``metrics.json``, ``summary.md``) and the review queue
 ``review/<run>.yaml``. Public: only the aggregate ``proof/runs/<run>.json`` and, for a
@@ -18,15 +21,16 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 import yaml
 
-from battle import metrics, net, provenance, vault
+from battle import metrics, net, provenance, unseen, vault
 from battle.sitelist import ROOT, TIER_NAMES, load, skip_reason
 
 PROOF_RUNS = ROOT / "proof" / "runs"
@@ -36,25 +40,18 @@ def results_dir() -> Path:
     return vault.require() / "results"
 
 
-def read_shards(
-    directory: Path,
-) -> tuple[list[dict[str, Any]], int, str | None, list[str | None]]:
-    """The shards' rows, how many shards there are, the first start, each shard's code."""
+def read_shards(directory: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The shards' rows, each with the commit its shard ran (private, audit P-13), and the
+    meta of every shard."""
     rows: list[dict[str, Any]] = []
-    shards = 0
-    started: list[str] = []
-    codes: list[str | None] = []
+    metas: list[dict[str, Any]] = []
     for path in sorted(directory.glob("shard-*/sites.jsonl")):
-        shards += 1
         meta = path.parent / "meta.json"
-        if meta.exists():
-            shard_meta = json.loads(meta.read_text("utf-8"))
-            started.append(shard_meta.get("started_at", ""))
-            codes.append(shard_meta.get("code"))
+        metas.append(json.loads(meta.read_text("utf-8")) if meta.exists() else {})
         for line in path.read_text("utf-8").splitlines():
             if line.strip():
-                rows.append(json.loads(line))
-    return rows, shards, min((s for s in started if s), default=None), codes
+                rows.append({**json.loads(line), "commit": metas[-1].get("commit")})
+    return rows, metas
 
 
 def complete(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -85,34 +82,73 @@ LABELS = ("right", "wrong", "undecided")
 whose readings cannot decide the case: it keeps the case open and counted as not worked."""
 
 
+LABEL_KEYS = ("label", "label_reason", "label_by", "label_on")
+_FROM_THE_TOOL = re.compile(
+    r"\b(?:scrapeplanner|the (?:tool|planner|detectors?|claim)|decisive signal)\b", re.IGNORECASE
+)
+"""A reason that rests on the tool's own word: the claim under test cannot prove itself."""
+
+
 def load_labels() -> list[dict[str, Any]]:
+    """The labels, each with its place in the file (``entry``): an error names the place and
+    never the page, because the log of a run is public."""
     path = vault.require() / "labels.yaml"
     if not path.exists():
         return []
     data = yaml.safe_load(path.read_text("utf-8")) or {}
-    labels = list(data.get("labels") or [])
+    labels = [{**lab, "entry": n} for n, lab in enumerate(data.get("labels") or [], 1)]
     for lab in labels:
         if lab.get("label") not in LABELS or not str(lab.get("reason") or "").strip():
             raise ValueError(
-                f"labels.yaml: {lab.get('run')} {lab.get('id')} {lab.get('check')}:"
-                f" a label is one of {', '.join(LABELS)}, with a reason"
+                f"labels.yaml, entry {lab['entry']}: a label is one of {', '.join(LABELS)},"
+                " with a reason"
             )
     return labels
 
 
+def label_fault(lab: dict[str, Any], status: str) -> str | None:
+    """Why a label may not be applied to a check with this ``status`` (audit P-12)."""
+    if not str(lab.get("by") or "").strip() or not isinstance(lab.get("date"), date):
+        return "say who labelled it and when (by, date: 2026-12-27)"
+    if status != "undecided":
+        return "the check is decided: if it is wrong, correct the check and score the run again"
+    if _FROM_THE_TOOL.search(str(lab["reason"])):
+        return "the reason rests on the tool's own claim: say what the page or the feed shows"
+    return None
+
+
+def set_label(item: dict[str, Any], lab: dict[str, Any]) -> None:
+    item["label"] = lab["label"]
+    item["label_reason"] = lab["reason"]
+    item["label_by"] = str(lab["by"])
+    item["label_on"] = lab["date"].isoformat()
+
+
+def refuse(faults: list[tuple[Any, str]]) -> None:
+    if faults:
+        listed = "; ".join(f"entry {entry}: {why}" for entry, why in faults[:20])
+        raise ValueError(f"labels.yaml, {len(faults)} labels not applied: {listed}")
+
+
 def apply_labels(rows: list[dict[str, Any]], run: str) -> int:
-    """The owner's review is the final say: a label replaces the check's status."""
+    """The review decides what the two readings could not: a signed label replaces the
+    status of an undecided check, and of no other. One faulty label stops the run."""
     labels = {(lab["id"], lab["check"]): lab for lab in load_labels() if lab.get("run") == run}
     applied = 0
+    faults: list[tuple[Any, str]] = []
     for row in rows:
         for check, item in (row.get("checks") or {}).items():
-            item.pop("label", None)
-            item.pop("label_reason", None)
+            for key in LABEL_KEYS:
+                item.pop(key, None)
             lab = labels.get((row["id"], check))
-            if lab:
-                item["label"] = lab["label"]
-                item["label_reason"] = lab["reason"]
-                applied += 1
+            if lab is None:
+                continue
+            if fault := label_fault(lab, item["status"]):
+                faults.append((lab.get("entry"), fault))
+                continue
+            set_label(item, lab)
+            applied += 1
+    refuse(faults)
     return applied
 
 
@@ -255,7 +291,13 @@ def summary_md(name: str, meta: dict[str, Any], m: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[str, Any]:
+def in_workflow() -> bool:
+    return os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+def measure(
+    rows: list[dict[str, Any]], meta: dict[str, Any], run: str, public_file: bool = True
+) -> dict[str, Any]:
     """Write the private run files and the public aggregate; return the aggregate."""
     m = metrics.compute(rows)
     meta["hold"] = metrics.hold_reasons(m, meta["shards_seen"], meta["shards_expected"])
@@ -273,7 +315,8 @@ def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[
     review.parent.mkdir(parents=True, exist_ok=True)
     review.write_text(
         "# Review queue of one battle run: the checks the two readings could not decide.\n"
-        "# Label each case in ../labels.yaml: run, id, check, right, wrong or undecided, reason.\n"
+        "# Label each case in ../labels.yaml: run, id, check, label (right, wrong or undecided),\n"
+        "# reason (what the page shows, not what the tool said), by (who) and date.\n"
         + yaml.safe_dump(
             {"run": run, "cases": queue}, sort_keys=False, width=100, allow_unicode=True
         ),
@@ -284,6 +327,8 @@ def measure(rows: list[dict[str, Any]], meta: dict[str, Any], run: str) -> dict[
     (out / "summary.md").write_text(summary_md(run, meta, m), "utf-8")
     # the public aggregate names no commit (provenance.PRIVATE_META) and no site
     public = {"meta": provenance.public_meta(meta), **m}
+    if not public_file:
+        return public
     PROOF_RUNS.mkdir(parents=True, exist_ok=True)
     (PROOF_RUNS / f"{run}.json").write_text(json.dumps(public, indent=1) + "\n", "utf-8")
     return public
@@ -296,22 +341,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--relabel", help="a run name to recompute from its sites.jsonl")
     parser.add_argument("--no-publish", action="store_true")
     args = parser.parse_args(argv)
+    # a published number comes from a workflow run that anyone can look up (audit P-12, P-13)
+    public_file = in_workflow() or not args.relabel
     if args.relabel:
         run = args.relabel
         out = results_dir() / run
         old = json.loads((out / "metrics.json").read_text("utf-8"))
         rows = [json.loads(x) for x in (out / "sites.jsonl").read_text("utf-8").splitlines() if x]
         meta = old["meta"]
+        meta["relabelled_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+        meta["relabelled_by_run"] = os.environ.get("RUN_URL")
     else:
         run = args.run or run_name(datetime.now(UTC).date().isoformat())
-        raw, seen, started, codes = read_shards(results_dir() / run / "shards")
+        raw, shards = read_shards(results_dir() / run / "shards")
         rows = complete(raw)
         now = datetime.now(UTC)
-        code, code_hold = provenance.shard_code(codes)
+        started = min((s["started_at"] for s in shards if s.get("started_at")), default=None)
+        code, code_hold = provenance.shard_code(s.get("code") for s in shards)
+        tool_code, _ = provenance.shard_code(s.get("tool_code") for s in shards)
+        known = unseen.shown_before(results_dir(), run, tool_code)
+        unseen.mark(rows, load(), known, unseen.cited(vault.require()))
         meta = {
             "run": run,
             "version": __import__("scrapeplanner").__version__,
             "code": code,
+            "tool_code": tool_code,
             "code_hold": code_hold,
             "commit": os.environ.get("GITHUB_SHA", "local"),
             "planner_ref": os.environ.get("PLANNER_REF") or None,
@@ -319,12 +373,12 @@ def main(argv: list[str] | None = None) -> int:
             "started_at": started or now.isoformat(timespec="seconds"),
             "finished_at": now.isoformat(timespec="seconds"),
             "user_agent": net.USER_AGENT,
-            "shards_seen": seen,
+            "shards_seen": len(shards),
             "shards_expected": args.expected,
             "actions_minutes": actions_minutes(os.environ.get("RUN_ID")),
         }
     meta["labels_applied"] = apply_labels(rows, run)
-    payload = measure(rows, meta, run)
+    payload = measure(rows, meta, run, public_file)
     o = payload["overall"]
     print(
         json.dumps(
@@ -339,7 +393,9 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
     )
-    if meta["status"] == "published" and not args.no_publish:
+    if not public_file:
+        print("the vault's files are written; proof/ is written by the workflow (mode: relabel)")
+    elif meta["status"] == "published" and not args.no_publish:
         from battle import publish  # noqa: PLC0415 (needs the visual group)
 
         publish.main([])

@@ -27,6 +27,15 @@ from svgkit import CANVAS, ROOT
 
 FPS = 30
 LOOP_SECONDS = 10.0
+COLOUR = [
+    *("-vf", "scale=out_color_matrix=smpte170m:out_range=tv,format=yuv420p"),
+    *("-colorspace", "smpte170m", "-color_range", "tv"),
+    *("-color_primaries", "bt709", "-color_trc", "bt709"),
+]
+"""How the video's colours are stored, said in the file: a player that has to guess shows
+another canvas. 8-bit YUV has no exact place for #F3F8F7; stored like this it comes back one
+step lower per channel (#F2F7F6), which no eye sees. That step is the tolerance of the canvas
+rule for the video (audit P-35, tests/test_canvas.py)."""
 
 
 def social_png() -> Path:
@@ -63,8 +72,7 @@ def linkedin_mp4() -> Path:
                 f"{tmp}/f%04d.png",
                 "-c:v",
                 "libx264",
-                "-pix_fmt",
-                "yuv420p",
+                *COLOUR,
                 "-crf",
                 "20",
                 "-preset",

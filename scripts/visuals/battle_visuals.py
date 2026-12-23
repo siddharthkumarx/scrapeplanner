@@ -152,11 +152,14 @@ def battle(run: dict[str, Any]) -> k.Canvas:
         if meta.get("rescore_of")
         else f"{o['reached']:,} pages reached, {req['total']:,} requests, 2 s apart per host"
     )
-    canvas.add(canvas.text(PAD, foot_y, foot, size=30, fill=k.MUTED, bg=k.CANVAS))
-    canvas.add(canvas.text(PAD, foot_y + 46, KNOWN, size=30, fill=k.MUTED, bg=k.CANVAS))
-    assert k.measure(foot, 30) <= W - 2 * PAD, foot
-    assert k.measure(KNOWN, 30) <= W - 2 * PAD, KNOWN
-    canvas.height = int(foot_y + 86)
+    lines = [foot]
+    if loads := req.get("browser_subrequests"):  # audit P-32: the browser's own are not hidden
+        lines.append(f"The check's browser loads made {loads:,} more of their own")
+    lines.append(KNOWN)
+    for i, line in enumerate(lines):
+        assert k.measure(line, 30) <= W - 2 * PAD, line
+        canvas.add(canvas.text(PAD, foot_y + 46 * i, line, size=30, fill=k.MUTED, bg=k.CANVAS))
+    canvas.height = int(foot_y + 46 * len(lines) - 6)
     name = (
         f"Re-scored stored run {meta['run']} (the readings of {meta['rescore_of']},"
         f" {day(meta['finished_at'])}, judged again without a new request)"

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling==1.33.0"]  # exact, the version of uv.lock (audit P-39)
 build-backend = "hatchling.build"
 
 [project]
@@ -42,12 +42,14 @@ classifiers = [
 dependencies = [
     "httpx>=0.28,<1",
     "selectolax>=1.0,<2",
-    "protego>=0.7",
-    "typer>=0.27",
-    "rich>=15",
+    "protego>=0.7,<1",
+    "typer>=0.27,<1",
+    "rich>=15,<16",
     "pydantic>=2.14,<3",
-    "pyyaml>=6.0.3",
+    "pyyaml>=6.0.3,<7",
 ]
+# The next major version of a dependency is let in by a release that was tested with it
+# (docs/decisions.md D-026); the CI job "newest" tests everything below it.
 
 [project.urls]
 Homepage = "https://github.com/siddharthkumarx/scrapeplanner"
@@ -59,12 +61,14 @@ scrapeplanner = "scrapeplanner.cli:main"
 
 [dependency-groups]
 dev = [
-    "hatchling>=1.27",  # the build hook (hatch_build.py) is type-checked and tested
+    "hatchling==1.33.0",  # the build hook (hatch_build.py) is type-checked and tested
     "mypy>=2.4",
     "pytest>=9.2",
     "ruff>=0.17",
     "types-pyyaml>=6.0.12",
 ]
+# What builds and checks a release (release.yml, ci.yml): from the lock, with hashes.
+release = ["hatchling==1.33.0", "twine>=7"]
 # The battle (battle/, .github/workflows/battle.yml): a plain browser load per site.
 battle = ["playwright>=1.64"]
 # Rendering and checking the README visuals (scripts/visuals, tests/visual).

@@ -41,6 +41,11 @@ as they were measured.
   robots.txt, and the plan names no address that robots.txt disallows.
 - A sitemap that breaks off, or lists another site's addresses, is said to do so and is not
   counted on.
+- The battle: pages no rule had seen get a rate of their own, a reviewer's label carries a
+  name and a date and can no longer replace a decided check, and published figures are written
+  by the workflow only (D-026).
+- Dependencies stop below their next major version, so that a release of somebody else cannot
+  break a new installation.
 - An address that is a file (a PDF, a ZIP, an image) or an empty page gets verdict
   `unknown` and a sentence that says what it is; it was planned for a headless browser.
 - An address that answers with JSON, RSS or Atom is read as the feed it is, with its

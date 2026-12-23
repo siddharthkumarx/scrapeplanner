@@ -1,7 +1,8 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A, B and C are done, docs and CHANGELOG included. Next is stage D
-(docs/audit-followup.md: P-03, P-12, P-13, P-32, P-35, P-39), then the extras.
+**Continue here:** stages A to D are done. Next: extra 1 (a fixed part of the factory in the
+normal tests, `tests/factory/offline.py` runs a site without a socket), extra 2 (ten reports
+read by a newcomer), extra 3 (release 0.2.2), then the gate.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -214,3 +215,11 @@ What is still open, and said as open:
 - 10 pages with text, an unnamed empty element and a script file: "not clear", and how to check.
 - 5 sites answered 429 after three requests: the feed or the sitemap was not read, and the
   report says so.
+
+## Stage D: what the audit left open
+
+P-03, P-12, P-13, P-32, P-35 and P-39 are closed; docs/audit-followup.md says how and where
+each is held, D-026 why. Two things were found on the way: a label's key must not be called
+`on`, which YAML reads as "true", and an error about a label printed the page's id into a
+public log. The new workflow modes (`relabel`, `rescore`) are read and syntax-checked only:
+they need the vault and were not started.

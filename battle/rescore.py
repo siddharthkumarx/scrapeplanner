@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import re
 import subprocess
 import sys
@@ -428,20 +429,25 @@ def carry_labels(
     }
     old = {(lab["id"], lab["check"]): lab for lab in labels if lab.get("run") == run}
     applied = 0
+    faults: list[tuple[Any, str]] = []
     for row in rows:
         for check, item in (row.get("checks") or {}).items():
-            item.pop("label", None)
-            item.pop("label_reason", None)
+            for key in collect.LABEL_KEYS:
+                item.pop(key, None)
             was = ((before[row["id"]].get("checks") or {}).get(check)) or {}
             lab = own.get((row["id"], check))
             if lab is None and (row["id"], check) in old:
-                same = {k: v for k, v in was.items() if k not in ("label", "label_reason")}
+                same = {k: v for k, v in was.items() if k not in collect.LABEL_KEYS}
                 if same == item:
                     lab = old[(row["id"], check)]
-            if lab:
-                item["label"] = lab["label"]
-                item["label_reason"] = lab["reason"]
-                applied += 1
+            if lab is None:
+                continue
+            if fault := collect.label_fault(lab, item["status"]):
+                faults.append((lab.get("entry"), fault))
+                continue
+            collect.set_label(item, lab)
+            applied += 1
+    collect.refuse(faults)
     return applied
 
 
@@ -497,6 +503,7 @@ def rescore(run: str) -> dict[str, Any]:
     rows = [rejudge(r, excerpts, tally) for r in source]
     for row in rows:
         row.pop("finished_at", None)
+        row.pop("unseen", None)  # today's rules came after these readings
     name = run + SUFFIX
     meta = {
         **{k: v for k, v in old["meta"].items() if k not in ("hold", "status", "review_queue")},
@@ -505,9 +512,10 @@ def rescore(run: str) -> dict[str, Any]:
         "rescored_at": datetime.now(UTC).date().isoformat(),
         "version": __import__("scrapeplanner").__version__,
         "code": provenance.digest(),
+        "tool_code": provenance.tool_digest(),
         "commit": _commit(),
         "planner_ref": None,
-        "workflow_run": None,
+        "workflow_run": os.environ.get("RUN_URL"),
         "actions_minutes": None,
         "rescore": {"requests": 0, "changes": dict(sorted(tally.items()))},
     }
@@ -524,8 +532,7 @@ def rescore(run: str) -> dict[str, Any]:
     meta["rescore"]["own_labels"] = sum(
         1 for lab in collect.load_labels() if lab.get("run") == name
     )
-    payload = collect.measure(rows, meta, name)
-    return payload
+    return collect.measure(rows, meta, name, public_file=collect.in_workflow())
 
 
 def main(argv: list[str] | None = None) -> int:

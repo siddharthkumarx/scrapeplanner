@@ -12,7 +12,10 @@ checked by tests/visual/test_visuals.py.
 
 from __future__ import annotations
 
+import math
 import re
+import shutil
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -181,3 +184,19 @@ def test_readme_badges_use_the_accent() -> None:
     for url in badges:
         if "color=" in url or "/badge/" in url:
             assert "0B7468" in url, url
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_the_video_is_at_most_one_step_off_the_canvas_colour() -> None:
+    """8-bit video cannot hold #F3F8F7 exactly; one step per channel is the tolerance."""
+    path = ROOT / "media" / "linkedin-demo.mp4"
+    command = ["ffmpeg", "-loglevel", "error", "-i", str(path), "-frames:v", "1"]
+    raw = subprocess.run(
+        [*command, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True
+    ).stdout
+    side = math.isqrt(len(raw) // 3)
+    assert side * side * 3 == len(raw)
+    edge = [y * side + x for y in (0, side - 1) for x in range(side)]
+    edge += [y * side + x for y in range(side) for x in (0, side - 1)]
+    off = max(abs(raw[3 * i + c] - CANVAS_RGB[c]) for i in edge for c in range(3))
+    assert off <= 1

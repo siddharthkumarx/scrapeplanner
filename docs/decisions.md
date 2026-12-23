@@ -418,3 +418,24 @@ first run 1,107 of 7,020 claims were wrong. The table, the causes and what was c
 - **The battle judges what is no longer said.** A page called a wall, or "not clear", is
   judged wrong in a battle run where the browser shows the answer (`battle/judge.py`);
   leaving it out would make the rate better the less the tool says.
+
+## D-026 · 2026-12-23 · What the audit left open and needed no battle run
+
+[audit-followup.md](audit-followup.md) lists the changes. The choices behind them:
+
+- **Unseen is computed, not declared.** The audit proposed an `added` date and a list of cited
+  pages, kept by hand. Added to that: a page is known as soon as a stored run has shown its
+  result and the tool's code has changed since. That is stricter than needed (a new version
+  number alone counts as a change) and needs nobody's memory.
+- **30 pages on 30 domains** before an unseen rate is given. With fewer, the interval is
+  wider than the difference it should show.
+- **A label cannot overrule a reading.** Until now it could replace a decided status. That is
+  gone, and labels without a name and a date are refused, also the 186 of the re-scored run of
+  9 Dec: its published figures stay as they are, and it can be recomputed once they are signed.
+- **Published numbers are written by the workflow**, relabelled and re-scored ones too, so that
+  each has a run that can be looked up. The commands still work on a computer, for a look.
+- **Upper bounds at the next major version** for protego, typer, rich and pyyaml, as httpx,
+  selectolax and pydantic had. scrapeplanner is installed as a command, with pipx or uv, and
+  takes the newest versions allowed on that day: without a bound, somebody else's release can
+  break it for every new user. The price is a small release now and then. A weekly CI job
+  tests the newest and the oldest versions allowed.

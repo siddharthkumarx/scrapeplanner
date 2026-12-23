@@ -22,48 +22,30 @@ what is left, the next step for each, and what the owner has to do by hand.
 | P-27 to P-29, P-33 | Robots-disallowed redirects, http-only profiles, a DOCTYPE anywhere in a sitemap, exit codes and an unwritable profile path. | `tests/unit/test_hostile_input.py` |
 | P-30, P-34, P-36 to P-38, P-40 to P-42 | "Continue here", the PR template, the JSON-keys rule, the enum rule, the stable interface, the checks workflow permissions, dated battle figures in place of run 008-sites, tests in the sdist. | docs/maintainers.md, docs/output-formats.md, `.github/`, README, pyproject.toml |
 
+## Closed on the way to 0.2.2 (23 Dec 2026)
+
+None of these needed a battle run; the first run after the merge uses them (D-026).
+
+| Finding | What changed | Where it is held |
+|---|---|---|
+| P-03 (rest) | Each run marks the pages that no rule can have been written from: they have an `added` date in the vault's list, no earlier run showed their result under other code, and `cited.yaml` does not name them. Their rates form a block of their own in the run's proof file, from 30 judged pages on 30 domains; below that only their number is given. The publish step refuses an unseen rate without the digest of the code it rests on, and a re-scored run never has one. | `battle/unseen.py`, `battle/metrics.py` (`unseen`), `battle/publish.py` (`unseen_text`) |
+| P-12 | A label needs `by` and `date`, applies to an undecided check only, and may not give the tool's own claim as its reason; one faulty label stops the run. A stored run is relabelled in public only by the workflow (`mode: relabel`), which stamps `relabelled_at` and its own run. An error names the entry's number, never the page: logs are public. | `battle/collect.py`, `.github/workflows/battle.yml`, `tests/battle/test_review_and_unseen.py` |
+| P-13 | Each shard stores its commit, and each row of the vault keeps it. A relabelled or re-scored run reaches proof/ only from the workflow. The vault keeps one `results/<run>/summary.md` per run, which does not expire with the Actions logs (docs/battle.md). | `battle/run.py`, `battle/collect.py`, `battle/rescore.py` |
+| P-32 (rest) | The battle drawing's foot gives the browser loads' own requests too. | `scripts/visuals/battle_visuals.py` |
+| P-35 | The video says which colours it stores. 8-bit video has no exact place for the canvas colour, so one step per channel is the stated tolerance, and a test holds it. | `scripts/visuals/media.py`, `tests/test_canvas.py` |
+| P-39 | The build backend is pinned, the build and `twine` run from the lock with hashes, uv has one pinned version in every workflow, `pip-audit` checks the locked hashes. Dependencies stop below their next major version, and a CI job runs the tests with the newest and the oldest versions allowed. | pyproject.toml, `.github/workflows/ci.yml`, `release.yml` |
+
+What the owner has to do for them: sign the labels of an old run (`by`, `date`) before it is
+relabelled or re-scored again, and give every page added to the list from now on an `added`
+date.
+
 ## Left, with the next step
-
-### Unseen pages (the rest of P-03)
-
-Every rate so far is measured on pages the rules were written from. The README says so,
-and says that the first run on pages added after the rules will measure the rest. That run
-needs a mechanism, not a promise:
-
-- Give every page of the list an `added` date in the vault. Pages added after the last
-  detector change form their own row in the proof file ("unseen pages"), next to the
-  overall row, until a detector change cites one of them; from then on they count as known.
-- Or hold out a random half of each new batch of pages: no detector change may cite a
-  held-out page, and the held-out half is reported on its own.
-
-The first is simpler to keep honest by hand. Either way, write the rule into docs/battle.md
-and D-024 before the next batch of pages is added, and let the publish step refuse to call a
-rate "unseen" when a detector change after the page's `added` date names that page.
-
-### P-12: who labelled a case, and when
-
-Labels in the vault carry no reviewer and no date, a label can replace a decided status,
-and `--relabel` recomputes a published aggregate outside a workflow run.
-
-- Require `by` and `on` on every label; refuse a label without them.
-- Allow labels on undecided cases only (`apply_labels` in `battle/collect.py`); a decided
-  status that looks wrong is a bug in the check, fixed in code and re-scored.
-- Require a reason that is not the claim under test (not "the tool saw a decisive signal").
-- Recompute relabelled runs in a workflow job that stamps `relabelled_at` and its own run.
-
-### P-13: the code behind a run
-
-0.2.1 records a digest of the battle's code and the tool's version in every proof file,
-and the battle runs from main only. Still to do: record each shard job's own commit in the
-vault rows (private), let the workflow bot commit every aggregate (the run of 12 Dec 2026
-was the first), and keep a run summary that does not expire with the Actions logs (the vault
-holds one per run; say so in docs/battle.md).
 
 ### P-14: tiers 3 and 5 are small
 
 Tier 5 rests on 55 judged pages and tier 3 on 113. Add public pages of those kinds (after
 the robots.txt and Terms check) until each tier has at least 150 judged pages, and give the
-added pages an `added` date (above).
+added pages an `added` date (P-03, above).
 
 ### P-26: what is left after the key split
 
@@ -86,17 +68,6 @@ main to require the ci checks. Both cannot hold. The owner decides one of:
 - let the battle open a pull request that the owner merges.
 
 Write the decision as a D-entry in docs/decisions.md.
-
-### Minor findings left
-
-- P-32 (rest): the battle visual's foot gives the requests of the tool and of the check, not
-  the browser loads' own requests; the README sentence gives both.
-- P-35: `media/linkedin-demo.mp4` decodes with edge pixels one step off the canvas colour.
-  Encode with a full-range colour setting, or state a tolerance of one step in the canvas
-  rule.
-- P-39: pin the build backend and twine in the release job, pin the uv version of
-  setup-uv, audit with hashes, and decide on upper bounds for protego, typer, rich and
-  pyyaml (or test against the newest versions in CI).
 
 ## The owner's steps before the 0.2.1 tag
 

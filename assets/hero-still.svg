@@ -51,5 +51,5 @@
 <text class="m a100" y="1786.0" font-size="30" fill="#3D4B49" data-bg="#FFFFFF" xml:space="preserve"><tspan x="50.0" fill="#5F716E" font-weight="400">│</tspan><tspan x="68.0" fill="#3D4B49" font-weight="400"> </tspan><tspan x="86.0" fill="#3D4B49" font-weight="400">  </tspan><tspan x="122.0" fill="#5F716E" font-weight="400">JavaScript</tspan><tspan x="302.0" fill="#3D4B49" font-weight="400">                                  </tspan><tspan x="914.0" fill="#3D4B49" font-weight="400"> </tspan><tspan x="932.0" fill="#5F716E" font-weight="400">│</tspan></text>
 <text class="m a101" y="1828.0" font-size="30" fill="#3D4B49" data-bg="#FFFFFF" xml:space="preserve"><tspan x="50.0" fill="#5F716E" font-weight="400">╰────────────────────────────────────────────────╯</tspan></text>
 </g></g>
-<g class="a102"><text x="40" y="1027" font-size="30" font-weight="700" fill="#0B1416" data-bg="#F3F8F7" text-anchor="start">Structured data: 334 requests for 1,000 records, not 334</text></g>
+<g class="a102"><text x="40" y="1027" font-size="30" font-weight="700" fill="#0B1416" data-bg="#F3F8F7" text-anchor="start">Structured data: 334 requests for 1,000 records</text></g>
 </svg>

@@ -13,8 +13,7 @@ per-site data is private (see Privacy).
   rules of 0.2.0 and of the second round of fixes were written from the failures of runs on
   these pages, and no page was held out, so each rate is measured on pages the code was
   tuned on. It says how well the code fits this list, not yet how well it does on a page it
-  has not seen; the first run on pages added after the rules will say that
-  ([audit follow-up](audit-followup.md)).
+  has not seen; the first run on pages added after the rules will say that (next section).
 - **Pages, not sites.** The 1,000 pages sit on 704 hosts; the judged pages of a run sit on
   about 430 hosts and 420 registrable domains, and a few domains (practice sites, hosted job
   boards) and one shop platform hold a large share. The Wilson interval treats every page as
@@ -33,6 +32,25 @@ per-site data is private (see Privacy).
   battle cannot find is undecided.
 - **Tiers are kinds of site,** not levels of difficulty: tier 4 scores above tier 2 because
   many of its pages are boards of three hosted vendors.
+
+## Pages the rules have not seen
+
+A page counts as unseen in a run when all of this holds (`battle/unseen.py` computes it;
+nobody types it):
+
+- its entry in the vault's `sites.yaml` has an `added` date. The first list has none, so its
+  1,000 pages are known for good;
+- no earlier run stored its result while scrapeplanner's code was another one. From the day a
+  result is stored, a rule can have been written from it;
+- the vault's `cited.yaml` does not name it. Whoever changes a detector because of a page
+  (tried by hand, or from a bug report) writes it there: `pages: [{id, date, why}]`.
+
+So a page is unseen in its first run, and in later ones for as long as the tool's code stays
+the same. Its rates are the block `unseen` of the run's file in proof/, given from 30 judged
+pages on 30 registrable domains; with fewer the file gives only their number. The README then
+shows the rate beside the others. Publishing stops when an unseen rate does not come with the
+digest of the code it rests on (`meta.tool_code`), and a re-scored stored run never has one:
+today's rules came after its readings.
 
 ## Privacy
 
@@ -196,12 +214,21 @@ Judgements the fixed code and readings changed: browser list not shown as text (
 
 Cases the pair cannot decide go to the vault's `review/<run>.yaml` with the features
 behind them (their text excerpts in `review/<run>/`). Each one is labelled in the vault's
-`labels.yaml`: the run, the site id, the check, `right` or `wrong`, and a one-line reason.
-A review whose readings cannot decide a case labels it `undecided` with the reason: the case
-stays open and counts as not worked until a reading decides it. The owner's review is the
-final say. After a change to the labels,
-`python -m battle.collect --relabel <run>` (with `BATTLE_VAULT` set) recomputes the run's
-metrics and its aggregate, and `python -m battle.publish` the README section and proof/.
+`labels.yaml`: the run, the site id, the check, `right` or `wrong`, a one-line reason, who
+labelled it (`by`) and when (`date`). A review whose readings cannot decide a case labels it
+`undecided` with the reason: the case stays open and counts as not worked until a reading
+decides it.
+
+- A label decides only what the two readings left undecided. A decided check that looks wrong
+  is a bug in the check: it is corrected in code and the run is scored again.
+- The reason says what the page, the feed or the browser shows. "The tool saw a decisive
+  signal" is refused: the claim under test cannot prove itself.
+- One faulty label stops the run. The error gives the entry's number in the file, because the
+  log is public.
+- After a change to the labels, the workflow started with `mode: relabel` and `stored_run:
+  <run>` recomputes the run, stamps `relabelled_at` and its own address, and publishes. On a
+  computer `python -m battle.collect --relabel <run>` writes the vault's files only.
+
 The count of open cases is public; the cases are not.
 
 ## Publishing, holding, issues
@@ -215,6 +242,9 @@ The count of open cases is public; the cases are not.
 - A wrong check that was not wrong in the previous published run is a new disagreement: the
   run opens the GitHub issue labelled `battle`, or comments on the open one, with counts per
   tier and check only; the cases are in the vault.
+
+- The vault keeps the run's summary (`results/<run>/summary.md`) and each row's commit. They
+  do not expire, unlike the logs of GitHub Actions.
 
 ## Sharding and cost
 

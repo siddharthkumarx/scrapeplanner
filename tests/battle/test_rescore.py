@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
+from datetime import date
 from typing import Any
 
 import pytest
@@ -12,6 +13,8 @@ import pytest
 from battle import collect, rescore
 from battle.run import claims_of
 from tests.factory import offline, sites
+
+SIGNED: dict[str, Any] = {"by": "reviewer one", "date": date(2026, 12, 23)}
 
 
 def _row(**claims: Any) -> dict[str, Any]:
@@ -109,10 +112,13 @@ def test_labels_carry_only_where_the_check_is_unchanged(monkeypatch: pytest.Monk
     source[0]["checks"]["plan"]["status"] = "undecided"
     rows = copy.deepcopy(source)
     rows[0]["checks"]["rendering"]["status"] = "wrong"
-    labels = [
+    labels: list[dict[str, Any]] = [
         {"run": "r", "id": "made-up-site", "check": "plan", "label": "right", "reason": "seen"},
         {"run": "r", "id": "made-up-site", "check": "rendering", "label": "right", "reason": "x"},
     ]
+    labels = [{**lab, **SIGNED} for lab in labels]
+    rows[0]["checks"]["platform"] = {"status": "undecided", "reason": "two readings"}
+    source[0]["checks"]["platform"] = {"status": "undecided", "reason": "one reading"}
     monkeypatch.setattr(collect, "load_labels", lambda: labels)
     assert rescore.carry_labels(rows, source, "r") == 1
     assert rows[0]["checks"]["plan"]["label"] == "right"
@@ -121,13 +127,14 @@ def test_labels_carry_only_where_the_check_is_unchanged(monkeypatch: pytest.Monk
         {
             "run": "r-rescored",
             "id": "made-up-site",
-            "check": "rendering",
+            "check": "platform",
             "label": "wrong",
             "reason": "re-read",
+            **SIGNED,
         }
     )
     assert rescore.carry_labels(rows, source, "r") == 2
-    assert rows[0]["checks"]["rendering"]["label"] == "wrong"
+    assert rows[0]["checks"]["platform"]["label"] == "wrong"
 
 
 def test_an_html_replan_is_right_when_the_verified_records_are_text_in_the_raw_html() -> None:
@@ -156,7 +163,14 @@ def test_an_undecided_label_keeps_the_case_open(monkeypatch: pytest.MonkeyPatch)
     row["category"] = "made-up"
     row["checks"]["plan"]["status"] = "undecided"
     labels = [
-        {"run": "r", "id": "made-up-site", "check": "plan", "label": "undecided", "reason": "x"}
+        {
+            "run": "r",
+            "id": "made-up-site",
+            "check": "plan",
+            "label": "undecided",
+            "reason": "x",
+            **SIGNED,
+        }
     ]
     monkeypatch.setattr(collect, "load_labels", lambda: labels)
     assert collect.apply_labels([row], "r") == 1
