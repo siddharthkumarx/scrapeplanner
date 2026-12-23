@@ -2,7 +2,9 @@
 
 **Continue here:** stages A to D, the three extras, the fresh reviewer and a blind check of
 15 ordinary sites are done; what they found is fixed with tests. 0.2.2 is prepared and not
-tagged. Next: the gate on every Python version, merge main, the last commit.
+tagged. The gate is done: 812 tests pass on Python 3.11 to 3.14, coverage 95% (main: 91%),
+main (86370c7) had nothing new to merge. What is left is Siddharth's: read the decisions at
+the end, then the release lines in `docs/publish-checklist.md` (not rehearsed).
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
