@@ -84,12 +84,18 @@ git merge --no-edit origin/plan-truth-1223
 git push origin main
 ```
 
-Wait until the `ci` workflow has run on main. Every job must be green except `pip-audit`,
-which is red on main since 22 Dec 2026: Pillow 13.0.0 has a known fault (CVE-2026-137940) and
-no fixed version is out. Pillow only draws and checks the README's pictures here, the package
-does not install it, and nothing in this repository calls the faulty function. Either wait for
-a fixed Pillow (`uv lock --upgrade-package pillow`), or accept this one entry: add
-`--ignore-vuln CVE-2026-137940` to the `pip-audit` line in `.github/workflows/ci.yml`. Then tag:
+**The tag waits for a fixed Pillow** (decided on 23 Dec 2026). `pip-audit` in `ci` is red on
+main since 22 Dec: Pillow 13.0.0 has a known fault (CVE-2026-137940) and no fixed version is
+out. The check is not silenced. Pillow only draws and checks the README's pictures here, and
+the package does not install it. When a version after 13.0.0 is out:
+
+```bash
+uv lock --upgrade-package pillow
+git commit -am "Pillow without CVE-2026-137940"
+git push origin main
+```
+
+Wait until every job of the `ci` workflow is green on main, `pip-audit` too. Then tag:
 
 ```bash
 git tag -a v0.2.2 -m "scrapeplanner 0.2.2"

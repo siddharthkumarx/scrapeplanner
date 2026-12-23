@@ -4,7 +4,8 @@
 15 ordinary sites are done; what they found is fixed with tests. 0.2.2 is prepared and not
 tagged. The gate is done: 812 tests pass on Python 3.11 to 3.14, coverage 95% (main: 91%),
 main (86370c7) had nothing new to merge. What is left is Siddharth's: read the decisions at
-the end, then the release lines in `docs/publish-checklist.md` (not rehearsed).
+the end, merge, and tag once a fixed Pillow is out (lines in `docs/publish-checklist.md`, not
+rehearsed).
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -361,9 +362,9 @@ Taken on the side that holds back or changes less; each can be turned round.
 11. **P-14, P-26 (the rest) and P-31 stay open**: they need a live run or the owner.
 12. **Windows was imitated on Linux** (paths with spaces, consoles without UTF-8). Nobody has
     run 0.2.2 on a Windows computer.
-13. **`pip-audit` stays red in `ci`**, on main as on this branch: Pillow 13.0.0 has a known
-    fault (CVE-2026-137940) without a fixed version. Only the picture scripts use Pillow, never
-    the package. The check was not silenced; the line that would do it is in
-    `docs/publish-checklist.md`.
+13. **Decided on 23 Dec: the tag waits for a fixed Pillow.** `pip-audit` is red in `ci`, on main
+    as on this branch: Pillow 13.0.0 has a known fault (CVE-2026-137940) without a fixed
+    version. Only the picture scripts use Pillow, never the package. The check is not
+    silenced; the lines for the day are in `docs/publish-checklist.md`.
 14. **A WordPress site's posts API is the plan only where the page shows posts**; on a page
     that does not say what it shows, the plan falls back to the page itself.
