@@ -28,6 +28,7 @@
     "empty": null,
     "frame": null,
     "inside": null,
+    "login_for_more": null,
     "main_chars": 16043,
     "more": null,
     "next_url": null,
@@ -94,7 +95,7 @@
         "fields": [],
         "name": "html",
         "notes": [
-          "251 records on the analysed page: about 4 listing pages; no link to a next page was seen, so the list may end here",
+          "251 records on the analysed page, and no link to a next page: these may be all of them; if not, 1,000 would take about 4 such pages",
           "breaks when the site changes its layout"
         ],
         "partial": false,
@@ -210,6 +211,7 @@
     "note": "HTTP 404",
     "oldest_lastmod": null,
     "other_host": null,
+    "record_urls": null,
     "sample_urls": [],
     "source": "default",
     "status": 404,

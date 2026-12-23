@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Literal
 
 from selectolax.lexbor import LexborNode
 
@@ -181,6 +181,9 @@ PLACE_TYPES = frozenset(
     {"LocalBusiness", "Store", "Restaurant", "Hotel", "LodgingBusiness", "Place", "Residence"}
 )
 """A business or a place: on most pages the site's own card, not one of its records."""
+ABOUT_TYPES = PLACE_TYPES | {"SoftwareApplication", "Dataset"}
+"""What a page describes besides its records: the shop, the app itself, the data set whose
+rows a script draws. A record only where the page is about it and nothing else."""
 Typed = tuple[str, dict[str, Any], bool]
 """(type, the item, whether it stands inside another record)."""
 
@@ -300,6 +303,26 @@ def _microdata_items(doc: HtmlDoc) -> list[tuple[list[str], dict[str, Any], bool
     return items
 
 
+_BARE = frozenset(("@type", "@id", "@context", "position", "url", "item"))
+_NAMED = _BARE | {"name", "image"}
+
+
+def _entries_hold(items: list[dict[str, Any]]) -> Literal["addresses", "names", "records"]:
+    """What a list says about its entries. The short form that search engines read holds
+    their addresses and nothing else."""
+    keys: set[str] = set()
+    for item in items:
+        listed = item.get("itemListElement")
+        for entry in listed if isinstance(listed, list) else [listed]:
+            inner = entry.get("item") if isinstance(entry, dict) else None
+            for part in (entry, inner):
+                if isinstance(part, dict):
+                    keys |= {str(key) for key, value in part.items() if _present(value)}
+    if keys <= _BARE:
+        return "addresses"
+    return "names" if keys <= _NAMED else "records"
+
+
 def _entries(item: dict[str, Any]) -> int:
     listed = item.get("itemListElement")
     return len(listed) if isinstance(listed, list) else int(listed is not None)
@@ -319,10 +342,11 @@ def _summarise(
         report.types[name] = report.types.get(name, 0) + 1
         grouped.setdefault(name, []).append(item)
         inside[name] = inside.get(name, 0) + nested
-        if name in KEY_TYPES and not nested and len(report.names) < MAX_NAMES:
+        if name in KEY_TYPES and not nested and name not in LIST_TYPES:
             called = next((v for key in NAME_FIELDS if _present(v := _get(item, key))), None)
-            if called is not None and name not in LIST_TYPES:
-                report.names.append(_as_text(called))
+            names = report.sites if name in ABOUT_TYPES else report.names
+            if called is not None and len(names) < MAX_NAMES:
+                names.append(_as_text(called))
     for name, items in grouped.items():
         if name not in KEY_TYPES:
             continue
@@ -341,6 +365,7 @@ def _summarise(
                 count=len(items),
                 nested=inside[name],
                 entries=max(map(_entries, items)) if name in LIST_TYPES else None,
+                entries_hold=_entries_hold(items) if name in LIST_TYPES else None,
                 fields=present,
                 sample=sample,
             )

@@ -109,9 +109,9 @@ SIGNALS: tuple[Signal, ...] = (
         "imperva", "cookie", r"^(visid_incap_|incap_ses_|nlbi_)", "cookie visid_incap_/incap_ses_"
     ),
     Signal("imperva", "cookie", r"^reese84$", "cookie reese84 (Imperva ABP)"),
-    Signal(
-        "imperva", "challenge", r"_Incapsula_Resource|Incapsula incident ID", "Incapsula block page"
-    ),
+    Signal("imperva", "marker", r"_Incapsula_Resource", "Imperva script"),
+    Signal("imperva", "challenge", r"Incapsula incident ID", "Incapsula block page"),
+    Signal("imperva", "challenge", r"_Incapsula_Resource", "Imperva script page"),
     # Kasada
     Signal("kasada", "header", "x-kpsdk-ct", "header x-kpsdk-ct"),
     Signal("kasada", "header", "x-kpsdk-cd", "header x-kpsdk-cd"),
@@ -178,11 +178,18 @@ CDN_ONLY_EVIDENCE = frozenset(
 """Signals that show a CDN in front of the site, not its bot management."""
 INTERSTITIAL_MAX_CHARS = 30_000
 """Challenge markers in a large 2xx page are an embedded script, not a block."""
+SERVED_LINKS = 8
+"""A page with more links than this was served: a vendor's script on it only watches."""
+SCRIPT_ALONE_MAX_TEXT = 150
+"""Imperva and Kasada put the script of their block page into every served page as well: on a
+2xx page it is a block only when next to nothing else is there."""
+SCRIPT_ON_EVERY_PAGE = frozenset({"Imperva script page", "Kasada interstitial"})
 OWN_CHECK_MAX_TEXT = 1_500
 """A site's own bot check on a 2xx page is a page with little else to read: at most this
 many characters of visible text, and no records marked up on it."""
 _STRIP_RE = re.compile(r"(?is)<(script|style|noscript|template)\b.*?</\1\s*>|<[^<>]{0,4000}>")
 _RECORDS_RE = re.compile(r"(?i)\bitemscope\b|application/ld\+json")
+_LINK_RE = re.compile(r"(?i)<a\s[^<>]{0,300}href=")
 
 
 def _feed_or_api(content_type: str, text: str) -> bool:
@@ -194,11 +201,17 @@ def _feed_or_api(content_type: str, text: str) -> bool:
     return head.startswith(("{", "[", "<?xml", "<rss", "<feed", "<urlset", "<sitemapindex"))
 
 
+def _visible(text: str) -> int:
+    return len(" ".join(_STRIP_RE.sub(" ", text).split()))
+
+
 def _little_else(text: str) -> bool:
-    if _RECORDS_RE.search(text):
-        return False
-    visible = " ".join(_STRIP_RE.sub(" ", text).split())
-    return len(visible) <= OWN_CHECK_MAX_TEXT
+    return not _RECORDS_RE.search(text) and _visible(text) <= OWN_CHECK_MAX_TEXT
+
+
+def _served(text: str) -> bool:
+    """A page of the site, with records or a menu: not the page a vendor puts in its place."""
+    return bool(_RECORDS_RE.search(text)) or len(_LINK_RE.findall(text)) > SERVED_LINKS
 
 
 BLOCK_STATUSES = frozenset({401, 403, 429, 503})
@@ -222,7 +235,7 @@ def detect(
 ) -> list[VendorHit]:
     """Vendors seen in one response."""
     lowered = {key.lower(): value for key, value in headers.items()}
-    interstitial = status >= 400 or len(text) <= INTERSTITIAL_MAX_CHARS
+    interstitial = status >= 400 or (len(text) <= INTERSTITIAL_MAX_CHARS and not _served(text))
     # A site's own check (no vendor named) counts only on a page that is little else: never
     # on a feed or an API answer, and on a 2xx page only with little text and no records.
     own_check = not _feed_or_api(lowered.get("content-type", ""), text) and (
@@ -248,6 +261,8 @@ def detect(
         else:  # challenge marker
             fired = bool(_regex(signal.pattern).search(text))
             challenge = fired and interstitial
+            if challenge and status < 400 and signal.label in SCRIPT_ON_EVERY_PAGE:
+                challenge = _visible(text) <= SCRIPT_ALONE_MAX_TEXT
         if not fired:
             continue
         hit = hits.setdefault(signal.vendor, VendorHit(vendor=signal.vendor, status="present"))

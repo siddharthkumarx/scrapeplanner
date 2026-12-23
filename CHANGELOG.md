@@ -39,7 +39,20 @@ before. Look at the new `plan.check_first` before you act on a plan.
 ### Fixed
 
 - "No browser needed" on pages with much text whose records are drawn by a script.
-- "Needs a browser" on pages whose records are in a small script tag, such as `var data = …`.
+- "Needs a browser" on pages whose records are in a small script tag, such as `var data = …`,
+  in a call, in a string or in an attribute.
+- A date or a price near the heading ("Updated 18 December", "Free delivery over €50") made
+  any page a page of one record, and an empty list on it went unseen. Tiles for other pages
+  under an empty list are no longer taken for the list.
+- One record with related cards below it is planned as one record; several tables with the
+  same columns are one list; a folded row is not a record.
+- Words in a menu, a login box in the header or a cookie bar no longer count as a login page
+  or a consent wall, and a product called "404" is not a "not found". A "not found" with
+  suggestions below it is one.
+- A WordPress site's posts are no longer the plan for a page of flats, events or anything
+  else that is not a post.
+- A sitemap of `/about` and `/contact` is no longer counted as a list of the records.
+- Few records and "log in to see all of them": the plan says that it is for the public part.
 - The number of requests for a list: about 40 for 1,000 records when a page shows 25, not
   1,000; the end of the pager and of the sitemap are respected.
 - Settings, translations and menus in a script tag are no longer taken for the page's data,

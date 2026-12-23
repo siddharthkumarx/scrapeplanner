@@ -12,7 +12,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from scrapeplanner.models import METHOD_LABELS, METHOD_SHORT, Report, vendor_label
+from scrapeplanner.models import METHOD_LABELS, METHOD_SHORT, MethodPlan, Report, vendor_label
 from scrapeplanner.planner import describe
 
 VERDICT_STYLE = {
@@ -92,6 +92,8 @@ def _browser(report: Report) -> str:
     verdict, best = report.rendering.verdict, report.plan.recommended
     if verdict == "unknown" and report.plan.check_first:
         return "not known: no records seen in the page's HTML"
+    if verdict == "raw_html" and report.plan.check_first:
+        return "not known: the page has records, and an empty place for a longer list"
     if verdict == "browser_likely" and best not in (None, "browser"):
         return "no: a script draws the page, but the best method does not need it"
     return BROWSER_LABELS[verdict]
@@ -103,6 +105,20 @@ def _sentence(text: str) -> str:
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
 
+def _held(report: Report, best: MethodPlan) -> int | None:
+    """How many records the recommended feed holds, where its answer says so."""
+    if best.name != "feed_api" or not best.urls:
+        return None
+    base = best.urls[0].split("?")[0]
+    for feed in report.feeds.candidates:
+        if feed.status == "ok" and feed.url.split("?")[0] == base:
+            whole = feed.total_items
+            if whole is None and (feed.items_seen or 0) < (feed.page_size or 0):
+                whole = feed.items_seen  # one answer, and not a full one
+            return whole
+    return None
+
+
 def in_short(report: Report) -> str:
     """The whole answer in a sentence or two, for someone who reads nothing else."""
     plan = report.plan
@@ -112,16 +128,22 @@ def in_short(report: Report) -> str:
     cost = ""
     alone = best.urls == [report.page.final_url or report.page.url]
     if best.name in PAGE_METHODS and alone and report.listing.page == "list":
-        cost = f"{report.listing.records} records on this one, and no link to more was seen"
-        if (best.est_requests or 1) > 1:
-            cost += f"; {plan.items:,} would take about {best.est_requests:,} such pages"
+        cost = f"{report.listing.records} records on this one"
+        if best.partial:
+            cost += ", only a part of the list: the plan says why"
+        else:
+            cost += ", and no link to more was seen: they may be all of them"
     elif best.partial:
         cost = "it holds a part of the records only"
     elif best.est_requests is not None:
         time = _fmt_hours(best.est_hours).replace("< 1 min", "under a minute")
+        held = _held(report, best)
+        reach = f"up to {plan.items:,} records"
+        if held is not None and held < plan.items:
+            reach = f"all {held:,} records" if held != 1 else "the one record"
         cost = (
             f"{best.est_requests:,} {_plural(best.est_requests, 'request')} for "
-            f"up to {plan.items:,} records, {time} at the polite rate"
+            f"{reach}, {time} at the polite rate"
         )
     if plan.check_first:
         return f"Not settled: do the check first. If plain requests get the records: {cost}."

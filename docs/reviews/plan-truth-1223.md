@@ -1,7 +1,8 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A to D and the three extras are done; 0.2.2 is prepared and not
-tagged. Next: the gate (every Python version, coverage, a fresh reviewer with 15 sites).
+**Continue here:** stages A to D, the three extras and the fresh reviewer are done; what the
+reviewer found is fixed with tests. 0.2.2 is prepared and not tagged. Next: the factory over
+real connections once more, the gate on every Python version, merge main, the last commit.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -258,6 +259,44 @@ package builds with the locked, hashed tools as the release workflow does it, pa
 `twine check --strict`, and its wheel ran every README command and the wrong uses of stage A
 on Python 3.11 to 3.14 without a traceback. The step to `0.2.3.dev0` was tried and undone. The
 merge and tag lines in docs/publish-checklist.md were not rehearsed: they are the owner's.
+
+## Gate: a reader who wanted a wrong claim
+
+A fresh reviewer, who had not seen this work, read the code, wrote down the right plan for
+sites of their own (a checksum of the list was taken first) and ran the tool against them.
+Most of the sites were aimed at a weak spot in the code. **14 of the first 15 got a wrong
+claim.** The factory had said 0 of 1,000 on the same code: it only holds the traps that its
+author thought of. That is the main lesson of this gate, and the reason why the number of
+the factory must not be read as "right on every site".
+
+With variants and smallest pages it became 108 pages, among them five plain sites as a
+control, which were right from the start. The causes and the fixes:
+
+| What was claimed | Why | Now |
+|---|---|---|
+| "Good, no browser" for a jobs page and a shop whose list a script draws | "Updated 18 December" or "Free delivery over €50" beside the heading made the page one record | the value must stand by itself under the heading; an empty list below is looked for all the same |
+| 12 cards, 84 pages, for one museum object | its fields in a `<dl>` were not seen, the related cards were | labelled fields, and cards under "Related", are signs of one record |
+| 40 of 320 rows; 50 rows for 25 | one table of eight was read; folded rows counted | tables with the same column headings are one list; a folded row is no record |
+| A WordPress page of flats: "1 request, the posts API" | "cannot tell" was taken for "the same records" | the posts API needs a sign that the page shows posts |
+| "The page asks for a login", "for a consent", "not found" for pages that show their record | words in the header, a cookie bar, a product called 404 | only the page's own part counts, and a "not found" must be its heading or the line under it |
+| "Good" for a "not found", an expired job and an empty search, planned from the suggestions below | the cards were taken for the page | the heading over the cards decides |
+| "Needs a browser" for flats in `draw([...])`, `JSON.parse("...")` and `:items="..."` | only `var x = ...` and typed script tags were read | these are read too |
+| 29 requests for 1,000 products, 9 for 20 events | a sitemap of `/about` and `/contact` was counted | only addresses like the records' own are counted, and the child sitemap is chosen by them |
+| `products.json?page={page}` where robots.txt forbids `?page=` | the feed's first page was checked, its next pages were not | every address of a plan is checked as it will be asked for |
+| "Drupal", "Shopify", "a challenge" for a page that only writes about them, or carries the guard's script | the whole page text was searched | signs count inside tags and scripts; a guard's script on a served page is "present" |
+| 6 members of 1,240, "good" | "Log in to see all of them" was not read | "possible, with care", for the public part |
+| "about 42 listing pages" for a list with no next page | N divided by the records on the page | "these may be all of them; if not, ..." |
+
+Politeness held in all 282 runs of the reviewer: 864 requests, 0 forbidden, 0 too fast, 0
+after a refusal, 0 to another host. The forbidden address above was in a plan, not in a
+request.
+
+Now 102 of the 108 pages have the right plan. The other six are openly unsure, not wrong:
+tiles of towns under the empty place of a search ("check first", two pages), a venue with
+four gigs, categories in a `<noscript>`, a text with a frame ("run scrapeplanner on the
+frame's address"), and a programme page of 91 characters ("nothing that looks like data").
+[tests/unit/test_review_sites.py](../../tests/unit/test_review_sites.py)
+holds a small page for each cause; 40 of its 45 tests fail on the code of before.
 
 ## Decisions for Siddharth
 

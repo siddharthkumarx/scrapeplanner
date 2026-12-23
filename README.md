@@ -53,7 +53,7 @@ and a test fails when the code would print something else.
 ╭─ scrapeplanner 0.2.2  ·  https://webscraper.io/test-sites/e-commerce/static ─────────────────────╮
 │ Verdict      GOOD FIT                                                                            │
 │ In short     Read the schema.org data in the pages: 3 records on this one, and no link to more   │
-│              was seen; 1,000 would take about 334 such pages. No browser needed.                 │
+│              was seen: they may be all of them. No browser needed.                               │
 │ Best method  Structured data (JSON-LD / microdata)                                               │
 │ Platform     unknown                                                                             │
 │ Anti-bot     none seen                                                                           │
@@ -141,8 +141,8 @@ estimate:
   requests: 334
   hours: 0.09
 notes:
-- '3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list
-  may end here'
+- '3 records on the analysed page, and no link to a next page: these may be all of them; if not, 1,000
+  would take about 334 such pages'
 - no known shop or blog system was recognised, so none of their feeds was tried
 ```
 

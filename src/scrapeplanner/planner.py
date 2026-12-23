@@ -14,6 +14,7 @@ the sitemap or a feed) or derived from a stated rule below. The rules:
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -142,7 +143,8 @@ def _hours(requests: int | None, delay: float) -> float | None:
 
 
 def _no_use(sitemap: SitemapReport) -> bool:
-    return sitemap.broken or sitemap.other_host is not None
+    guessed = sitemap.guess and not sitemap.record_urls
+    return sitemap.broken or sitemap.other_host is not None or guessed
 
 
 def _detail_pages(f: Findings) -> list[str]:
@@ -151,7 +153,10 @@ def _detail_pages(f: Findings) -> list[str]:
     source = sitemap.child or sitemap
     if _no_use(source) or source.kind != "urlset" or not source.url_count:
         return []
-    own = [url for url in source.sample_urls if url not in (f.page.url, f.page.final_url)]
+    if source.record_urls == 0:
+        return []  # /about, /contact: pages of the site, not its records
+    found = source.record_samples or source.sample_urls
+    own = [url for url in found if url not in (f.page.url, f.page.final_url)]
     return [url for url in own if f.allowed(url)][:3]
 
 
@@ -160,6 +165,10 @@ def _discovery(f: Findings, items: int) -> tuple[int, int, str]:
     sitemap = f.sitemap
     source = sitemap.child or sitemap
     per_file = source.url_count if source.kind == "urlset" and not _no_use(source) else None
+    if per_file and source.record_urls == 0:
+        return items, 0, "URLs from listing pages: its sitemap lists other pages, not the records"
+    if per_file and source.record_urls:
+        per_file = source.record_urls
     if per_file and (_detail_pages(f) or not f.listing.checked):
         if sitemap.kind == "sitemapindex":
             total = per_file * max(1, sitemap.child_sitemaps or 1)
@@ -185,18 +194,32 @@ def _empty(feed: FeedCandidate) -> bool:
     return feed.items_seen == 0 and feed.kind not in _WHOLE_COUNT_FEEDS
 
 
-def _best_feed(feeds: FeedsReport) -> FeedCandidate | None:
+def _not_shown(feed: FeedCandidate, listing: ListingReport) -> bool:
+    """A WordPress site answers with its blog posts whatever the page shows: without a sign
+    that this page shows posts, they are no source for it."""
+    return feed.kind == "wp_rest" and feed.matches_page is None and listing.checked
+
+
+def _best_feed(feeds: FeedsReport, listing: ListingReport) -> FeedCandidate | None:
     ok = [
         c
         for c in feeds.candidates
-        if c.status == "ok" and not _empty(c) and c.matches_page is not False
+        if c.status == "ok"
+        and not _empty(c)
+        and c.matches_page is not False
+        and not _not_shown(c, listing)
     ]
     ok.sort(key=lambda c: _FEED_RANK.get(c.kind, 99))
     return ok[0] if ok else None
 
 
+def _second(url: str) -> str:
+    """An address of the plan as it will be asked for: ``?page={page}`` -> ``?page=2``."""
+    return re.sub(r"\{\w+\}", "2", url)
+
+
 def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
-    feed = _best_feed(f.feeds)
+    feed = _best_feed(f.feeds, f.listing)
     if feed is None:
         tried = [c for c in f.feeds.candidates if c.status != "linked"]
         summary = "no public feed answered" if tried else "no public feed found"
@@ -206,6 +229,9 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
             if other.status == "ok" and other.matches_page is False:
                 held = f"{other.total_items or other.items_seen or 0:,}"
                 summary = f"a public feed answered: its {held} records are not those of this page"
+            elif other.status == "ok" and not _empty(other) and _not_shown(other, f.listing):
+                held = f"{other.total_items or other.items_seen or 0:,}"
+                summary = f"the site's posts API answered ({held} posts): the page shows no posts"
         if any(c.status == "skipped_robots" for c in f.feeds.candidates):
             summary += " (some disallowed by robots.txt)"
         return MethodPlan(name="feed_api", usable=False, summary=summary)
@@ -288,6 +314,15 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
             f"a feed returns only its latest {feed.items_seen or 0} entries; poll it for new ones"
         )
         summary = f"{feed.kind.replace('_', ' ')} feed"
+    if any(not f.allowed(_second(url)) for url in urls):
+        # what a page of the feed holds is allowed, its next pages are not
+        size = feed.page_size or feed.items_seen or 1
+        partial, urls = est > 1, [feed.url]
+        if est > 1:
+            est = 1
+            notes.append(
+                f"robots.txt disallows the addresses of its next pages: the first {size:,} only"
+            )
     return MethodPlan(
         partial=partial,
         name="feed_api",
@@ -347,6 +382,9 @@ def _list_pages(f: Findings, items: int, per_page: int) -> tuple[int, list[str],
     counted = f"{per_page} records on the analysed page"
     onward = f.listing.next_url
     why = ""
+    if f.listing.login_for_more:
+        why = f'the page says "{f.listing.login_for_more}"'
+        return 1, [page], per_page < items, [f"{counted}, and no more: {why}"]
     if onward and not f.allowed(onward):
         why = "robots.txt disallows the next page of the list"
     elif not onward and f.listing.more:
@@ -359,14 +397,19 @@ def _list_pages(f: Findings, items: int, per_page: int) -> tuple[int, list[str],
         if onward:
             return est, [page, onward], False, [pages]
         if f.listing.checked:
-            pages += "; no link to a next page was seen, so the list may end here"
+            pages = f"{counted}, and no link to a next page: these may be all of them"
+            if est > 1:
+                pages += f"; if not, {items:,} would take about {est:,} such pages"
         return est, [page], False, [pages]
     details = _detail_pages(f)
     if details:
         reach, discovery, words = _discovery(f, items)
         note = f"{counted}; {why}: one request per record instead, {words}"
         return reach + discovery, details, False, [note]
-    return 1, [page], per_page < items, [f"{counted}, and no more: {why}"]
+    notes = [f"{counted}, and no more: {why}"]
+    if f.listing.api and f.allowed(f.listing.api):
+        notes.append(f"the page's own script asks {f.listing.api} for data: look there for more")
+    return 1, [page], per_page < items, notes
 
 
 def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
@@ -584,6 +627,11 @@ def _check_first(f: Findings, recommended: MethodName | None) -> str | None:
         )
     if not nothing_seen(f.listing):
         return None
+    if f.listing.frame:
+        return (
+            f"no list was found in this page, and it shows another one in a frame: run "
+            f"scrapeplanner on {f.listing.frame}"
+        )
     return (
         "no list and no single record was found in the raw page. If your browser shows records "
         "at this address, a script draws them and plain requests will not get them: search the "
@@ -678,6 +726,8 @@ def build_plan(f: Findings) -> Plan:
             method.est_requests = None
             method.est_hours = None
     # Cheapest method that reaches all N items; a partial one only if nothing else works.
+    for method in methods:  # whatever was said above: the plan names no forbidden address
+        method.urls = [url for url in method.urls if f.allowed(_second(url))]
     ranked = methods
     if _flight_after_html(f, methods):
         embedded_plan = next(m for m in methods if m.name == "embedded_json")
@@ -718,7 +768,13 @@ def build_plan(f: Findings) -> Plan:
             verdict = "unknown"
             risks.append("the page is empty: no text, no script, no link; nothing to plan from")
             steps.append("Open the address in a browser: if it is empty there too, try another")
-        elif managed or recommended == "browser" or stop is not None or doubt is not None:
+        elif (
+            managed
+            or recommended == "browser"
+            or stop is not None
+            or doubt is not None
+            or f.listing.login_for_more
+        ):
             verdict = "caution"
         else:
             verdict = "good"
@@ -733,6 +789,10 @@ def build_plan(f: Findings) -> Plan:
     disallowed = [path for path, ok in f.robots.paths.items() if not ok]
     if disallowed and verdict != "not_a_fit":
         risks.append("robots.txt disallows: " + ", ".join(disallowed[:5]))
+    if f.listing.login_for_more and verdict == "caution":
+        risks.append(
+            "the rest of the list is shown after a login: this plan is for the public part"
+        )
     if f.robots.crawl_delay:
         risks.append(f"robots.txt asks for {f.robots.crawl_delay:g}s between requests")
     if f.cut and not f.file:

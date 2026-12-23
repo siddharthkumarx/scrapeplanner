@@ -49,8 +49,18 @@ _CHROME_NAMES = frozenset(
     (
         *("nav", "navbar", "navigation", "menu", "megamenu", "footer", "breadcrumb"),
         *("breadcrumbs", "pagination", "pager", "sidebar", "cookie", "cookies", "consent"),
+        *("cookieconsent", "cookiebar", "cookiebanner", "cookienotice", "cookielaw", "gdpr"),
+        *("onetrust", "usercentrics", "didomi", "cybotcookiebotdialog", "iubenda", "topbar"),
     )
 )
+_HEADER_NAMES = frozenset(("header", "masthead", "announcement", "topbar"))
+"""Names of the site's own header, when they stand near the top of the page's tree: a card
+has a "header" too."""
+HEADER_DEPTH = 4
+HEADER_CHARS = 600
+"""More than this under such a name is a page that only mentions its header."""
+MIN_FIELDS = 3
+"""So many labels, each with its value, are a record's own fields; one less is a weak sign."""
 _CURRENCY = (
     r"(?:(?:US|CA|AU|NZ|HK|A|C|S|R)?\$|[€£¥₹₽₩₺₫฿₴₪₦₱]|z[łl]|K[čc]|Ft|lei|лв|руб|грн|円|元|원|"
     r"ر\.س|د\.إ|ج\.م|ريال|درهم|جنيه|रु|Rs\.?|kr|"
@@ -89,6 +99,7 @@ _NOT_HOLDER = frozenset(
         *("autocomplete", "comments", "reviews", "footer", "hero", "video", "player", "portal"),
         *("dialog", "announcer", "announcement", "icon", "icons", "sprite", "clearfix", "bar"),
         *("divider", "spacer", "arrow", "badge", "badges", "sentinel", "more", "count"),
+        *("similar", "upsell", "upsells", "crosssell", "recommendation", "suggested"),
     )
 )
 _WAITING_NAMES = frozenset(("skeleton", "skeletons", "loading", "loader", "spinner", "shimmer"))
@@ -130,6 +141,17 @@ _NEXT_TEXT = re.compile(
     re.IGNORECASE,
 )
 
+_GOES_WITH = re.compile(
+    r"\b(?:related|similar|(?:may|might|you.ll) (?:also )?(?:like|love)|"
+    r"also (?:like|bought|viewed)|recommended|recently viewed|more from|more like|goes well|"
+    r"others)\b|[äa]hnliche|das k[öo]nnte|auch interessant|verwandte|dazu passt|similaires|"
+    r"vous aimerez|relacionad|similares|tambi[ée]n te|tamb[ée]m|correlat|simili\b|potrebbe|"
+    r"gerelateerd|vergelijkbare|podobne|powi[ąa]zane|похож|также|связанн|ذات صلة|مشابه|関連|"
+    r"おすすめ|相关|相關|推荐|推薦|猜你喜欢|संबंधित|मिलते",
+    re.IGNORECASE,
+)
+"""The heading of cards that go with the one record above them."""
+
 _FETCH = re.compile(
     r"""(?:fetch|axios(?:\.get)?|\$\.(?:get|getJSON|ajax)|\.open)\s*\(\s*(?:["']GET["']\s*,\s*)?"""
     r"""["'`]([^"'`\s$]{2,300})["'`$]""",
@@ -137,6 +159,14 @@ _FETCH = re.compile(
 )
 _API_ATTRS = re.compile(r"^data-(?:api|api-url|endpoint|source|src-json|url|feed|json-url)$")
 _API_LIKE = re.compile(r"/(?:api|ajax|graphql|rest|data|search|json)\b|\.json\b|[?&]format=json")
+_NOT_DATA = re.compile(
+    r"/(?:api/)?(?:\w+[-_])?(?:cart|basket|session|auth|login|logout|token|csrf|account|me|consent|"
+    r"cookies?|track|tracking|analytics|collect|beacon|logs?|events?/track|config|settings|"
+    r"newsletter|wish\w*|favou?rites?|notifications?|locales?|i18n|translations?|geo|currency|"
+    r"captcha|count|ping|health|status)(?:[/?.]|$)",
+    re.IGNORECASE,
+)
+"""What a page asks for beside its records: the basket, the visitor, the settings."""
 _QUOTED = re.compile(r"""["'`]#?([\w-]{1,80})""")
 """The names a script has in quotes: ``getElementById("list")``, ``$("#list")``."""
 _WRITES = re.compile(
@@ -168,12 +198,18 @@ class El:
     inputs: int = 0
     title: bool = False
     """The page's own heading is in it."""
+    core: bool = False
+    """The page's own heading or its main part is in it: not a menu, whatever its name."""
     hollow: bool = False
     """It holds a place for a price or a stock, and nothing is in it."""
+    at: int = MAX_ELEMENTS
+    """Its place in the page, from the top."""
 
     @property
     def names(self) -> set[str]:
         text = f"{self.attrs.get('id') or ''} {self.attrs.get('class') or ''}"
+        if "-" in self.tag:  # <product-list>, <live-price>: a custom element says what it is
+            text += f" {self.tag}"
         parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower()
         return set(_WORDS.findall(parts))
 
@@ -197,8 +233,11 @@ def build(root: LexborNode | None) -> tuple[El, list[El]]:
     top = El("body", dict(root.attributes) if root is not None else {}, None)
     order = [top]
     stack: list[tuple[LexborNode, El]] = [(root, top)] if root is not None else []
+    place = 0
     while stack and len(order) < MAX_ELEMENTS:
         node, element = stack.pop()
+        element.at = place
+        place += 1
         texts = []
         inner: list[tuple[LexborNode, El]] = []
         for child in node.iter(include_text=True):
@@ -229,6 +268,7 @@ def _sum_up(element: El) -> None:
         element.links.append(href)
     element.image = tag in ("img", "picture")
     element.title = tag == "h1"
+    element.core = tag in ("h1", "main", "article")
     element.date = tag == "time"
     element.inputs = int(tag in ("input", "textarea", "button"))
     for child in element.children:
@@ -240,6 +280,7 @@ def _sum_up(element: El) -> None:
         element.inputs += child.inputs
         element.hollow |= child.hollow
         element.title |= child.title
+        element.core |= child.core
         if len(element.links) < 40:
             element.links.extend(child.links)
         if child.head and sum(map(len, heads)) < 120:
@@ -256,8 +297,26 @@ def _sum_up(element: El) -> None:
         tag in _CHROME_TAGS
         or (attrs.get("role") or "").lower() in _CHROME_ROLES
         or (tag == "header" and any(c.tag == "nav" for c in element.children))
-        or (not element.price and not element.date and bool(element.names & _CHROME_NAMES))
+        or (
+            not (element.price or element.date or element.core)
+            and bool(element.names & _CHROME_NAMES)
+        )
+        or (
+            not element.core
+            and element.chars <= HEADER_CHARS
+            and bool(element.names & _HEADER_NAMES)
+            and _depth(element) <= HEADER_DEPTH
+        )
     )
+
+
+def _depth(element: El) -> int:
+    """How far under the top it stands; no further than it matters."""
+    steps = 0
+    while element.parent is not None and steps <= HEADER_DEPTH:
+        element = element.parent
+        steps += 1
+    return steps
 
 
 def outside_chrome(top: El) -> Iterator[El]:
@@ -279,6 +338,8 @@ class Group:
     members: list[El]
     alike: bool = False
     """Told by their shape only."""
+    where: El | None = None
+    """The element to name, when the records stand in several places."""
 
     @property
     def chars(self) -> int:
@@ -352,8 +413,12 @@ def _groups(top: El) -> list[Group]:
             if (child.tag in _RECORD_TAGS or "-" in child.tag) and not child.chrome:
                 by_tag.setdefault(child.tag, []).append(child)
         best: Group | None = None
+        if element.tag == "dl" and (terms := _priced_terms(element)):
+            best = Group(element, terms)
         for members in by_tag.values():
             real = [m for m in members if m.chars or m.image]
+            if members[0].tag == "tr":
+                real = _one_row_each(real)
             if sum(m.title for m in real) == 1:  # the page's one product, above the others
                 real = [m for m in real if not m.title]
             good = [m for m in real if _is_record(m)]
@@ -367,11 +432,16 @@ def _groups(top: El) -> list[Group]:
         if best is not None:
             holders[id(element)] = best
             found.append(best)
+    merged, inner_of_rows = _same_tables(found)
+    found = [g for g in found if id(g) not in inner_of_rows]
     # a group whose members each hold a group of their own is a grid of rows
-    merged: list[Group] = []
-    inner_of_rows: set[int] = set()
     for group in found:
-        inner = [holders[id(e)] for m in group.members for e in _near(m) if id(e) in holders]
+        inner = [
+            holders[id(e)]
+            for m in group.members
+            for e in _near(m)
+            if id(e) in holders and id(holders[id(e)]) not in inner_of_rows
+        ]
         spread = len({id(_top_member(g.parent, group)) for g in inner})
         whole = [m for g in inner for m in g.members if g.alike or _is_whole(m)]
         if spread >= 0.6 * len(group.members) and len(whole) >= 2 * len(group.members):
@@ -382,6 +452,93 @@ def _groups(top: El) -> list[Group]:
                 merged.append(Group(group.parent, whole, alike))
                 inner_of_rows |= {id(g) for g in inner} | {id(group)}
     return merged + [g for g in found if id(g) not in inner_of_rows]
+
+
+def _priced_terms(element: El) -> list[El]:
+    """The entries of a price list written as ``<dl>``: a term, and what it costs."""
+    terms = [c for c in element.children if c.tag == "dt" and c.chars]
+    said = [c for c in element.children if c.tag == "dd"]
+    priced = sum(c.price or c.date for c in said)
+    if len(terms) < MIN_ALIKE or len(said) < len(terms) or priced < 0.8 * len(terms):
+        return []
+    return terms
+
+
+def _one_row_each(rows: list[El]) -> list[El]:
+    """One table row per record. Left out: a row of one wide cell (a heading between the
+    rows, or the folded details of the row above) and the second row of a record that takes
+    two, such as a title and the line with its points under it."""
+    rows = [r for r in rows if any(c.tag == "td" for c in r.children) and not _wide(r)]
+    if len(rows) < 2 * MIN_RECORDS:
+        return rows
+    first, second = _usual_cells(rows[0::2]), _usual_cells(rows[1::2])
+    if first is None or second is None or first == second:
+        return rows
+    halves = rows[0::2], rows[1::2]
+    return max(halves, key=lambda half: sum(r.chars for r in half if r.links))
+
+
+def _wide(row: El) -> bool:
+    cells = [c for c in row.children if c.tag == "td"]
+    return len(cells) == 1 and (cells[0].attrs.get("colspan") or "1") not in ("0", "1")
+
+
+def _usual_cells(rows: list[El]) -> tuple[object, ...] | None:
+    """How the rows are built (which cells hold a link, how wide each is), where most of
+    them are built alike."""
+    built = Counter(
+        tuple((bool(c.links), c.attrs.get("colspan")) for c in r.children) for r in rows
+    )
+    shape, count = built.most_common(1)[0]
+    return shape if count >= 0.8 * len(rows) else None
+
+
+def _columns(group: Group) -> tuple[str, ...]:
+    """The column headings of the table that a group of rows stands in."""
+    table: El | None = group.parent
+    while table is not None and table.tag != "table":
+        table = table.parent
+    if table is None or group.members[0].tag != "tr":
+        return ()
+    for row in (e for e in _near(table, 3) if e.tag == "tr"):
+        heads = [c.head for c in row.children if c.tag == "th" and c.chars]
+        if len(heads) >= 2 and len(heads) >= len(row.children) - 1:
+            return tuple(heads)
+    return ()
+
+
+def _same_tables(found: list[Group]) -> tuple[list[Group], set[int]]:
+    """One list cut into several tables with the same columns, such as one per district;
+    and what it replaces: the tables, and the sections they stand in."""
+    by_columns: dict[tuple[str, ...], list[Group]] = {}
+    for group in found:
+        if columns := _columns(group):
+            by_columns.setdefault(columns, []).append(group)
+    merged: list[Group] = []
+    used: set[int] = set()
+    member_of = {id(m): g for g in found for m in g.members}
+    for tables in by_columns.values():
+        if len(tables) < 2:
+            continue
+        around: dict[int, Group] = {}
+        for table in tables:
+            above = table.parent.parent
+            for _ in range(5):
+                if above is None:
+                    break
+                if (section := member_of.get(id(above))) is not None:
+                    around[id(section)] = section
+                    break
+                above = above.parent
+        sections = list(around.values())
+        in_rows = {link for t in tables for m in t.members for link in m.links}
+        if any(m.links and m.links[0] not in in_rows for g in sections for m in g.members):
+            continue  # each section leads to a page of its own: the sections are the records
+        rows = [m for t in tables for m in t.members]
+        holder = sections[0].parent if sections else tables[0].parent
+        merged.append(Group(holder, rows, where=tables[0].parent))
+        used |= {id(t) for t in tables} | set(around)
+    return merged, used
 
 
 def _is_whole(card: El) -> bool:
@@ -435,12 +592,28 @@ def _blank(element: El) -> bool:
 class Holders:
     """Empty elements a script can fill, the outermost first."""
 
+    table: El | None = None
+    """A table with column headings and no row under them."""
     sure: El | None = None
     """Its name says that it holds a list or a page."""
     likely: El | None = None
     """It says "loading", a script names it, or its class is that of a whole page."""
     unnamed: El | None = None
     """An empty block with an id, and no other sign."""
+
+    @property
+    def holds_list(self) -> bool:
+        """Its name or its headings say that it holds a list, not only a page."""
+        return self.table is not None or bool(self.sure and self.sure.names & _HOLDER)
+
+
+def _no_rows(table: El) -> bool:
+    cells = [e for e in _near(table, 4) if e.tag in ("th", "td") and e.chars]
+    names = [c for c in cells if c.tag == "th"]
+    if len(names) < 2 or len(names) < len(cells) - 1:
+        return False
+    waiting = [c for c in cells if c.tag == "td"]
+    return all(map(_blank, waiting)) and len({id(c.parent) for c in names}) == 1
 
 
 def _empty_holders(top: El, scripts: str) -> Holders:
@@ -449,6 +622,8 @@ def _empty_holders(top: El, scripts: str) -> Holders:
     for element in outside_chrome(top):
         if element is top or element.tag in ("a", "span", "i", "b", "p", "br", "hr", "input"):
             continue
+        if element.tag == "table" and found.table is None and _no_rows(element):
+            found.table = element
         if not _blank(element):
             continue
         names = element.names
@@ -463,9 +638,8 @@ def _empty_holders(top: El, scripts: str) -> Holders:
             or set(_WORDS.findall(identity.lower())) & _ROOTS
         )
         if marked:
-            found.sure = element
-            break
-        if names & _ROOTS or "-" in element.tag or element.chars > 0 or written:
+            found.sure = found.sure or element
+        elif names & _ROOTS or "-" in element.tag or element.chars > 0 or written:
             found.likely = found.likely or element
         elif identity and element.tag in ("div", "section", "ul", "ol", "table"):
             found.unnamed = found.unnamed or element
@@ -591,6 +765,8 @@ def _api(doc: HtmlDoc, order: list[El], scripts: str) -> str | None:
     for address in found:
         target = doc.absolute(address)
         if target and urlsplit(target).netloc == host and target != doc.base_url:
+            if _NOT_DATA.search(urlsplit(target).path):
+                continue
             return target
     return None
 
@@ -616,34 +792,153 @@ def _flat(text: str) -> str:
     return " ".join(re.findall(r"\w+", text.lower()))
 
 
-def _own_record(doc: HtmlDoc, top: El, group: Group | None, names: list[str]) -> str | None:
+WEAK, FAIR, STRONG = 0, 1, 2
+NAMED = "its heading is the name in its data"
+RUNNING_TEXT = "running text"
+BY_VALUE = "a value next to its heading"
+BY_FIELDS = "its own fields, each with its label"
+BY_CARDS = "its cards go with the one record above them"
+
+
+@dataclass(frozen=True)
+class Why:
+    """Why the page is about one record."""
+
+    said: str
+    strength: int
+    """``STRONG``; ``FAIR``: only a table without rows speaks against it; ``WEAK``: a list
+    can have the same sign, such as a date under the heading."""
+
+
+def _own_record(
+    doc: HtmlDoc, top: El, group: Group | None, names: Names, *, onward: bool
+) -> Why | None:
     """Why the page is about one record, or ``None``. A page of one product also lists
-    others that go with it."""
+    others that go with it. ``onward``: the page has a link to its next page."""
     inside = {id(e) for m in group.members for e in _near(m, 8)} if group else set()
-    headings = [
-        e
-        for e in outside_chrome(top)
-        if e.tag in ("h1", "h2", "h3", "h4") and id(e) not in inside and e.chars
-    ]
+    outside = [e for e in outside_chrome(top) if id(e) not in inside]
+    headings = [e for e in outside if e.tag in ("h1", "h2", "h3", "h4") and e.chars]
     first = [e for e in headings if e.tag == "h1"][:3]
     kind = (doc.meta("og:type") or "").lower()
     if kind in ("product", "og:product", "product.item", "book", "video.movie"):
-        return f"og:type {kind}"
-    # with one record in its data, any heading may name it; with several, only the first can
-    titles = [_flat(e.head) for e in (headings if len(set(names)) == 1 else first)]
-    for name in names[:1]:
-        flat = _flat(name)[:110]
-        if len(flat) >= 4 and any(flat == t or (len(flat) > 12 and flat in t) for t in titles):
-            return "its heading is the name in its data"
+        return Why(f"og:type {kind}", STRONG)
+    # what stands under a heading of its own goes with the record above it
+    over = _own_heading(group, headings, first) if group else None
+    apart = group is None or over is not None
+    priced = group is not None and sum(m.price for m in group.members) > len(group.members) / 2
+    if not (priced and onward and not apart):  # priced cards, page by page: a category
+        # with one record in its data, any heading may name it; with several, only the first
+        titles = [_flat(e.head) for e in (headings if len(set(names.records)) == 1 else first)]
+        for name in names.records[:1]:
+            if _named(name, titles):
+                return Why(NAMED, STRONG)
+        for name in names.sites[:1]:  # a shop, an app: named on its own pages of every kind
+            front = urlsplit(doc.base_url).path in ("", "/")
+            if (group is None or (apart and not priced and not front)) and _named(name, titles):
+                return Why(NAMED, WEAK)
+    labelled = _own_fields(outside, first[0], group) if apart and first else 0
+    if labelled >= MIN_FIELDS:
+        return Why(BY_FIELDS, FAIR)
     for heading in first:
         block = heading.parent
         for _ in range(3):
             if block is None or block is top or (group and _holds(block, group)):
                 break
-            if block.price or (block.date and len(block.links) < MIN_RECORDS):
-                return "a value next to its heading"
+            # above priced cards, "from €12" is the cheapest of them, "€12" may be its own
+            if block.price and _own_price(block, heading, alone=priced and not apart):
+                return Why(BY_VALUE, STRONG)
+            if apart and (block.price or (block.date and _dated(block))):
+                return Why(BY_VALUE, WEAK)
             block = block.parent
+    if over is not None and _GOES_WITH.search(over.head):
+        return Why(BY_CARDS, WEAK)
+    if labelled == MIN_FIELDS - 1 and (group is None or len(group.members) <= FEW_RECORDS):
+        return Why(BY_FIELDS, WEAK)
     return None
+
+
+def _named(name: str, titles: list[str]) -> bool:
+    flat = _flat(name)[:110]
+    return len(flat) >= 4 and any(flat == t or (len(flat) > 12 and flat in t) for t in titles)
+
+
+def _dated(block: El) -> bool:
+    """The date of a text, not of a list that is not seen here ("Updated 18 December"): it
+    stands by itself next to a paragraph, or there is more text than an introduction has."""
+    if len(block.links) >= MIN_RECORDS:
+        return False
+    near = list(_near(block, 4))
+    text = sum(e.chars * _weight(e.own) for e in near if e.tag == "p" and e.chars >= 40)
+    alone = any(
+        (found := _DATE.search(e.own)) and not _BEFORE_PRICE.search(e.own.replace(found[0], ""))
+        for e in near
+        if e.date and e.own and e.chars <= 40
+    )
+    return text >= ARTICLE_CHARS / (12 if alone else 4)
+
+
+def _own_heading(group: Group, headings: list[El], first: list[El]) -> El | None:
+    """The second heading the cards stand under ("Related objects"), if they do not stand
+    right under the page's own."""
+    above = [e for e in headings if e.at < group.members[0].at]
+    if not above or not first:
+        return None
+    last = max(above, key=lambda e: e.at)
+    return last if last.tag != "h1" and last.at > first[0].at else None
+
+
+def _own_fields(outside: list[El], heading: El, group: Group | None) -> int:
+    """The labels with their values under the page's heading: a ``<dl>``, or a table of two
+    columns without column headings."""
+    end = group.members[0].at if group else MAX_ELEMENTS
+    blocks = [e for e in outside if e.tag in ("dl", "table") and heading.at < e.at < end]
+    return max(map(_labelled, blocks), default=0)
+
+
+def _labelled(block: El) -> int:
+    """How many labels with one value each the block holds; 0 when it is something else."""
+    if block.inputs:
+        return 0
+    if block.tag == "dl":
+        inner = [c for c in block.children if c.tag == "div"]
+        parts = [c for e in (inner or [block]) for c in e.children]
+        labels = [c for c in parts if c.tag == "dt" and c.chars]
+        values = sum(c.tag == "dd" for c in parts)
+        linked = sum(bool(c.links) or c.price for c in labels)
+        return len(labels) if values >= len(labels) and linked <= len(labels) / 2 else 0
+    rows = [e for e in _near(block, 3) if e.tag == "tr" and e.chars]
+    count = 0
+    for row in rows:
+        tags = [c.tag for c in row.children]
+        if tags.count("th") > 1:
+            return 0  # column headings: a table of records
+        label = row.children[0] if row.children else row
+        plain = 0 < label.chars <= 60 and not (label.links or label.price or label.date)
+        count += tags in (["th", "td"], ["td", "td"]) and plain
+    return count if count >= 0.8 * len(rows) else 0
+
+
+_BEFORE_PRICE = re.compile(r"[^\W\d_]+")
+
+
+def _own_price(block: El, heading: El, *, alone: bool) -> bool:
+    """A price that stands by itself under the heading: "€25.00", "Price: 25 €, in stock".
+    Not one in a sentence: "138 lamps from €12", "Free delivery over €50"."""
+    stack = [block]
+    while stack:
+        element = stack.pop()
+        inner = [c for c in element.children if c.price]
+        if inner:
+            stack.extend(inner)
+            continue
+        text = element.head if element.chars <= 60 else element.own
+        if element.at < heading.at or not (found := _PRICE.search(text)):
+            continue
+        before = text[: found.start()].replace("%", "")
+        words = len(_BEFORE_PRICE.findall(before))
+        if words <= (0 if alone else 2) and not re.search(r"\d", before):
+            return True
+    return False
 
 
 def _holds(element: El, group: Group) -> bool:
@@ -671,8 +966,18 @@ def _weight(text: str) -> float:
     return 2.5 if text and dense > 0.3 * len(text) else 1.0
 
 
-def detect(doc: HtmlDoc, names: list[str] | None = None) -> ListingReport:
-    """``names``: the names of the records in the page's structured data, in page order."""
+@dataclass(frozen=True)
+class Names:
+    """What the page's structured data calls its records, and the shop, the app or the data
+    set that it describes besides."""
+
+    records: list[str] = field(default_factory=list)
+    sites: list[str] = field(default_factory=list)
+
+
+def detect(doc: HtmlDoc, names: Names | None = None) -> ListingReport:
+    """``names``: from the page's structured data, in page order."""
+    names = names or Names()
     top, order = build(doc.tree.body)
     scripts = "\n".join(s.text for s in doc.scripts if s.text and "json" not in s.type)[:400_000]
     report = ListingReport(checked=True)
@@ -685,24 +990,29 @@ def detect(doc: HtmlDoc, names: list[str] | None = None) -> ListingReport:
             if group is not None:
                 report.inside = f"<{tag}>"
                 break
-    why = _own_record(doc, top, group, names or [])
+    report.next_url = _next_link(doc, order)
+    why = _own_record(doc, top, group, names, onward=report.next_url is not None)
+    if why is None and group is None and _article(top) and len(set(names.records)) < MIN_RECORDS:
+        why = Why(RUNNING_TEXT, WEAK)
+    holders = _empty_holders(top, scripts)
+    beside = why is None and group is not None and _beside(group, holders, top)
+    if beside and holders.holds_list:
+        group = None  # tiles of other pages, under the empty place of the list itself
     if why is not None:
-        report.page = "record"
-        report.reason = why
+        report.page, report.reason = "record", why.said
     elif group is not None:
         report.page = "list"
-    elif _article(top) and len(set(names or [])) < MIN_RECORDS:
-        report.page = "record"
-        report.reason = "running text"
     if group is not None:
         report.records = len(group.members)
-        report.selector = f"{group.parent.label} > {_usual(group.members)}"
+        report.selector = f"{(group.where or group.parent).label} > {_usual(group.members)}"
         report.links = [link for m in group.members if (link := _first_link(doc, m))][:60]
         report.signs = _signs(group, report.links)
         report.blank_field = _hollow(group)
-    if why is None:
-        _look_for_holders(report, doc, _empty_holders(top, scripts), top)
-    report.next_url = _next_link(doc, order)
+    elif why is not None and why.strength >= FAIR:
+        heading = next((e.head for e in order if e.tag == "h1" and len(e.head) >= 4), "")
+        report.signs = [heading] if heading else []
+    if why is None or why.strength == WEAK or (why.strength == FAIR and holders.table):
+        _look_for_holders(report, doc, holders, top, beside=beside)
     if report.next_url is not None:
         report.pages = _last_page(doc, order)
     else:
@@ -711,22 +1021,38 @@ def detect(doc: HtmlDoc, names: list[str] | None = None) -> ListingReport:
     return report
 
 
-def _look_for_holders(report: ListingReport, doc: HtmlDoc, found: Holders, top: El) -> None:
+def _beside(group: Group, found: Holders, top: El) -> bool:
+    """The tiles stand under a second heading, and an empty place for a list above it: they
+    lead to other pages, such as popular towns under a search for hotels. Tiles with a price
+    or a date are records all the same."""
+    holder = found.table or found.sure
+    first = group.members[0].at
+    if holder is None or holder.at > first or sum(m.price or m.date for m in group.members):
+        return False
+    heads = [e for e in outside_chrome(top) if e.tag in ("h1", "h2", "h3") and e.chars]
+    between = [e for e in heads if holder.at < e.at < first]
+    return bool(between) and any(e.at < holder.at for e in heads)
+
+
+def _look_for_holders(
+    report: ListingReport, doc: HtmlDoc, found: Holders, top: El, *, beside: bool
+) -> None:
     """An empty place for a list, on a page whose records were not found, or are few."""
+    sure = found.table or found.sure
     if report.records:
-        few = report.records < FEW_RECORDS and not report.inside
-        if few and found.sure is not None and found.sure.names & _HOLDER:
-            report.empty = found.sure.label  # a few teasers, and the list itself is empty
+        few = report.records <= FEW_RECORDS and found.holds_list
+        if sure is not None and report.page == "list" and (few or beside):
+            report.empty = sure.label  # a few teasers, and the list itself is empty
         return
     if report.page != "record":
-        holder = found.sure or found.likely
+        holder = sure or found.likely
         if holder is not None:
             report.empty = holder.label
         else:
             report.frame = _frame(doc)
         return
-    if found.sure is not None:
-        report.empty = found.sure.label
+    if sure is not None:
+        report.empty = sure.label
         report.page, report.reason = "unknown", None
         return
     # running text, and an empty element below it: an article, or the words above a list
@@ -739,7 +1065,7 @@ def _look_for_holders(report: ListingReport, doc: HtmlDoc, found: Holders, top: 
 def _marked_as_article(doc: HtmlDoc, top: El) -> bool:
     if "article" in (doc.meta("og:type") or "").lower() or doc.meta("article:published_time"):
         return True
-    return any(e.tag == "article" or e.date for e in outside_chrome(top))
+    return _article(top) and any(e.tag == "article" or e.date for e in outside_chrome(top))
 
 
 def _signs(group: Group, links: list[str]) -> list[str]:

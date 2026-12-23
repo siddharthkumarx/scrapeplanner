@@ -39,11 +39,11 @@ checkers, not as a promise of a Python API.
 | `stopped` | object or null | Why the run stopped early: `reason`, `url`, `detail` |
 | `page` | object | The analysed page: status, final URL, content type, size, title, language; `wall` and `wall_reason` when something stands where the records should be |
 | `robots` | object | robots.txt status, `paths` (path → allowed), `crawl_delay`, `request_rate`, listed `sitemaps` |
-| `sitemap` | object | The sitemap read: `kind`, `url_count` or `child_sitemaps`, `newest_lastmod`, `sample_urls`, and one `child`; `broken`, `other_host` |
+| `sitemap` | object | The sitemap read: `kind`, `url_count` or `child_sitemaps`, `newest_lastmod`, `sample_urls`, and one `child`; `broken`, `other_host`; `record_urls`, how many of its addresses look like those of the page's records (null: not known) |
 | `platform` | object | `name`, `confidence`, `evidence`, other `frameworks`, `generator`, `checked`; `trace`, one sign that is not enough to name it |
 | `antibot` | object | `vendors` (each `present` or `challenge`, `bot_management`, `evidence`), `challenged` |
-| `structured` | object | JSON-LD / microdata counts, `types`, `items` (fields present per type, `nested`, `entries`), `key_types` |
-| `listing` | object | The records in the raw HTML: `page` (`list`, `record`, `unknown`), `records`, `selector`; `empty`, the element a script fills; how the list goes on: `next_url`, `pages`, `more`; `api`, an address the page's own script asks for data |
+| `structured` | object | JSON-LD / microdata counts, `types`, `items` (fields present per type, `nested`, `entries`, `entries_hold`), `key_types` |
+| `listing` | object | The records in the raw HTML: `page` (`list`, `record`, `unknown`), `records`, `selector`; `empty`, the element a script fills; how the list goes on: `next_url`, `pages`, `more`; `api`, an address the page's own script asks for data; `login_for_more`, what the page says when the rest is shown after a login |
 | `embedded` | object | Inline state blobs: `kind`, `locator`, `bytes`, top-level `keys`, `records` counted in it, `matches_page` |
 | `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`, or `unknown` when the raw page does not tell), text and script sizes, the count of external scripts, reasons |
 | `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields, `matches_page` |
@@ -52,8 +52,8 @@ checkers, not as a promise of a Python API.
 ### New in 0.2.2
 
 `listing` (all of it), `page.wall`, `page.wall_reason`, `sitemap.broken`,
-`sitemap.other_host`, `platform.trace`, `structured.items[].nested`,
-`structured.items[].entries`, `embedded.blobs[].records`, `embedded.blobs[].matches_page`,
+`sitemap.other_host`, `sitemap.record_urls`, `platform.trace`, `structured.items[].nested`,
+`structured.items[].entries`, `structured.items[].entries_hold`, `embedded.blobs[].records`, `embedded.blobs[].matches_page`,
 `rendering.dense_chars`, `feeds.candidates[].matches_page` and `plan.check_first`.
 
 - `page.wall` is `not_found`, `refusal`, `login`, `consent`, `country`, `age`, `queue`,

@@ -327,6 +327,18 @@
           "default": null,
           "title": "Inside"
         },
+        "login_for_more": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Login For More"
+        },
         "main_chars": {
           "default": 0,
           "title": "Main Chars",
@@ -1153,6 +1165,18 @@
           "default": null,
           "title": "Other Host"
         },
+        "record_urls": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Urls"
+        },
         "sample_urls": {
           "items": {
             "type": "string"
@@ -1346,6 +1370,23 @@
           ],
           "default": null,
           "title": "Entries"
+        },
+        "entries_hold": {
+          "anyOf": [
+            {
+              "enum": [
+                "addresses",
+                "names",
+                "records"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entries Hold"
         },
         "fields": {
           "items": {

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from scrapeplanner.detectors.structured import PLACE_TYPES
+from scrapeplanner.detectors.listing import NAMED
+from scrapeplanner.detectors.structured import ABOUT_TYPES
 from scrapeplanner.html import HtmlDoc
 from scrapeplanner.models import (
     EmbeddedBlob,
@@ -117,7 +118,7 @@ def nothing_seen(listing: ListingReport | None) -> bool:
     """A page with some text, no record in sight, and a script that runs."""
     if listing is None or not listing.checked:
         return False
-    return listing.page == "unknown" and listing.script_runs
+    return listing.page == "unknown" and (listing.script_runs or listing.frame is not None)
 
 
 def record_types(
@@ -125,19 +126,28 @@ def record_types(
 ) -> list[str]:
     """The schema.org types that are the page's records. Next to a list of others, one
     featured product, the shop's own address or its questions and answers are not."""
-    if listing is None or not listing.checked or listing.page == "record":
+    if listing is None or not listing.checked:
         return structured.key_types
-    if listing.records:
+    hollow = {i.type for i in structured.items if i.entries_hold == "addresses"}
+    if listing.records and listing.page != "record":
         need = listing.records / 2
-        good = {i.type for i in structured.items if max(own_count(i), i.entries or 0) >= need}
+        good = {
+            i.type
+            for i in structured.items
+            if max(own_count(i), i.entries or 0) >= need and i.entries_hold in (None, "records")
+        }
         return [name for name in structured.key_types if name in good]
+    said = [name for name in structured.key_types if name not in hollow]
+    records = [name for name in said if name not in ABOUT_TYPES]
+    if listing.page == "record":
+        return records or (said if listing.reason == NAMED else [])
     if listing.empty:
         single = {
             i.type for i in structured.items if own_count(i) <= 1 and not (i.entries or 0) > 1
         }
-        beside = single & (PLACE_TYPES | SECONDARY_TYPES)
-        return [name for name in structured.key_types if name not in beside]
-    return structured.key_types
+        beside = single & (ABOUT_TYPES | SECONDARY_TYPES)
+        return [name for name in said if name not in beside]
+    return records if nothing_seen(listing) else said
 
 
 def own_count(item: StructuredItem) -> int:

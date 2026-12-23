@@ -18,6 +18,7 @@
     "empty": null,
     "frame": null,
     "inside": null,
+    "login_for_more": null,
     "main_chars": 553,
     "more": null,
     "next_url": null,
@@ -68,7 +69,7 @@
         ],
         "name": "structured_data",
         "notes": [
-          "3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list may end here"
+          "3 records on the analysed page, and no link to a next page: these may be all of them; if not, 1,000 would take about 334 such pages"
         ],
         "partial": false,
         "summary": "Product in microdata (3 on the page)",
@@ -94,7 +95,7 @@
         "fields": [],
         "name": "html",
         "notes": [
-          "3 records on the analysed page: about 334 listing pages; no link to a next page was seen, so the list may end here",
+          "3 records on the analysed page, and no link to a next page: these may be all of them; if not, 1,000 would take about 334 such pages",
           "breaks when the site changes its layout"
         ],
         "partial": false,
@@ -223,6 +224,7 @@
       "note": null,
       "oldest_lastmod": null,
       "other_host": null,
+      "record_urls": 0,
       "sample_urls": [
         "https://webscraper.io/",
         "https://webscraper.io/web-scraper-extension",
@@ -244,6 +246,7 @@
     "note": null,
     "oldest_lastmod": "2026-10-27",
     "other_host": null,
+    "record_urls": null,
     "sample_urls": [
       "https://webscraper.io/pages_sitemap.xml",
       "https://webscraper.io/blog_sitemap.xml",
@@ -264,6 +267,7 @@
       {
         "count": 3,
         "entries": null,
+        "entries_hold": null,
         "fields": [
           "name",
           "image",

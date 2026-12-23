@@ -326,6 +326,25 @@ def needs_proof(report: PlatformReport) -> str | None:
     return None
 
 
+MAX_MENTIONS = 50
+
+
+def _in_code(regex: re.Pattern[str], html: str, lowered: str) -> bool:
+    """The sign stands in a tag, a script or a comment. In the text of a page, "how to use
+    drupalSettings" is a subject, not a sign."""
+    for index, match in enumerate(regex.finditer(html)):
+        if index >= MAX_MENTIONS:
+            return False
+        at = match.start()
+        if html[at] == "<" or html.rfind("<", 0, at) > html.rfind(">", 0, at):
+            return True
+        for tag in ("script", "style"):
+            opened = lowered.rfind(f"<{tag}", 0, at)
+            if opened >= 0 and lowered.find(f"</{tag}", opened, at) < 0:
+                return True
+    return False
+
+
 def _confidence(score: int) -> Confidence:
     if score >= 5:
         return "high"
@@ -347,6 +366,9 @@ def detect(
     whose one sign on the page was not borne out by its own feed."""
     lowered = {key.lower(): value for key, value in headers.items()}
     generator = doc.meta("generator")
+    page = doc.html.lower()
+    if len(page) != len(doc.html):  # a letter that is two letters when small
+        page = doc.html
     scores: dict[str, int] = {}
     evidence: dict[str, list[str]] = {}
     for signal in SIGNALS:
@@ -370,7 +392,7 @@ def detect(
                 evidence.setdefault(signal.name, []).append(label)
                 continue
         else:
-            fired = bool(regex.search(doc.html))
+            fired = _in_code(regex, doc.html, page)
         if fired:
             scores[signal.name] = scores.get(signal.name, 0) + signal.weight
             evidence.setdefault(signal.name, []).append(signal.label)

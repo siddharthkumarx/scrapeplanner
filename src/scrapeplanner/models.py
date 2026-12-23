@@ -210,6 +210,12 @@ class SitemapReport(_Model):
     oldest_lastmod: str | None = None
     with_lastmod: int = 0
     sample_urls: list[str] = Field(default_factory=list, title="First URLs")
+    record_urls: int | None = None
+    """How many of its addresses look like those of the page's records; null: not known."""
+    record_samples: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
+    """The first of them; used by the plan, not part of the output."""
+    guess: SkipJsonSchema[bool] = Field(default=False, exclude=True)
+    """Nothing says that this file of several holds the page's records."""
     truncated: bool = False
     broken: bool = False
     """The file breaks off in the middle or is not well formed: an XML parser refuses it."""
@@ -255,6 +261,8 @@ class StructuredItem(_Model):
     """How many of them stand inside another record: a product's variants, its reviews."""
     entries: int | None = None
     """For a list (``ItemList``): the entries of the longest one."""
+    entries_hold: Literal["addresses", "names", "records"] | None = None
+    """What the entries of a list say: only their addresses, also their names, or more."""
     fields: list[str] = Field(default_factory=list)
     """Key fields present on at least one item of this type."""
     sample: dict[str, str] = Field(default_factory=dict, title="First values")
@@ -270,6 +278,8 @@ class StructuredDataReport(_Model):
     """Types that carry collectable records (Product, JobPosting, Article...)."""
     names: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
     """The first records' names, to compare with the page; not part of the output."""
+    sites: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
+    """The same for a shop, an app or a data set that the page describes."""
 
 
 class EmbeddedBlob(_Model):
@@ -341,6 +351,8 @@ class ListingReport(_Model):
     """The sign that a script loads the next records."""
     api: str | None = None
     """An address the page's own script asks for data. Named, never requested."""
+    login_for_more: str | None = None
+    """What the page says, when it shows the whole list only after a login."""
     main_chars: int = 0
     """Text outside the menu and the footer."""
     script_runs: bool = False

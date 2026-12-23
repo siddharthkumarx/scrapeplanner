@@ -344,8 +344,13 @@ def test_gzipped_index() -> None:
     report, children = sitemaps.parse(gzip.compress(xml.encode()))
     assert report.kind == "sitemapindex"
     assert report.child_sitemaps == 2
-    assert sitemaps.pick_child(children, ("product",)) == "https://s/products-1.xml"
-    assert sitemaps.pick_child(children, ()) == "https://s/pages.xml"
+    assert sitemaps.pick_child(children, ("product",)) == ("https://s/products-1.xml", True)
+    assert sitemaps.pick_child(children, ()) == ("https://s/products-1.xml", True)  # not "pages"
+    both = ["https://s/posts-1.xml", "https://s/flats-1.xml"]
+    assert sitemaps.pick_child(both, ()) == ("https://s/posts-1.xml", False)  # a guess
+    parts = ["https://s/map-1.xml", "https://s/map-2.xml"]
+    assert sitemaps.pick_child(parts, ()) == ("https://s/map-1.xml", True)
+    assert sitemaps.pick_child([], ()) is None
 
 
 def test_truncated_and_hostile_sitemaps() -> None:

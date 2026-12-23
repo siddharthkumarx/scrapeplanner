@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from typing import Any
 
 from scrapeplanner.html import HtmlDoc, Script
@@ -21,6 +22,16 @@ _WINDOW_STATE = re.compile(
 _NUXT2 = re.compile(r"window\.__NUXT__\s*=")
 _ANY_WINDOW = re.compile(r"\b(?:window\.|var\s+|let\s+|const\s+)([A-Za-z_$][\w$]*)\s*=\s*(?=[{\[])")
 """Any other name a page assigns a JSON literal to (a framework's or a site's own state)."""
+_CALL = re.compile(r"(?<![\w$.])([A-Za-z_$][\w$.]{1,80})\(\s*(?=[{\[]\s*[\"{\[])")
+"""A call with a JSON literal as its argument: ``PropertyMap.init({"listings": [...]})``."""
+_PARSE = re.compile(r"(?:([A-Za-z_$][\w$.]{0,80})\s*=\s*)?JSON\.parse\(\s*(?=[\"'])")
+"""JSON written as a string of the script."""
+_TRACKING = re.compile(
+    r"dataLayer|gtag|fbq|analytics|(?:^|\.)(?:track|ga|_paq|push|config|define|require)$",
+    re.IGNORECASE,
+)
+"""Calls that tell a statistics service what is on the page: a part of each record."""
+MAX_CALLS = 50
 _NEXT_FLIGHT = "self.__next_f.push("
 
 
@@ -160,26 +171,60 @@ def count_records(value: Any, budget: int = 50_000) -> int:
     return most or single
 
 
-def _window_json(text: str) -> EmbeddedBlob | None:
-    """``window.<name> = {...}`` with a JSON literal that holds records: inline state a plain
-    HTTP client can read, whatever the framework (a hosted job board, a store).
-    Configuration objects do not count."""
+_STRING = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'", re.DOTALL)
+_HEX = re.compile(r"\\x([0-9a-fA-F]{2})")
+
+
+def _string_at(text: str, start: int) -> tuple[Any, int]:
+    """The JSON inside the string literal at ``start``, and where the literal ends."""
+    literal = _STRING.match(text, start)
+    if literal is None:
+        return None, start
+    said = _HEX.sub(r"\\u00\1", literal.group(0)[1:-1]).replace("\\'", "'")
+    if literal.group(0)[0] == "'":
+        said = re.sub(r'(?<!\\)"', r"\"", said)
+    try:
+        return json.loads(json.loads(f'"{said}"', strict=False)), literal.end()
+    except (json.JSONDecodeError, RecursionError):
+        return None, literal.end()
+
+
+def _literals(text: str) -> Iterator[tuple[str, Any, int]]:
+    """(name, value, size) of the JSON a script writes out: assigned to a name, given to a
+    call, or as a string for ``JSON.parse``."""
     decoder = json.JSONDecoder()
-    best: EmbeddedBlob | None = None
-    for index, match in enumerate(_ANY_WINDOW.finditer(text)):
-        if index >= MAX_WINDOW_ASSIGNMENTS:
+    for pattern in (_ANY_WINDOW, _CALL):
+        for index, match in enumerate(pattern.finditer(text)):
+            if index >= (MAX_WINDOW_ASSIGNMENTS if pattern is _ANY_WINDOW else MAX_CALLS):
+                break
+            name = match.group(0).split("=")[0].strip()
+            if pattern is _CALL:
+                name = match.group(1)
+                if _TRACKING.search(name):
+                    continue
+            try:  # parse in place: a copy of the rest per match was quadratic (audit P-19)
+                value, end = decoder.raw_decode(text, match.end())
+            except (json.JSONDecodeError, RecursionError):
+                continue
+            yield name, value, end - match.end()
+    for index, match in enumerate(_PARSE.finditer(text)):
+        if index >= MAX_CALLS:
             break
-        start = match.end()
-        try:  # parse in place: a copy of the rest per match was quadratic (audit P-19)
-            value, end = decoder.raw_decode(text, start)
-        except (json.JSONDecodeError, RecursionError):
-            continue
-        end -= start
+        value, end = _string_at(text, match.end())
+        yield match.group(1) or "JSON.parse", value, end - match.end()
+
+
+def _window_json(text: str) -> EmbeddedBlob | None:
+    """A JSON literal in a script that holds records: inline state a plain HTTP client can
+    read, whatever the framework (a hosted job board, a store, a map). Configuration
+    objects do not count."""
+    best: EmbeddedBlob | None = None
+    for name, value, end in _literals(text):
         records = count_records(value)
         if records > (best.records or 0 if best else 0):  # the longest list of the script
             best = EmbeddedBlob(
                 kind="json_script",
-                locator=match.group(0).split("=")[0].strip(),
+                locator=name,
                 bytes=end,
                 records=records,
                 keys=_keys(value),
@@ -192,28 +237,47 @@ def _counted(value: Any) -> int | None:
     return None if value is None else count_records(value)
 
 
-_JSON_ATTR = re.compile(r"""\sdata-[\w-]+=(?:"\s*(?:\{|\[|&#?\w+;)|'\s*[{\[])""")
+_JSON_ATTR = re.compile(r"""\s[:\w.-]+=(?:"\s*(?:\{|\[)(?:&#?\w+;|[\[{])|'\s*[{\[]["\[{])""")
 MIN_ATTRIBUTE_CHARS = 200
 
 
-def _attribute_json(doc: HtmlDoc) -> list[EmbeddedBlob]:
-    """Records as JSON in a ``data-`` attribute of the element that draws them."""
+def _plain_astro(value: Any, depth: int = 0) -> Any:
+    """Astro writes each value as ``[kind, value]``: 0 for a plain one, 1 for a list."""
+    if depth > 40:
+        return None
+    if isinstance(value, dict):
+        return {key: _plain_astro(said, depth + 1) for key, said in value.items()}
+    if isinstance(value, list) and len(value) == 2 and value[0] in (0, 1):
+        inner = value[1]
+        if value[0] == 1 and isinstance(inner, list):
+            return [_plain_astro(entry, depth + 1) for entry in inner]
+        return _plain_astro(inner, depth + 1) if isinstance(inner, dict) else inner
+    return value
+
+
+def _attribute_json(doc: HtmlDoc, texts: dict[str, str]) -> list[EmbeddedBlob]:
+    """Records as JSON in an attribute of the element that draws them: ``data-items``, Vue's
+    ``:items``, Astro's ``props``. ``texts`` receives what each one says."""
     if not _JSON_ATTR.search(doc.html):
         return []
     found: list[EmbeddedBlob] = []
     for node in doc.tree.css("body *"):
         for name, value in node.attributes.items():
-            if not name.startswith("data-") or len(value or "") < MIN_ATTRIBUTE_CHARS:
+            if len(value or "") < MIN_ATTRIBUTE_CHARS or _NOT_RECORDS.search(name):
                 continue
             text = (value or "").strip()
             data = _json_after(text, 0) if text[:1] in ("{", "[") else None
+            if node.tag == "astro-island" and name == "props":
+                data = _plain_astro(data)
             records = count_records(data) if data is not None else 0
             if records >= 2:
                 tag = f"{node.tag}#{node.id}" if node.id else str(node.tag)
+                locator = f"{tag}[{name}]"
+                texts.setdefault(locator, text)
                 found.append(
                     EmbeddedBlob(
                         kind="json_attribute",
-                        locator=f"{tag}[{name}]",
+                        locator=locator,
                         bytes=len(text.encode("utf-8")),
                         records=records,
                         keys=_keys(data),
@@ -243,9 +307,10 @@ def _says(text: str, signs: list[str]) -> bool | None:
 def detect(doc: HtmlDoc, signs: list[str] | None = None) -> EmbeddedStateReport:
     """``signs``: names and addresses of records the page shows (listing.signs); a state that
     has none of them is something else, such as a widget's settings."""
-    report = _detect(doc)
+    attributes: dict[str, str] = {}
+    report = _detect(doc, attributes)
     if signs:
-        texts = {blob.locator: _source(doc, blob) for blob in report.blobs}
+        texts = {b.locator: attributes.get(b.locator) or _source(doc, b) for b in report.blobs}
         for blob in report.blobs:
             blob.matches_page = _says(texts[blob.locator] or "", signs)
         report.blobs.sort(key=lambda blob: blob.matches_page is False)
@@ -254,8 +319,6 @@ def detect(doc: HtmlDoc, signs: list[str] | None = None) -> EmbeddedStateReport:
 
 def _source(doc: HtmlDoc, blob: EmbeddedBlob) -> str:
     """The text a blob was read from; for the parts of a flight payload, all of them."""
-    if blob.kind == "json_attribute":
-        return doc.html
     if blob.kind == "next_flight":
         return "".join(s.text for s in doc.scripts if _NEXT_FLIGHT in s.text)
     name = blob.locator.removeprefix("script").lstrip("#")
@@ -267,7 +330,7 @@ def _source(doc: HtmlDoc, blob: EmbeddedBlob) -> str:
     return "".join(s.text for s in doc.scripts if blob.locator in s.text)
 
 
-def _detect(doc: HtmlDoc) -> EmbeddedStateReport:
+def _detect(doc: HtmlDoc, attributes: dict[str, str]) -> EmbeddedStateReport:
     blobs: list[EmbeddedBlob] = []
     flight_chunks = 0
     flight_bytes = 0
@@ -360,7 +423,7 @@ def _detect(doc: HtmlDoc) -> EmbeddedStateReport:
                 details={"chunks": str(flight_chunks), "format": "React Server Components"},
             )
         )
-    blobs.extend(_attribute_json(doc))
+    blobs.extend(_attribute_json(doc, attributes))
     # the state that holds the records first, then by size
     blobs.sort(key=lambda blob: (-min(blob.records or 0, 1), -blob.bytes))
     return EmbeddedStateReport(blobs=blobs[:MAX_BLOBS])

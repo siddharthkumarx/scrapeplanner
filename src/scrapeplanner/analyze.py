@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -132,14 +133,26 @@ def _differs(page: FetchedPage, doc: HtmlDoc) -> list[str]:
     return found
 
 
-def _child_hints(platform_report: PlatformReport, key_types: list[str]) -> tuple[str, ...]:
+def _child_hints(
+    platform_report: PlatformReport, key_types: list[str], records: list[str]
+) -> tuple[str, ...]:
+    """What the name of the sitemap with the records can say: the first part of the records'
+    own addresses (/recipes/...), else what the shop or the page's data is about."""
+    kinds = Counter(kind for url in records if (kind := sitemap_detector.kind_of(url)))
+    common = kinds.most_common(1)[0][0] if kinds else (0, "")
+    stem = common[1].rstrip("s") if common[0] > 1 else ""
+    if len(stem) > 6:  # /properties/ and property-sitemap.xml
+        stem = stem[:-2]
+    own = (stem,) if len(stem) >= 3 else ()
     if platform_report.name in ("shopify", "woocommerce", "magento", "bigcommerce"):
-        return _CHILD_HINTS["commerce"]
+        return (*_CHILD_HINTS["commerce"], *own)
     if "JobPosting" in key_types:
-        return _CHILD_HINTS["jobs"]
+        return (*own, *_CHILD_HINTS["jobs"])
     if any("Article" in name or name == "BlogPosting" for name in key_types):
-        return _CHILD_HINTS["articles"]
-    return ()
+        return (*own, *_CHILD_HINTS["articles"])
+    if any("Product" in name for name in key_types):
+        return (*own, *_CHILD_HINTS["commerce"])
+    return own
 
 
 class _Run:
@@ -219,6 +232,14 @@ class _Run:
     def base(self) -> str:
         return self.page_info.final_url or self.url
 
+    def record_addresses(self) -> list[str]:
+        """Addresses of single records, as far as the page shows them: its own, or those its
+        list leads to on this site."""
+        if self.listing.page == "record":
+            return [self.base]
+        own = host_key(self.base)
+        return [link for link in self.listing.links if host_key(link) == own]
+
     def fetch_sitemap(self) -> tuple[SitemapReport, list[str]]:
         origin = host_key(self.base)
         robots_state = self.fetcher.robots.get(origin)
@@ -245,7 +266,10 @@ class _Run:
         if not page.ok:
             report.note = f"HTTP {page.status}"
             return report, []
-        parsed, children = sitemap_detector.parse(page.body, truncated=page.truncated)
+        tally = sitemap_detector.Tally()
+        parsed, children = sitemap_detector.parse(page.body, truncated=page.truncated, tally=tally)
+        if parsed.kind == "urlset" and (like := tally.like(self.record_addresses())):
+            parsed.record_urls, parsed.record_samples = like
         parsed.other_host = _other_host(parsed, self.base)
         if parsed.other_host:
             parsed.note = f"its addresses are on another host ({parsed.other_host})"
@@ -278,15 +302,17 @@ class _Run:
     def fetch_child_sitemap(
         self, report: SitemapReport, children: list[str], hints: tuple[str, ...]
     ) -> None:
-        child_url = sitemap_detector.pick_child(children, hints)
-        if child_url is None:
+        picked = sitemap_detector.pick_child(children, hints)
+        if picked is None:
             return
+        child_url, sure = picked
         child = SitemapReport(url=child_url, source=report.source)
         page = self.get(child_url, "sitemap-child")
         if page is None:
             child.note = self._why_skipped(child_url) or "not fetched"
         else:
             child, _ = self._parse_sitemap(child, page)
+        child.guess = not sure
         report.child = child
 
     def probe(self, candidate: FeedCandidate) -> FeedCandidate:
@@ -309,9 +335,9 @@ class _Run:
             result.status = "blocked"
         elif page.truncated and result.status == "invalid":
             result.note = "response larger than the 5 MB cap; not parsed"
-        if result.status == "ok" and self.doc is not None and self.listing.page == "list":
-            result.matches_page = feeds.same_records(
-                result.kind, page.text, self.listing.links, self.doc.visible_text
+        if result.status == "ok" and self.doc is not None:
+            result.matches_page = feeds.fits_page(
+                result.kind, page.text, self.doc, self.listing, self.base
             )
         return result
 
@@ -391,7 +417,8 @@ def analyze(
                 requested_url=url if redirected else None,
             )
             structured_report = structured.detect(run.doc)
-            run.listing = listing.detect(run.doc, structured_report.names)
+            names = listing.Names(structured_report.names, structured_report.sites)
+            run.listing = listing.detect(run.doc, names)
             embedded_report = embedded.detect(run.doc, run.listing.signs)
             rendering_report = rendering.detect(
                 run.doc, structured_report, embedded_report, platform_report, run.listing
@@ -401,6 +428,7 @@ def analyze(
                 or rendering.data_blobs(embedded_report)
             )
             run.look_for_wall(records=has_data)
+            run.listing.login_for_more = wall.login_for_more(run.doc, run.listing)
             if run.page_info.wall is not None:
                 rendering_report.verdict = "unknown"  # the page that was asked for was not seen
             stop = fetcher.stopped
@@ -431,7 +459,9 @@ def analyze(
             linked_probes = 0
             for index, candidate in enumerate(candidates, start=len(probed)):
                 if index == 1 and children:
-                    hints = _child_hints(platform_report, structured_report.key_types)
+                    hints = _child_hints(
+                        platform_report, structured_report.key_types, run.record_addresses()
+                    )
                     run.fetch_child_sitemap(sitemap_report, children, hints)
                     children = []
                 generic = candidate.kind in ("rss", "atom", "json_feed", "json_link")
@@ -450,7 +480,9 @@ def analyze(
                 linked_probes += generic
                 probed.append(run.probe(candidate))
             if children:
-                hints = _child_hints(platform_report, structured_report.key_types)
+                hints = _child_hints(
+                    platform_report, structured_report.key_types, run.record_addresses()
+                )
                 run.fetch_child_sitemap(sitemap_report, children, hints)
             candidates = probed
             proof = platform.needs_proof(platform_report)
@@ -471,10 +503,9 @@ def analyze(
         if sitemap_report.url:
             used_urls.append(sitemap_report.url)
         used_urls.extend(candidate.url for candidate in candidates)
-        if sitemap_report.child and sitemap_report.child.sample_urls:
-            used_urls.append(sitemap_report.child.sample_urls[0])
-        elif sitemap_report.sample_urls and sitemap_report.kind == "urlset":
-            used_urls.append(sitemap_report.sample_urls[0])
+        source = sitemap_report.child or sitemap_report
+        if source.sample_urls and source.kind == "urlset":
+            used_urls.append((source.record_samples or source.sample_urls)[0])
         robots_state = fetcher.robots.get(origin)
         if robots_state is not None and robots_state.unreachable:
             used_urls = []  # nothing was read, so no path is allowed or disallowed

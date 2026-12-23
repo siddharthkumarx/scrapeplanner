@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from scrapeplanner.html import HtmlDoc
-from scrapeplanner.models import FeedCandidate, PlatformReport
+from scrapeplanner.models import FeedCandidate, ListingReport, PlatformReport
 
 SHOPIFY_PAGE_SIZE = 250
 WOO_PAGE_SIZE = 100
@@ -158,6 +158,59 @@ def _record_title(row: dict[str, Any]) -> str:
         if isinstance(value, str):
             return " ".join(re.sub(r"<[^<>]*>|&#?\w+;", " ", value).lower().split())
     return ""
+
+
+_WP_POSTS = frozenset(("blog", "single-post", "category", "tag", "date", "author"))
+_WP_OTHER = re.compile(
+    r"(?:^|\s)(?:single-(?!post\b|format)|post-type-archive-|tax-)", re.IGNORECASE
+)
+_SHOPIFY_PAGES = re.compile(r"^(?:/[a-z]{2}(?:-[a-z]{2})?)?/(?:blogs|pages|policies)/", re.I)
+_WOO_CLASS = re.compile(r"(?:^|\s)(?:woocommerce|single-product|tax-product)", re.IGNORECASE)
+
+
+def fits_page(
+    kind: str, text: str, doc: HtmlDoc, listing: ListingReport, page_url: str
+) -> bool | None:
+    """Does the feed hold what the page shows? A site's posts API answers on every page of a
+    WordPress site, also where the page shows flats or events. ``None``: not known."""
+    classes = str(doc.tree.body.attributes.get("class") or "") if doc.tree.body else ""
+    if kind == "wp_rest":
+        if _WP_OTHER.search(f" {classes}"):
+            return False
+        if set(classes.lower().split()) & _WP_POSTS:
+            return True
+    if listing.page == "list":
+        found = same_records(kind, text, listing.links, doc.visible_text)
+        if found is not None or kind != "wp_rest":
+            return found
+    path = urlsplit(page_url).path.rstrip("/")
+    if kind == "shopify_products_json":
+        return False if _SHOPIFY_PAGES.match(f"{path}/") else None
+    if kind not in ("woo_store_api", "wp_rest"):
+        return None
+    if kind == "woo_store_api" and _WOO_CLASS.search(classes):
+        return None
+    try:
+        newest = next(iter(map(_record_link, _records(kind, json.loads(text)))), "")
+    except (json.JSONDecodeError, RecursionError):
+        return None
+    records = [path] if listing.page == "record" else []
+    if listing.page == "list":
+        records = [urlsplit(link).path.rstrip("/") for link in listing.links]
+    if not newest or not records:
+        return None
+    if newest in records:
+        return True
+    alike = [address for address in records if address.count("/") == newest.count("/")]
+    if not alike:
+        return False  # /property/lake-house beside /my-post
+    if newest.count("/") < 2:
+        return None  # /lake-house beside /my-post: nothing in the address says what it is
+    stem = newest.split("/")[1]
+    return any(
+        (first := address.split("/")[1]) == stem or (first.isdigit() and stem.isdigit())
+        for address in alike
+    )
 
 
 def same_records(kind: str, text: str, page_links: list[str], page_text: str) -> bool | None:
