@@ -1,6 +1,7 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stage A is done. Next: stage B, the factory (`tests/factory/`).
+**Continue here:** stages A and B are done (the factory: `tests/factory/README.md`). Next: stage C,
+the baseline on main's code, then the fixes.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -48,3 +49,13 @@ Not run: anything that starts a live check, and the two commands of the release 
 
 Not tried on a real Windows machine: there is none here. A folder with a space in its name,
 the Windows code pages 437 and 1252, and a closed pipe were tried on Linux.
+
+## Stage B: the factory
+
+1,000 made-up sites in [tests/factory/](../../tests/factory/README.md), each with its right
+plan in `sites.jsonl`, committed before the tool was run against them. 850 cover every pair of
+two properties that can exist together (1,997 pairs); 150 are odd addresses of 49 kinds.
+
+The right plans were checked against Chromium, not against scrapeplanner: on 976 sites the
+records are where the plan says (the other 24 are files, feeds and the like). That check found
+five mistakes in the made-up sites and in the checker itself before the first run.
