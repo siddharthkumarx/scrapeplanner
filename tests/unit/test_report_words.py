@@ -46,6 +46,7 @@ def test_without_a_plan_the_first_panel_says_why_and_what_to_do(wanted: dict[str
     assert "In short" in first
     assert "Do next" in first
     assert "Browser      not known" in first
+    assert "Stopped" not in first  # said once, by "In short"
     assert "data is in" not in _shown(report, 200)
 
 

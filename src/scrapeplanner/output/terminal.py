@@ -175,7 +175,9 @@ def _summary(report: Report) -> Table:
             f"{report.duration_seconds:.1f}s",
         ),
     ]
-    if report.stopped and report.stopped.detail not in in_short(report):
+    if report.stopped and report.stopped.detail[1:] not in in_short(
+        report
+    ):  # it starts with a capital
         rows.append(("Stopped", Text(f"{report.stopped.detail}", style="red")))
     return _kv(rows)
 
