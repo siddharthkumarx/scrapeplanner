@@ -113,6 +113,7 @@ uv run scrapeplanner https://books.toscrape.com/  # run the CLI (needs network)
 uv run pytest                             # all tests (offline)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, configured in pyproject
+uv run python -m tests.factory.run        # 1,000 made-up sites with known answers, 1 minute
 uv run python scripts/update_golden.py    # regenerate golden files, review diff
 uv run python scripts/check_commit_msg.py FILE   # check one message
 ./scripts/check.sh                        # ruff, format, mypy, pytest (run before commits)

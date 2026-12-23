@@ -1,8 +1,7 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A to D are done. Next: extra 1 (a fixed part of the factory in the
-normal tests, `tests/factory/offline.py` runs a site without a socket), extra 2 (ten reports
-read by a newcomer), extra 3 (release 0.2.2), then the gate.
+**Continue here:** stages A to D and extra 1 are done. Next: extra 2 (ten reports read by a
+newcomer), extra 3 (release 0.2.2), then the gate.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool
@@ -201,10 +200,10 @@ the raw page or the sitemap tells it, and "the first page and no more" is not a 
 but an open one.
 
 **Is it only learned by heart?** The rules were written while looking at these 1,000 sites, so
-the table alone proves little. Three other sets of 1,000 sites, from seeds the code had not
+the table alone proves little. Four other sets of 1,000 sites, from seeds the code had not
 seen: at first 8 and 3 wrong claims in about 7,250 and 7,100 (seeds 7 and 99), all from one cause (a
-list under 800 characters of text), then fixed; after the fix 0, 0 and 0 (seeds 7, 99 and
-2024). They still come from the same workshop. The nine runs recorded on practice sites
+list under 800 characters of text), then fixed; after the fix 0, 0, 0 and 0 (seeds 7, 99,
+2024 and 31415). They still come from the same workshop. The nine runs recorded on practice sites
 (8 Dec 2026) are the only real pages used: the plan is better on three and worse on none.
 How the new rules do on real sites, only a battle run can tell; none was started.
 
@@ -223,3 +222,11 @@ each is held, D-026 why. Two things were found on the way: a label's key must no
 `on`, which YAML reads as "true", and an error about a label printed the page's id into a
 public log. The new workflow modes (`relabel`, `rescore`) are read and syntax-checked only:
 they need the vault and were not started.
+
+## Extra 1: the factory in the normal tests
+
+`tests/factory/test_small.py` runs about a hundred of the 1,000 sites in every test run, without
+a socket or a pause, in 15 seconds: every kind of claim that was wrong or missed at first, for
+every kind of site it was found on, every value of every property, and the sites that were
+wrong on an unseen seed. With the code of 86370c7, 96 of its 111 tests fail. The whole factory,
+over real connections: `python -m tests.factory.run`.

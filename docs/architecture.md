@@ -202,6 +202,12 @@ into `tests/fixtures/<target>/` with `scripts/import_fixture.py`.
 - `tests/golden/`: real saved pages from `tests/fixtures/`, each detector's
   output compared with `tests/golden/expected/<site>.json`. Regenerate with
   `uv run python scripts/update_golden.py` and review the diff.
+- `tests/factory/`: 1,000 made-up sites, each with its right plan written down before the
+  tool sees it. `uv run python -m tests.factory.run` serves them on this machine, runs the
+  command on each and prints the claims that are right, wrong, missed and unsure; the first
+  and the present result are in `tests/factory/results/`. About a hundred of the sites run
+  with the other tests, without a socket (`test_small.py`). Say what a rule gets wrong there
+  before changing it for one real site. These numbers are never mixed with the battle's.
 - `tests/test_commit_policy.py`: the commit-message checker.
 
 ## CI (.github/workflows/ci.yml)
