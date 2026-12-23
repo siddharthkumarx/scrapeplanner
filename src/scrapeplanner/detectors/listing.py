@@ -375,12 +375,7 @@ def _is_row(row: El) -> bool:
 
 
 def _shape(element: El) -> tuple[str, ...]:
-    return tuple(e.tag for e in _near(element, 4))
-
-
-def _usual(members: list[El]) -> str:
-    """The selector that most of them share."""
-    return Counter(m.label for m in members).most_common(1)[0][0]
+    return tuple(e.tag for e in near(element, 4))
 
 
 def _of_one_class(members: list[El]) -> list[El]:
@@ -439,7 +434,7 @@ def _groups(top: El) -> list[Group]:
         inner = [
             holders[id(e)]
             for m in group.members
-            for e in _near(m)
+            for e in near(m)
             if id(e) in holders and id(holders[id(e)]) not in inner_of_rows
         ]
         spread = len({id(_top_member(g.parent, group)) for g in inner})
@@ -451,7 +446,99 @@ def _groups(top: El) -> list[Group]:
                     whole = _of_one_class(whole)
                 merged.append(Group(group.parent, whole, alike))
                 inner_of_rows |= {id(g) for g in inner} | {id(group)}
-    return merged + [g for g in found if id(g) not in inner_of_rows]
+    lists = merged + [g for g in found if id(g) not in inner_of_rows]
+    return [Group(g.parent, cards) if (cards := _in_boxes(g)) else g for g in lists]
+
+
+def _in_boxes(group: Group) -> list[El]:
+    """The records of a list whose members only sort them: a day with its events, a letter
+    with its names. Such a box has no link and no price of its own."""
+    boxes = group.members
+    if group.alike or boxes[0].tag in ("tr", "dt"):
+        return []
+    kinds: dict[tuple[str, str], list[El]] = {}
+    held: Counter[tuple[str, str]] = Counter()
+    for box in boxes:
+        own: set[tuple[str, str]] = set()
+        for element in near(box, 5):
+            if element is box or element.tag not in _RECORD_TAGS:
+                continue
+            kind = element.tag, str(element.attrs.get("class") or "")
+            if _is_whole(element) and _is_record(element):
+                kinds.setdefault(kind, []).append(element)
+                own.add(kind)
+        held.update(own)
+    for kind, cards in kinds.items():  # the outermost first
+        if held[kind] < 0.8 * len(boxes) or len(cards) < 1.3 * len(boxes):
+            continue
+        links = {link for card in cards for link in card.links}
+        sorts = sum(
+            links.issuperset(box.links) and (not box.price or any(c.price for c in cards))
+            for box in boxes
+        )
+        distinct = {(c.links or [c.head])[0] for c in cards}
+        if sorts >= 0.8 * len(boxes) and len(distinct) >= 0.8 * len(cards):
+            return cards
+    return []
+
+
+# -- a selector that finds what was counted --------------------------------
+
+_PLAIN_NAME = re.compile(r"-?[A-Za-z_\u0080-\uffff][\w-]*")
+MAX_SELECTORS = 24
+
+
+def _name(sign: str, name: str) -> str:
+    """``#id`` or ``.class`` as CSS takes it: ``md:flex`` is written ``md\\:flex``."""
+    if _PLAIN_NAME.fullmatch(name):
+        return f"{sign}{name}"
+    escaped = re.sub(r"([^\w-])", r"\\\1", name)
+    if escaped[:1].isdigit():
+        escaped = f"\\3{escaped[0]} {escaped[1:]}"
+    return f"{sign}{escaped}"
+
+
+def _matches(doc: HtmlDoc, selector: str) -> int:
+    try:
+        return len(doc.tree.css(selector))
+    except Exception:  # the parser raises its own error for a name it does not take
+        return 0
+
+
+def _selector(doc: HtmlDoc, group: Group) -> str:
+    """The CSS selector for the records: the first that matches as many elements as were
+    counted, else the one that comes nearest."""
+    members = group.members
+    tag = Counter(m.tag for m in members).most_common(1)[0][0]
+    classes = Counter(
+        name for m in members for name in dict.fromkeys((m.attrs.get("class") or "").split())
+    )
+    shared = [name for name, times in classes.items() if times >= 0.9 * len(members)][:4]
+    kinds = [f"{tag}{_name('.', name)}" for name in shared] or [tag]
+    places: list[str] = []
+    place: El | None = group.where or group.parent
+    while place is not None and len(places) < 4:
+        names = (place.attrs.get("id") or "").split()[:1]
+        if names:
+            places.append(f"{place.tag}{_name('#', names[0])}")
+        elif classed := (place.attrs.get("class") or "").split():
+            places.append(f"{place.tag}{_name('.', classed[0])}")
+        elif not places:
+            places.append(place.tag)
+        place = place.parent
+    tries = [f"{places[0]} > {kind}" for kind in kinds]
+    tries += [f"{places[0]} {kind}" for kind in kinds] + (kinds if shared else [])
+    tries += [f"{place} {places[0]} > {kind}" for place in places[1:] for kind in kinds[:1]]
+    tries += [f"{place} {kind}" for place in places[1:] for kind in kinds]
+    best: tuple[int, str] | None = None
+    for text in dict.fromkeys(tries[:MAX_SELECTORS]):
+        count = _matches(doc, text)
+        if count == len(members):
+            return text
+        off = count - len(members) if count > len(members) else 2 * (len(members) - count)
+        if count and (best is None or off < best[0]):
+            best = off, text
+    return best[1] if best else tries[0]
 
 
 def _priced_terms(element: El) -> list[El]:
@@ -500,7 +587,7 @@ def _columns(group: Group) -> tuple[str, ...]:
         table = table.parent
     if table is None or group.members[0].tag != "tr":
         return ()
-    for row in (e for e in _near(table, 3) if e.tag == "tr"):
+    for row in (e for e in near(table, 3) if e.tag == "tr"):
         heads = [c.head for c in row.children if c.tag == "th" and c.chars]
         if len(heads) >= 2 and len(heads) >= len(row.children) - 1:
             return tuple(heads)
@@ -546,7 +633,7 @@ def _is_whole(card: El) -> bool:
     return bool(card.links) and (card.price or card.date or card.image or card.pieces >= 2)
 
 
-def _near(element: El, depth: int = 3) -> Iterator[El]:
+def near(element: El, depth: int = 3) -> Iterator[El]:
     level = [element]
     for _ in range(depth):
         yield from level
@@ -569,7 +656,7 @@ def _hollow(group: Group) -> str | None:
     """A value every record has a place for and none has: a script fills it in."""
     seen: dict[str, list[bool]] = {}
     for member in group.members:
-        for element in _near(member, 6):
+        for element in near(member, 6):
             for name in element.names & _VALUE_NAMES:
                 blank = element.chars == 0 and not element.image and not element.inputs
                 seen.setdefault(name, []).append(blank and not element.attrs.get("content"))
@@ -608,7 +695,7 @@ class Holders:
 
 
 def _no_rows(table: El) -> bool:
-    cells = [e for e in _near(table, 4) if e.tag in ("th", "td") and e.chars]
+    cells = [e for e in near(table, 4) if e.tag in ("th", "td") and e.chars]
     names = [c for c in cells if c.tag == "th"]
     if len(names) < 2 or len(names) < len(cells) - 1:
         return False
@@ -670,10 +757,41 @@ def _numbered(href: str) -> tuple[str, int] | None:
     return None
 
 
+_ONWARD = re.compile(
+    r"^(?:page|seite|p[aá]gina|strona|next|older|after|before|cursor)(?:[_-]?\d+)?$", re.IGNORECASE
+)
+_FILE_END = re.compile(r"\.[a-z]{2,5}$", re.IGNORECASE)
+
+
+def goes_on(target: str, here: str) -> bool:
+    """The address is the next part of the same list: another query, or a number in what
+    differs: /whats-on/2027/01, /list/after/x9, /lamps-2.html. The next chapter of a manual
+    or the next article is a page of its own."""
+    if _numbered(target):
+        return True
+    there, now = urlsplit(target), urlsplit(here)
+    if there.path.rstrip("/") == now.path.rstrip("/"):
+        return there.query != now.query
+    old = _FILE_END.sub("", now.path.strip("/")).split("/")
+    new = _FILE_END.sub("", there.path.strip("/")).split("/")
+    same = 0
+    while same < min(len(old), len(new)) and old[same] == new[same]:
+        same += 1
+    before = old[same] if same < len(old) else ""
+    stem = re.sub(r"[_-]\d+$", "", before)
+    onward = False
+    for step in new[same:]:
+        counted = step.isdigit() or bool(stem and re.fullmatch(rf"{re.escape(stem)}[_-]\d+", step))
+        if not (counted or onward or _ONWARD.match(step)):
+            return False
+        onward = onward or bool(_ONWARD.match(step))
+    return len(new) > same
+
+
 def _next_link(doc: HtmlDoc, order: list[El]) -> str | None:
     """The link to the next page of the list, if the page has one."""
     for link in doc.links:
-        if "next" in link.rel.split():
+        if "next" in link.rel.split() and goes_on(link.href, doc.base_url):
             return link.href
     here = urlsplit(doc.base_url)
     now = _numbered(doc.base_url)
@@ -688,16 +806,18 @@ def _next_link(doc: HtmlDoc, order: list[El]) -> str | None:
         target = doc.absolute(href)
         if not target or urlsplit(target).netloc != here.netloc:
             continue
-        if "next" in rel:
+        onward = goes_on(target, doc.base_url)
+        if "next" in rel and onward:
             return target
         kind = _numbered(target)
         around = element.names | (element.parent.names if element.parent else set())
-        if _NEXT_TEXT.search(element.head) and element.chars <= 30 and (kind or "next" in around):
+        said = _NEXT_TEXT.search(element.head) and element.chars <= 30
+        if onward and "next" in around and (said or "next" in element.names):
+            return target
+        if said and kind:
             return target
         if kind is None:
             continue
-        if "next" in element.names:
-            return target
         same = _PAGE_PATH.sub("", urlsplit(target).path).rstrip("/") == _PAGE_PATH.sub(
             "", here.path
         ).rstrip("/")
@@ -815,7 +935,7 @@ def _own_record(
 ) -> Why | None:
     """Why the page is about one record, or ``None``. A page of one product also lists
     others that go with it. ``onward``: the page has a link to its next page."""
-    inside = {id(e) for m in group.members for e in _near(m, 8)} if group else set()
+    inside = {id(e) for m in group.members for e in near(m, 8)} if group else set()
     outside = [e for e in outside_chrome(top) if id(e) not in inside]
     headings = [e for e in outside if e.tag in ("h1", "h2", "h3", "h4") and e.chars]
     first = [e for e in headings if e.tag == "h1"][:3]
@@ -867,11 +987,11 @@ def _dated(block: El) -> bool:
     stands by itself next to a paragraph, or there is more text than an introduction has."""
     if len(block.links) >= MIN_RECORDS:
         return False
-    near = list(_near(block, 4))
-    text = sum(e.chars * _weight(e.own) for e in near if e.tag == "p" and e.chars >= 40)
+    around = list(near(block, 4))
+    text = sum(e.chars * _weight(e.own) for e in around if e.tag == "p" and e.chars >= 40)
     alone = any(
         (found := _DATE.search(e.own)) and not _BEFORE_PRICE.search(e.own.replace(found[0], ""))
-        for e in near
+        for e in around
         if e.date and e.own and e.chars <= 40
     )
     return text >= ARTICLE_CHARS / (12 if alone else 4)
@@ -906,7 +1026,7 @@ def _labelled(block: El) -> int:
         values = sum(c.tag == "dd" for c in parts)
         linked = sum(bool(c.links) or c.price for c in labels)
         return len(labels) if values >= len(labels) and linked <= len(labels) / 2 else 0
-    rows = [e for e in _near(block, 3) if e.tag == "tr" and e.chars]
+    rows = [e for e in near(block, 3) if e.tag == "tr" and e.chars]
     count = 0
     for row in rows:
         tags = [c.tag for c in row.children]
@@ -1004,7 +1124,7 @@ def detect(doc: HtmlDoc, names: Names | None = None) -> ListingReport:
         report.page = "list"
     if group is not None:
         report.records = len(group.members)
-        report.selector = f"{(group.where or group.parent).label} > {_usual(group.members)}"
+        report.selector = _selector(doc, group)
         report.links = [link for m in group.members if (link := _first_link(doc, m))][:60]
         report.signs = _signs(group, report.links)
         report.blank_field = _hollow(group)
@@ -1075,7 +1195,7 @@ def _signs(group: Group, links: list[str]) -> list[str]:
         if len(tail) >= 5:
             signs.append(tail)
     for member in group.members[:8]:
-        said = next((e.own for e in _near(member, 6) if len(e.own) >= 8), "")
+        said = next((e.own for e in near(member, 6) if len(e.own) >= 8), "")
         if said:
             signs.append(said[:40])
     return signs

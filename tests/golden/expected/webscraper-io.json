@@ -47,6 +47,7 @@
     "items": 1000,
     "methods": [
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -58,6 +59,7 @@
         "usable": false
       },
       {
+        "covers": null,
         "est_hours": 0.09,
         "est_requests": 334,
         "fields": [
@@ -79,6 +81,7 @@
         "usable": true
       },
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -90,6 +93,7 @@
         "usable": false
       },
       {
+        "covers": null,
         "est_hours": 0.09,
         "est_requests": 334,
         "fields": [],
@@ -106,6 +110,7 @@
         "usable": true
       },
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],

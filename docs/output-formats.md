@@ -47,14 +47,15 @@ checkers, not as a promise of a Python API.
 | `embedded` | object | Inline state blobs: `kind`, `locator`, `bytes`, top-level `keys`, `records` counted in it, `matches_page` |
 | `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`, or `unknown` when the raw page does not tell), text and script sizes, the count of external scripts, reasons |
 | `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields, `matches_page` |
-| `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`), `risks`, `next_steps`, `check_first` |
+| `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`; `covers`, what the requests get where that is known to be less than `items`), `risks`, `next_steps`, `check_first` |
 
 ### New in 0.2.2
 
 `listing` (all of it), `page.wall`, `page.wall_reason`, `sitemap.broken`,
 `sitemap.other_host`, `sitemap.record_urls`, `platform.trace`, `structured.items[].nested`,
 `structured.items[].entries`, `structured.items[].entries_hold`, `embedded.blobs[].records`, `embedded.blobs[].matches_page`,
-`rendering.dense_chars`, `feeds.candidates[].matches_page` and `plan.check_first`.
+`rendering.dense_chars`, `feeds.candidates[].matches_page`, `listing.login_for_more`, `plan.methods[].covers` and
+`plan.check_first`.
 
 - `page.wall` is `not_found`, `refusal`, `login`, `consent`, `country`, `age`, `queue`,
   `moved` or `nothing`; null on a page with content. The plan's verdict is then `unknown`, or

@@ -209,6 +209,16 @@ _OTHER_PAGES = re.compile(
 _PART = re.compile(r"\d+|\.gz$", re.IGNORECASE)
 
 
+_LATEST = re.compile(r"news|image|video", re.IGNORECASE)
+
+
+def pick_listed(urls: list[str], hints: tuple[str, ...]) -> str:
+    """Which of the sitemaps that robots.txt names is read. One for news holds the articles
+    of two days, one for images no pages: only where there is no other."""
+    whole = [url for url in urls if not _LATEST.search(urlsplit(url).path)] or urls
+    return next((url for hint in hints for url in whole if hint in url.lower()), whole[0])
+
+
 def pick_child(urls: list[str], hints: tuple[str, ...]) -> tuple[str, bool] | None:
     """The child sitemap with the page's records, and whether that is known: the one whose
     name says so, or the one kind of file that is left without those for other pages. With

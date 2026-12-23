@@ -7,8 +7,9 @@ import json
 
 import pytest
 
-from scrapeplanner.detectors import antibot, platform, sitemaps
+from scrapeplanner.detectors import antibot, feeds, listing, platform, sitemaps
 from scrapeplanner.html import HtmlDoc
+from scrapeplanner.models import FeedCandidate, ListingReport
 from scrapeplanner.output.terminal import in_short
 from tests.sitekit import Route
 from tests.unit.test_plan_truth import (
@@ -260,6 +261,15 @@ def test_records_in_a_call_a_string_or_an_attribute_need_no_browser(written: str
     assert (report.plan.verdict, report.plan.recommended) == ("good", "embedded_json")
 
 
+def test_the_way_astro_writes_its_data_is_read() -> None:
+    rows = [[0, {key: [0, said] for key, said in flat.items()}] for flat in FLATS]
+    props = json.dumps({"flats": [1, rows]}).replace('"', "&quot;")
+    island = f'<astro-island component-url="/_astro/flats.js" props="{props}"></astro-island>'
+    report = plan(page(island, RUN, title="Flats"))
+    assert (report.plan.verdict, report.plan.recommended) == ("good", "embedded_json")
+    assert report.embedded.blobs[0].records == 24
+
+
 def test_a_list_of_addresses_in_the_data_is_not_the_records() -> None:
     entries = [
         {"@type": "ListItem", "position": i, "url": f"https://site.test/p/lamp-{i}"}
@@ -311,6 +321,34 @@ def test_a_page_that_does_not_say_what_it_shows_is_no_proof_for_the_posts_api() 
     assert report.plan.recommended == "browser"
     said = method(report, "feed_api").summary
     assert "posts" in said
+
+
+@pytest.mark.parametrize(
+    ("kind", "classes", "address", "newest", "fits"),
+    [
+        ("wp_rest", "", "/2026/11/a-lamp-returns/", "/2026/12/post-1/", True),
+        ("wp_rest", "", "/property/lake-house/", "/2026/12/post-1/", False),
+        ("wp_rest", "", "/property/lake-house/", "/news/post-1/", False),
+        ("wp_rest", "", "/property/lake-house/", "/post-1/", False),
+        ("wp_rest", "", "/lake-house/", "/post-1/", None),
+        ("wp_rest", "", "/post-1/", "/post-1/", True),
+        ("wp_rest", "single-post", "/lake-house/", "/post-1/", True),
+        ("wp_rest", "single-property", "/lake-house/", "/post-1/", False),
+        ("shopify_products_json", "", "/blogs/news/a-lamp-returns", "", False),
+        ("shopify_products_json", "", "/collections/lamps", "", None),
+        ("woo_store_api", "woocommerce", "/product/lamp", "/product/mug", None),
+        ("woo_store_api", "", "/a-lamp-returns", "/product/mug", False),
+        ("rss", "", "/a-lamp-returns", "", None),
+    ],
+)
+def test_a_feed_is_compared_with_the_page_of_one_record(
+    kind: str, classes: str, address: str, newest: str, fits: bool | None
+) -> None:
+    doc = HtmlDoc(f'<html><body class="{classes}"><h1>One</h1></body></html>', "https://s.test/")
+    link = f"https://s.test{newest}"
+    text = json.dumps([{"id": 1, "link": link, "permalink": link, "name": "Post"}])
+    shown = ListingReport(checked=True, page="record")
+    assert feeds.fits_page(kind, text, doc, shown, f"https://s.test{address}") is fits
 
 
 def test_a_blog_is_read_from_the_posts_api() -> None:
@@ -444,3 +482,153 @@ def test_a_list_without_a_next_page_may_be_whole() -> None:
 def test_a_feed_that_says_how_many_it_holds_is_not_promised_for_more() -> None:
     report = plan(wordpress("blog", tiles(10, "/")), posts())
     assert "all 37 records" in in_short(report)
+
+
+# -- ordinary sites, built by somebody who had not read the code --------------------------
+
+
+def test_the_next_chapter_is_not_the_next_page_of_a_list() -> None:
+    chapter = '<a rel="next" class="footer__link--next" href="/start/installation/">Next</a>'
+    report = plan(page(tiles(6, "/guide/") + chapter), url="https://site.test/")
+    assert report.listing.next_url is None
+    assert "no link to more was seen" in in_short(report)
+
+
+@pytest.mark.parametrize(
+    ("target", "here", "onward"),
+    [
+        ("/whats-on/2027/01", "/whats-on", True),
+        ("/list/after/x9ab", "/list", True),
+        ("/lamps-3.html", "/lamps-2.html", True),
+        ("/lamps?c=abc", "/lamps", True),
+        ("/lamps/", "/lamps", False),
+        ("/start/installation/", "/", False),
+        ("/news/lamp-7-returns", "/news/", False),
+        ("/2-install", "/1-start", False),
+    ],
+)
+def test_what_goes_on_with_a_list(target: str, here: str, onward: bool) -> None:
+    assert listing.goes_on(f"https://s.test{target}", f"https://s.test{here}") is onward
+
+
+def test_the_next_month_of_a_calendar_is_the_next_page() -> None:
+    onward = '<a class="c-months__next" href="/whats-on/2027/01">January →</a>'
+    report = plan(page(tiles(12, "/event/") + onward), url="https://site.test/whats-on")
+    assert report.listing.next_url == "https://site.test/whats-on/2027/01"
+
+
+def test_events_sorted_by_day_are_counted_one_by_one() -> None:
+    days = "".join(
+        f'<section class="day"><h2>{d} January 2027</h2>'
+        + "".join(
+            f'<div class="event"><h3><a href="/event/{d}-{e}">Concert {d} {e}</a></h3>'
+            f"<p>Doors at 19:30</p></div>"
+            for e in range(1 + d % 3)
+        )
+        + "</section>"
+        for d in range(1, 10)
+    )
+    report = plan(page(f"<main>{days}</main>"))
+    assert report.listing.records == 18
+    assert report.listing.selector == "main div.event"
+
+
+def matches(body: str, selector: str | None) -> int:
+    return len(HtmlDoc(body, "https://s.test/").tree.css(selector or "none"))
+
+
+def test_the_selector_finds_the_records_that_were_counted() -> None:
+    named = "".join(
+        f'<div class="listing md:flex" id="B{i}"><a href="/firm/{i}">Firm number {i}</a>'
+        "<p>Roofs and gutters</p></div>"
+        for i in range(30)
+    )
+    spread = "".join(
+        f'<section><div class="grid">{tiles(4, f"/s{s}/")}</div></section>' for s in range(6)
+    )
+    for body, count in ((f'<div id="all">{named}</div>', 30), (f"<main>{spread}</main>", 24)):
+        whole = page(f"<ul><li>Menu</li></ul>{body}")
+        report = plan(whole)
+        assert report.listing.records == count
+        assert matches(whole, report.listing.selector) == count, report.listing.selector
+
+
+def test_a_sitemap_with_this_page_alone_is_no_rule_of_robots() -> None:
+    news = (
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        "<url><loc>https://site.test/object/sundial-7</loc></url>"
+        "<url><loc>https://site.test/about</loc></url></urlset>"
+    )
+    more: dict[str, Route] = {"https://site.test/sitemap.xml": (200, XML, news)}
+    report = plan(page(RECORD), more, url="https://site.test/object/sundial-7")
+    assert "disallows" not in " ".join(method(report).notes)
+
+
+def test_the_sitemap_of_the_news_is_not_the_one_to_count() -> None:
+    robots = (
+        "User-agent: *\nSitemap: https://site.test/news.xml\nSitemap: https://site.test/all.xml\n"
+    )
+    more: dict[str, Route] = {
+        "https://site.test/news.xml": (200, XML, urls(4)),
+        "https://site.test/all.xml": (200, XML, urls(432)),
+    }
+    report = plan(page(RECORD), more, robots=robots, url="https://site.test/p/lamp-1")
+    assert report.sitemap.url == "https://site.test/all.xml"
+    assert "433 requests for the 432 records its sitemap lists" in in_short(report)
+    assert sitemaps.pick_listed(["https://s.test/news.xml"], ()) == "https://s.test/news.xml"
+
+
+# -- answers of feeds that no recorded site has -------------------------------------------
+
+
+def test_a_lever_board_is_planned_page_by_page() -> None:
+    job = {"id": "a1", "text": "Welder", "hostedUrl": "https://jobs.lever.co/works/a1"}
+    more: dict[str, Route] = {
+        "https://jobs.lever.co/robots.txt": (404, {}, ""),
+        "https://api.lever.co/robots.txt": (404, {}, ""),
+        "https://api.lever.co/v0/postings/works?mode=json&limit=100": (
+            200,
+            JSON,
+            json.dumps([job] * 100),
+        ),
+    }
+    report = plan("<h1>Works</h1>", more, url="https://jobs.lever.co/works")
+    assert report.plan.recommended == "feed_api"
+    assert method(report).est_requests == 10
+    assert "skip={offset}" in method(report).urls[0]
+
+
+def test_a_data_portal_is_planned_from_its_catalog() -> None:
+    signs = '<meta name="generator" content="ckan 2.10.1"><link href="/webassets/base/main.css">'
+    answer = {"success": True, "result": {"count": 340, "results": [{"title": "Bus stops"}]}}
+    more: dict[str, Route] = {
+        "https://site.test/api/3/action/package_search?rows=1": (200, JSON, json.dumps(answer))
+    }
+    body = f"<html><head>{signs}</head><body><h1>Datasets</h1>{WORDS}</body></html>"
+    report = plan(body, more, url="https://site.test/dataset")
+    assert report.platform.name == "ckan"
+    assert report.plan.recommended == "feed_api"
+    assert "340 datasets" in " ".join(method(report).notes)
+    assert "all 340 records" in in_short(report)
+
+
+KINDS = [
+    *("shopify_products_json", "woo_store_api", "wp_rest", "lever_api", "greenhouse_api"),
+    *("ashby_api", "ckan_api", "socrata_api", "json_feed", "rss"),
+]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_an_answer_of_another_shape_is_no_feed(kind: str) -> None:
+    candidate = FeedCandidate.model_validate(
+        {"kind": kind, "url": "https://s.test/x", "status": "linked"}
+    )
+    for text in ('{"error": "no"}', "not json"):
+        found = feeds.evaluate(candidate, 200, "application/json", text, {})
+        assert found.status == "invalid", text
+
+
+def test_data_in_a_string_with_single_quotes_is_read() -> None:
+    said = json.dumps(FLATS).replace("Flat 1", "Flat \\x31").replace("'", "\\'")
+    report = plan(page(f"<div id='results'></div><script>var a = JSON.parse('{said}');</script>"))
+    assert report.plan.recommended == "embedded_json"

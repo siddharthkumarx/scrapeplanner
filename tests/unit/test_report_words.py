@@ -74,7 +74,8 @@ def test_a_list_that_ends_does_not_promise_a_thousand_records() -> None:
                 break
     assert "records on this one, and no link to more was seen" in in_short(report)
     _, report = offline.run(_first(paging="pages", trap="none", data="html", render="server"))
-    assert "for up to 1,000 records" in in_short(report)
+    assert "for all" in in_short(report)
+    assert "pages of the list" in in_short(report)
     assert "requests for 1,000" not in _shown(report)
 
 

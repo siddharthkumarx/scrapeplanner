@@ -68,6 +68,8 @@ from scrapeplanner.planner import Findings, build_plan
 from scrapeplanner.record import Recorder
 
 MAX_LINKED_FEED_PROBES = 2
+NOTHING = "nothing"
+"""``page.wall`` of a page without anything on it that looks like data."""
 WHOLE_SET_FEEDS = frozenset({"greenhouse_api", "lever_api", "ashby_api", "ckan_api", "socrata_api"})
 """Platform APIs that answer with the whole set of records (every open job, the catalog)."""
 _CHILD_HINTS = {
@@ -240,7 +242,7 @@ class _Run:
         own = host_key(self.base)
         return [link for link in self.listing.links if host_key(link) == own]
 
-    def fetch_sitemap(self) -> tuple[SitemapReport, list[str]]:
+    def fetch_sitemap(self, hints: tuple[str, ...]) -> tuple[SitemapReport, list[str]]:
         origin = host_key(self.base)
         robots_state = self.fetcher.robots.get(origin)
         listed: list[str] = []
@@ -248,7 +250,7 @@ class _Run:
             listed = [str(url) for url in robots_state.parser.sitemaps]
         same_host = [url for url in listed if host_key(url) == origin]
         if same_host or listed:
-            url, source = (same_host or listed)[0], "robots"
+            url, source = sitemap_detector.pick_listed(same_host or listed, hints), "robots"
         else:
             url, source = f"{origin}/sitemap.xml", "default"
         report = SitemapReport(url=url, source=source)  # type: ignore[arg-type]
@@ -448,20 +450,25 @@ def analyze(
         own_feed = run.own_feed()
         if own_feed is not None:
             candidates = [own_feed]
-        elif run.page is not None and run.doc is not None and run.page_info.wall is None:
+        elif run.page is not None and run.doc is not None and run.page_info.wall in (None, NOTHING):
             candidates = feeds.candidates(platform_report, run.doc, run.base, requested_url=url)
             probed: list[FeedCandidate] = []
             if candidates and candidates[0].kind in WHOLE_SET_FEEDS:
                 # a hosted board's or a catalog's API answers with every record: it comes
                 # before the sitemap, so redirects cannot use up the budget first (I-011)
                 probed.append(run.probe(candidates.pop(0)))
-            sitemap_report, children = run.fetch_sitemap()
+                if probed[0].status == "ok":  # an almost empty page, and all records in its API
+                    run.page_info.wall = run.page_info.wall_reason = None
+            hints = _child_hints(
+                platform_report, structured_report.key_types, run.record_addresses()
+            )
+            if run.page_info.wall is None:
+                sitemap_report, children = run.fetch_sitemap(hints)
+            else:
+                candidates = []
             linked_probes = 0
             for index, candidate in enumerate(candidates, start=len(probed)):
                 if index == 1 and children:
-                    hints = _child_hints(
-                        platform_report, structured_report.key_types, run.record_addresses()
-                    )
                     run.fetch_child_sitemap(sitemap_report, children, hints)
                     children = []
                 generic = candidate.kind in ("rss", "atom", "json_feed", "json_link")
@@ -480,9 +487,6 @@ def analyze(
                 linked_probes += generic
                 probed.append(run.probe(candidate))
             if children:
-                hints = _child_hints(
-                    platform_report, structured_report.key_types, run.record_addresses()
-                )
                 run.fetch_child_sitemap(sitemap_report, children, hints)
             candidates = probed
             proof = platform.needs_proof(platform_report)

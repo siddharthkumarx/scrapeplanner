@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from scrapeplanner.detectors.listing import BY_CARDS, RUNNING_TEXT, El, _near, build, outside_chrome
+from scrapeplanner.detectors.listing import BY_CARDS, RUNNING_TEXT, El, build, near, outside_chrome
 from scrapeplanner.html import HtmlDoc
 from scrapeplanner.models import ListingReport, WallName
 
@@ -338,7 +338,7 @@ def _has_button(block: El) -> bool:
     return any(
         e.tag in ("button", "a", "input")
         and ACCEPT.search(e.head or str(e.attrs.get("value") or ""))
-        for e in _near(block, 5)
+        for e in near(block, 5)
     )
 
 

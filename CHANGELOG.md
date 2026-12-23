@@ -51,7 +51,14 @@ before. Look at the new `plan.check_first` before you act on a plan.
   suggestions below it is one.
 - A WordPress site's posts are no longer the plan for a page of flats, events or anything
   else that is not a post.
-- A sitemap of `/about` and `/contact` is no longer counted as a list of the records.
+- A sitemap of `/about` and `/contact` is no longer counted as a list of the records, and a
+  news sitemap is read only where the site names no other.
+- "Next chapter" and "next article" are not the next page of a list; "January →" under a
+  calendar is. Events sorted by day are counted one by one.
+- The CSS selector in the plan is tried on the page before it is printed: it finds the
+  records that were counted.
+- "8 requests for all 8 pages of the list" or "for the 432 records its sitemap lists",
+  where 0.2.1 said "for up to 1,000 records".
 - Few records and "log in to see all of them": the plan says that it is for the public part.
 - The number of requests for a list: about 40 for 1,000 records when a page shows 25, not
   1,000; the end of the pager and of the sitemap are respected.

@@ -155,9 +155,18 @@ def _detail_pages(f: Findings) -> list[str]:
         return []
     if source.record_urls == 0:
         return []  # /about, /contact: pages of the site, not its records
+    return [url for url in _others(f, source) if f.allowed(url)][:3]
+
+
+def _others(f: Findings, source: SitemapReport) -> list[str]:
+    """The addresses the sitemap was seen to list, without the page itself."""
     found = source.record_samples or source.sample_urls
-    own = [url for url in found if url not in (f.page.url, f.page.final_url)]
-    return [url for url in own if f.allowed(url)][:3]
+    return [url for url in found if url not in (f.page.url, f.page.final_url)]
+
+
+def _covers(reach: int, items: int) -> str | None:
+    """For the first screen, when the sitemap lists fewer records than were asked for."""
+    return f"the {reach:,} records its sitemap lists" if 1 < reach < items else None
 
 
 def _discovery(f: Findings, items: int) -> tuple[int, int, str]:
@@ -177,7 +186,7 @@ def _discovery(f: Findings, items: int) -> tuple[int, int, str]:
             total, files = per_file, 1
         reach = items if source.truncated else min(items, total)
         return reach, files, f"URLs from the sitemap (~{per_file:,} per file)"
-    if per_file:
+    if per_file and _others(f, source):
         return items, 0, "robots.txt disallows the pages its sitemap lists"
     return items, 0, "URLs from listing pages (count not measured)"
 
@@ -213,6 +222,17 @@ def _best_feed(feeds: FeedsReport, listing: ListingReport) -> FeedCandidate | No
     return ok[0] if ok else None
 
 
+_WHOLE_SHOP = re.compile(
+    r"^(?:/[a-z]{2}(?:-[a-z]{2})?)?/?(?:shop|store|products|collections/all)?/?$"
+)
+
+
+def _is_part(f: Findings) -> bool:
+    """The page is one category of a shop."""
+    path = urlsplit(f.page.final_url or f.page.url).path.lower()
+    return f.listing.page == "list" and not _WHOLE_SHOP.match(path)
+
+
 def _second(url: str) -> str:
     """An address of the plan as it will be asked for: ``?page={page}`` -> ``?page=2``."""
     return re.sub(r"\{\w+\}", "2", url)
@@ -238,6 +258,8 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
     notes: list[str] = []
     partial = False
     urls = [feed.url]
+    if feed.kind in ("shopify_products_json", "woo_store_api") and _is_part(f):
+        notes.append("the feed holds the whole shop, not only what this page lists")
     if feed.kind == "shopify_products_json":
         seen = feed.items_seen or 0
         if seen < (feed.page_size or 250):
@@ -323,8 +345,15 @@ def _feed_method(f: Findings, items: int, delay: float) -> MethodPlan:
             notes.append(
                 f"robots.txt disallows the addresses of its next pages: the first {size:,} only"
             )
+    whole = feed.total_items
+    if whole is None and (feed.items_seen or 0) < (feed.page_size or 0):
+        whole = feed.items_seen  # one answer, and not a full one
+    covers = None
+    if whole is not None and whole < items and not partial:
+        covers = f"all {whole:,} records" if whole != 1 else "the one record"
     return MethodPlan(
         partial=partial,
+        covers=covers,
         name="feed_api",
         usable=True,
         summary=summary,
@@ -348,13 +377,17 @@ def _per_page_method(
 ) -> MethodPlan:
     page = f.page.final_url or f.page.url
     partial = False
+    covers = None
     if per_page > 1:
         est, urls, partial, how = _list_pages(f, items, per_page)
         notes = [*notes, *how]
+        if f.listing.pages == est and len(urls) == 2:
+            covers = f"all {est:,} pages of the list"
     else:
         reach, discovery, words = _discovery(f, items)
         est = reach + discovery
         notes = [*notes, f"one detail page per record; {words}"]
+        covers = _covers(reach, items)
         urls = _detail_pages(f) if f.listing.checked else _first_urls(f)
         urls = urls or [page]
     return MethodPlan(
@@ -366,6 +399,7 @@ def _per_page_method(
         est_requests=est,
         est_hours=_hours(est, delay),
         partial=partial,
+        covers=covers,
         notes=notes,
     )
 

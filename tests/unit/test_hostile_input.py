@@ -198,9 +198,9 @@ def test_a_page_of_one_thing_repeated_is_read_in_bounded_time(piece: str) -> Non
         "https://shop.test/robots.txt": ROBOTS_OK,
         "https://shop.test/": (200, HTML, body),
     }
-    start = time.perf_counter()
+    start = time.process_time()  # not the clock: another program may keep the machine busy
     run(routes)
-    assert time.perf_counter() - start < 5.0
+    assert time.process_time() - start < 10.0  # about 1; what grows with the square takes minutes
 
 
 def test_numbers_no_page_has_do_not_end_the_run() -> None:

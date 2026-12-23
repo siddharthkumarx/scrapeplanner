@@ -431,6 +431,18 @@
     "MethodPlan": {
       "additionalProperties": false,
       "properties": {
+        "covers": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Covers"
+        },
         "est_hours": {
           "anyOf": [
             {

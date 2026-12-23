@@ -37,7 +37,7 @@
     "reason": null,
     "records": 251,
     "script_runs": true,
-    "selector": "div.container > div.col-md-4"
+    "selector": "div.container div.col-md-4"
   },
   "max_requests": 10,
   "page": {
@@ -57,6 +57,7 @@
     "items": 1000,
     "methods": [
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -68,6 +69,7 @@
         "usable": false
       },
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -79,6 +81,7 @@
         "usable": false
       },
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -90,6 +93,7 @@
         "usable": false
       },
       {
+        "covers": null,
         "est_hours": 0.0,
         "est_requests": 4,
         "fields": [],
@@ -99,13 +103,14 @@
           "breaks when the site changes its layout"
         ],
         "partial": false,
-        "summary": "CSS selectors on server-rendered HTML (div.container > div.col-md-4)",
+        "summary": "CSS selectors on server-rendered HTML (div.container div.col-md-4)",
         "urls": [
           "https://www.scrapethissite.com/pages/simple/"
         ],
         "usable": true
       },
       {
+        "covers": null,
         "est_hours": null,
         "est_requests": null,
         "fields": [],
@@ -151,7 +156,7 @@
     "links": 7,
     "noscript_warning": false,
     "reasons": [
-      "251 records in the raw HTML (div.container > div.col-md-4)"
+      "251 records in the raw HTML (div.container div.col-md-4)"
     ],
     "script_bytes": 2387,
     "text_chars": 18132,

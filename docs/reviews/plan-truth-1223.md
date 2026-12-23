@@ -298,6 +298,41 @@ frame's address"), and a programme page of 91 characters ("nothing that looks li
 [tests/unit/test_review_sites.py](../../tests/unit/test_review_sites.py)
 holds a small page for each cause; 40 of its 45 tests fail on the code of before.
 
+## Gate: a blind check with ordinary sites
+
+The sites above became sites that the code was fixed against, so they cannot say how good it
+is. A second reviewer built 15 ordinary sites (shop, product, jobs, news, property portal,
+directory, calendar, recipe, manual, forum, register, two pages drawn by a script, a Spanish
+and a German one) from the README alone, wrote down the right plan first, and judged each
+claim. This was measured before the fixes below:
+
+| Claim | Right | Wrong | Unsure |
+|---|---:|---:|---:|
+| Browser, yes or no | 15 | 0 | 0 |
+| Method | 15 | 0 | 0 |
+| Records and requests | 13 | 2 | 0 |
+| robots.txt | 14 | 1 | 0 |
+| Platform | 13 | 0 | 2 |
+| Verdict | 15 | 0 | 0 |
+| "In short" | 13 | 2 | 0 |
+| All 105 | 98 | 5 | 2 |
+
+Three of the 15 sites had a wrong claim (20%; with so few sites, anything between 7 and 45%
+is possible). Two more had a CSS selector that found none or one of the records. Politeness:
+110 requests, none forbidden, none closer than one second.
+
+Fixed, with tests: "Next: Installation" in a manual was taken for page 2 of a list (167
+requests for one index page); events sorted by day were counted as days (9 for 18); "robots.txt
+disallows the pages its sitemap lists" where the sitemap held no other page of the kind; the
+news sitemap was read although a whole one was named beside it; the selectors. The five
+wrong claims are gone from these sites, but that is no measurement any more: **the honest
+number for a site nobody has tuned for is the table above.**
+
+Left open: a linked CSV or calendar file with the same records is not mentioned; a MkDocs
+manual and a phpBB forum are "unknown" platforms; where nothing says how far a list goes, the
+plan still counts for the number asked for (`--items`): 56 requests for the calendar, whose
+five months hold 76 events.
+
 ## Decisions for Siddharth
 
 Taken on the side that holds back or changes less; each can be turned round.

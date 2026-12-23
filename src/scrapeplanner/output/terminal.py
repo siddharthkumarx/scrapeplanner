@@ -12,7 +12,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from scrapeplanner.models import METHOD_LABELS, METHOD_SHORT, MethodPlan, Report, vendor_label
+from scrapeplanner.models import METHOD_LABELS, METHOD_SHORT, Report, vendor_label
 from scrapeplanner.planner import describe
 
 VERDICT_STYLE = {
@@ -105,20 +105,6 @@ def _sentence(text: str) -> str:
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
 
-def _held(report: Report, best: MethodPlan) -> int | None:
-    """How many records the recommended feed holds, where its answer says so."""
-    if best.name != "feed_api" or not best.urls:
-        return None
-    base = best.urls[0].split("?")[0]
-    for feed in report.feeds.candidates:
-        if feed.status == "ok" and feed.url.split("?")[0] == base:
-            whole = feed.total_items
-            if whole is None and (feed.items_seen or 0) < (feed.page_size or 0):
-                whole = feed.items_seen  # one answer, and not a full one
-            return whole
-    return None
-
-
 def in_short(report: Report) -> str:
     """The whole answer in a sentence or two, for someone who reads nothing else."""
     plan = report.plan
@@ -137,10 +123,7 @@ def in_short(report: Report) -> str:
         cost = "it holds a part of the records only"
     elif best.est_requests is not None:
         time = _fmt_hours(best.est_hours).replace("< 1 min", "under a minute")
-        held = _held(report, best)
-        reach = f"up to {plan.items:,} records"
-        if held is not None and held < plan.items:
-            reach = f"all {held:,} records" if held != 1 else "the one record"
+        reach = best.covers or f"up to {plan.items:,} records"
         cost = (
             f"{best.est_requests:,} {_plural(best.est_requests, 'request')} for "
             f"{reach}, {time} at the polite rate"

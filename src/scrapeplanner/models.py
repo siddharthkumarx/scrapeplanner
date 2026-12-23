@@ -410,6 +410,9 @@ class MethodPlan(_Model):
     est_hours: float | None = None
     partial: bool = False
     """The method reaches only part of the N items (e.g. a feed of the latest posts)."""
+    covers: str | None = None
+    """What the requests get, where that is known to be less than the N items: "all 37
+    records", "the 432 records its sitemap lists"."""
     notes: list[str] = Field(default_factory=list)
 
 
