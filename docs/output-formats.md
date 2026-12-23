@@ -16,7 +16,9 @@ major version of the package.
 What counts as breaking (audit P-37): removing or renaming a key, changing a key's type,
 or removing a value from a closed list. Adding a key, or adding a value to a closed list
 (0.2.0 added the method `socrata_api`; 0.2.1 adds the skip reasons `address` and
-`deadline` and the key `rendering.external_scripts`), keeps `schema_version` "1". A
+`deadline` and the key `rendering.external_scripts`; 0.2.2 adds the keys listed under
+[New in 0.2.2](#new-in-022) and the embedded kind `json_attribute`), keeps `schema_version`
+"1". A
 consumer should ignore keys it does not know and accept values it does not know, or
 validate with the schema of the version that wrote the report (`tool.version`).
 
@@ -35,16 +37,36 @@ checkers, not as a promise of a Python API.
 | `requests` | list | Every request sent: `url`, `purpose`, `status`, `elapsed_ms`, `bytes`, `error` |
 | `skipped` | list | Requests not sent, with `reason`: `robots`, `budget`, `blocked`, `crawl_delay`, `address` (a malformed URL, or a loopback, private, link-local or reserved address), `deadline` (the run's network time was spent) |
 | `stopped` | object or null | Why the run stopped early: `reason`, `url`, `detail` |
-| `page` | object | The analysed page: status, final URL, content type, size, title, language |
+| `page` | object | The analysed page: status, final URL, content type, size, title, language; `wall` and `wall_reason` when something stands where the records should be |
 | `robots` | object | robots.txt status, `paths` (path → allowed), `crawl_delay`, `request_rate`, listed `sitemaps` |
-| `sitemap` | object | The sitemap read: `kind`, `url_count` or `child_sitemaps`, `newest_lastmod`, `sample_urls`, and one `child` |
-| `platform` | object | `name`, `confidence`, `evidence`, other `frameworks`, `generator`, `checked` |
+| `sitemap` | object | The sitemap read: `kind`, `url_count` or `child_sitemaps`, `newest_lastmod`, `sample_urls`, and one `child`; `broken`, `other_host` |
+| `platform` | object | `name`, `confidence`, `evidence`, other `frameworks`, `generator`, `checked`; `trace`, one sign that is not enough to name it |
 | `antibot` | object | `vendors` (each `present` or `challenge`, `bot_management`, `evidence`), `challenged` |
-| `structured` | object | JSON-LD / microdata counts, `types`, `items` (fields present per type), `key_types` |
-| `embedded` | object | Inline state blobs: `kind`, `locator`, `bytes`, top-level `keys` |
-| `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`, or `unknown` for an empty page), text and script sizes, the count of external scripts, reasons |
-| `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields |
-| `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`), `risks`, `next_steps` |
+| `structured` | object | JSON-LD / microdata counts, `types`, `items` (fields present per type, `nested`, `entries`), `key_types` |
+| `listing` | object | The records in the raw HTML: `page` (`list`, `record`, `unknown`), `records`, `selector`; `empty`, the element a script fills; how the list goes on: `next_url`, `pages`, `more`; `api`, an address the page's own script asks for data |
+| `embedded` | object | Inline state blobs: `kind`, `locator`, `bytes`, top-level `keys`, `records` counted in it, `matches_page` |
+| `rendering` | object | `verdict` (`raw_html`, `embedded_json`, `browser_likely`, or `unknown` when the raw page does not tell), text and script sizes, the count of external scripts, reasons |
+| `feeds` | object | `candidates`: each feed or API with `status` (`ok`, `not_found`, `invalid`, `skipped_robots`, `skipped_budget`, `blocked`, `linked`), items seen, total, fields, `matches_page` |
+| `plan` | object | `verdict`, `recommended`, `items`, `rate`, `methods` (each with `usable`, `partial`, `urls`, `fields`, `est_requests`, `est_hours`, `notes`), `risks`, `next_steps`, `check_first` |
+
+### New in 0.2.2
+
+`listing` (all of it), `page.wall`, `page.wall_reason`, `sitemap.broken`,
+`sitemap.other_host`, `platform.trace`, `structured.items[].nested`,
+`structured.items[].entries`, `embedded.blobs[].records`, `embedded.blobs[].matches_page`,
+`rendering.dense_chars`, `feeds.candidates[].matches_page` and `plan.check_first`.
+
+- `page.wall` is `not_found`, `refusal`, `login`, `consent`, `country`, `age`, `queue`,
+  `moved` or `nothing`; null on a page with content. The plan's verdict is then `unknown`, or
+  `not_a_fit` for a refusal and a login.
+- `matches_page` is false when the source holds other records than the ones the page shows;
+  null when that cannot be told.
+- `plan.check_first` is a sentence when the plan rests on something the raw page did not
+  show, and null when it showed everything. A program that acts on the plan without a person
+  should stop there.
+- `rendering.verdict` is `unknown` more often than before: on a page with text, no record in
+  sight and scripts that run. Version 0.2.1 said `raw_html` there.
+- `est_requests` is null for a method whose list does not say how it goes on.
 
 The top of a report:
 
@@ -91,8 +113,9 @@ re-run to refresh it.
 | `estimate` | `items`, `requests`, `hours` for the recommended method |
 | `notes` | Method notes and the plan's risks |
 
-For a site that is not a fit, `method` is null, `source.urls` is empty and
-`notes` carries the reason and the next step (ask the owner).
+For a site that is not a fit, and for one with nothing to plan from, `method` is null,
+`source.urls` is empty and `notes` carries the reason and the next step. When the plan has
+something to check first (`plan.check_first`), that is the first note.
 
 ## Exit codes
 

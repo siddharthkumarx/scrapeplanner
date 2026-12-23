@@ -7,8 +7,40 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+Every claim of the report was checked on 1,000 made-up sites whose right plan is known
+(`tests/factory/`, D-025). At first about one claim in six was wrong; the causes are fixed.
+These are not real sites: the battle's numbers in the README are from version 0.2.0 and stay
+as they were measured.
+
+### Added
+
+- The report looks for the page's records: how many are in the raw HTML, where they stand,
+  the empty place where a script puts them, and how the list goes on. In `--json` this is the
+  new key `listing`; `schema_version` stays 1 (docs/output-formats.md lists all new keys).
+- "Check first": when the raw page does not show whether a browser is needed, the report says
+  so and how to find out. It said "no browser needed" there.
+- A login form, a refusal, a "not found", a consent, country, age or waiting page is named as
+  such when the site answers with status 200, and nothing more is sent. It was planned as if
+  it were the page.
+- The address a page's own script asks for data is named. It is not requested.
+- Another page for phones or for other languages is said, when the site's answer says so.
+- `tests/factory/`: the 1,000 sites, the judge and the two results.
+
 ### Fixed
 
+- "No browser needed" on pages with much text whose records are drawn by a script.
+- "Needs a browser" on pages whose records are in a small script tag, such as `var data = …`.
+- The number of requests for a list: about 40 for 1,000 records when a page shows 25, not
+  1,000; the end of the pager and of the sitemap are respected.
+- Settings, translations and menus in a script tag are no longer taken for the page's data,
+  nor a feed or structured data that holds other records.
+- A shop is no longer named Shopify, WooCommerce, Magento or BigCommerce by one image or one
+  path; a second sign or the platform's own feed is needed.
+- robots.txt: rules behind a byte order mark or a wrong character set are read,
+  `Request-rate` slows the run like a crawl-delay, a web page sent as plain text is no
+  robots.txt, and the plan names no address that robots.txt disallows.
+- A sitemap that breaks off, or lists another site's addresses, is said to do so and is not
+  counted on.
 - An address that is a file (a PDF, a ZIP, an image) or an empty page gets verdict
   `unknown` and a sentence that says what it is; it was planned for a headless browser.
 - An address that answers with JSON, RSS or Atom is read as the feed it is, with its

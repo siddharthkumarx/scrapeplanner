@@ -388,3 +388,33 @@ connection is "unknown" with exit code 3, not a robots.txt refusal. The README's
 outputs, which are also the PyPI page, replay through the current code
 (`scripts/real_run.py`; `tests/test_readme_runs.py` fails when they are stale). What is
 left is in [audit-followup.md](audit-followup.md).
+
+## D-025 · 2026-12-23 · The plan looks for the records, and a factory of sites with known answers
+
+The battle measures real pages, and judges a claim with a second reading that can itself be
+wrong. `tests/factory/` turns it round: 1,000 made-up sites, served on the developer's own
+machine, whose right plan is written down by the generator before the tool sees them. On the
+first run 1,107 of 7,020 claims were wrong. The table, the causes and what was changed are in
+[reviews/plan-truth-1223.md](reviews/plan-truth-1223.md). What was decided on the way:
+
+- **Records before text.** Until 0.2.1 a page with 500 characters of text was "raw HTML, no
+  browser needed". A shop's menu, footer and introduction reach that without one product. Now
+  the records have to be in sight. When neither they nor their empty place are, and a script
+  runs, the rendering is "not clear" and the plan says how to check it (`plan.check_first`).
+  A person with a browser settles that in a minute; a wrong "no browser needed" costs an
+  evening.
+- **An address the page's script asks for data is named, not requested.** It is outside what a
+  visitor's page address says, may need a key, and a request to it would be a guess.
+- **One trace is no platform.** Shopify, WooCommerce, CKAN and Socrata are named on a single
+  sign only when their own feed answers; Magento and BigCommerce need two signs. This will
+  miss a few real shops; the sign is reported as `platform.trace`.
+- **A wall ends the run**, whatever its status code: after a refusal, a login or a waiting
+  page with status 200, nothing more is sent.
+- **robots.txt is read generously towards the site.** Rules behind a byte order mark, in
+  UTF-16 or with a wrong character set are obeyed, although many readers would not see them.
+- **Factory numbers and battle numbers stay apart.** The factory shows that a cause is gone.
+  How often it occurs on real sites, only a battle run can say, so no rate from the factory is
+  shown in the README or in proof/.
+- **The battle judges what is no longer said.** A page called a wall, or "not clear", is
+  judged wrong in a battle run where the browser shows the answer (`battle/judge.py`);
+  leaving it out would make the rate better the less the tool says.

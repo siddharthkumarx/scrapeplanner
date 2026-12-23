@@ -327,13 +327,6 @@
           "default": null,
           "title": "Inside"
         },
-        "links": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Links",
-          "type": "array"
-        },
         "main_chars": {
           "default": 0,
           "title": "Main Chars",
@@ -418,13 +411,6 @@
           ],
           "default": null,
           "title": "Selector"
-        },
-        "signs": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Signs",
-          "type": "array"
         }
       },
       "title": "ListingReport",
@@ -858,6 +844,11 @@
           "default": false,
           "title": "App Shell",
           "type": "boolean"
+        },
+        "dense_chars": {
+          "default": 0,
+          "title": "Dense Chars",
+          "type": "integer"
         },
         "external_scripts": {
           "default": 0,
@@ -1325,13 +1316,6 @@
           "default": 0,
           "title": "Microdata Items",
           "type": "integer"
-        },
-        "names": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Names",
-          "type": "array"
         },
         "types": {
           "additionalProperties": {

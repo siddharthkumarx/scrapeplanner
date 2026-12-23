@@ -13,7 +13,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="480" alt="Recorded run 009-practice on the scraping practice site webscraper.io, 8 Dec 2026. A terminal types 'scrapeplanner https://webscraper.io/test-sites/e-commerce/static'; the report says verdict GOOD FIT, best method Structured data, platform unknown, 4 of 10 requests used. The plan lists five methods cheapest first and highlights Structured data: about 334 requests for 1,000 records, against 1,008 for HTML parsing.">
+    <img src="assets/hero.svg" width="480" alt="Recorded run 009-practice on the scraping practice site webscraper.io, 8 Dec 2026. A terminal types 'scrapeplanner https://webscraper.io/test-sites/e-commerce/static'; the report says verdict GOOD FIT, best method Structured data, platform unknown, 4 of 10 requests used. The plan lists five methods cheapest first and highlights Structured data: about 334 requests for 1,000 records.">
   </picture>
 </p>
 

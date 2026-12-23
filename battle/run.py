@@ -159,12 +159,16 @@ def claims_of(report: Report) -> dict[str, Any]:
         "rendering": report.rendering.verdict,
         "rendering_reasons": report.rendering.reasons,
         "text_chars": report.rendering.text_chars,
+        "dense_chars": report.rendering.dense_chars,
         "app_shell": report.rendering.app_shell,
         "links": report.rendering.links,
         "script_bytes": report.rendering.script_bytes,
         "external_scripts": report.rendering.external_scripts,
         "html_bytes": report.rendering.html_bytes,
         "noscript": report.rendering.noscript_warning,
+        "wall": report.page.wall,
+        "check_first": plan.check_first,
+        "listing": report.listing.model_dump(mode="json"),
         "key_types": report.structured.key_types,
         "vendors": {
             v.vendor: {
@@ -193,18 +197,38 @@ def claims_of(report: Report) -> dict[str, Any]:
                 "http": c.http_status,
                 "items": c.items_seen,
                 "total": c.total_items,
+                "matches_page": c.matches_page,
                 "path": urlsplit(c.url).path,
             }
             for c in report.feeds.candidates
         ],
         "structured": [
-            {"type": i.type, "source": i.source, "count": i.count, "fields": i.fields}
+            {
+                "type": i.type,
+                "source": i.source,
+                "count": i.count,
+                "nested": i.nested,
+                "entries": i.entries,
+                "fields": i.fields,
+            }
             for i in report.structured.items
         ],
         "embedded": [
-            {"kind": b.kind, "bytes": b.bytes, "locator": b.locator} for b in report.embedded.blobs
+            {
+                "kind": b.kind,
+                "bytes": b.bytes,
+                "locator": b.locator,
+                "records": b.records,
+                "matches_page": b.matches_page,
+            }
+            for b in report.embedded.blobs
         ],
-        "sitemap": {"kind": report.sitemap.kind, "urls": report.sitemap.url_count},
+        "sitemap": {
+            "kind": report.sitemap.kind,
+            "urls": report.sitemap.url_count,
+            "broken": report.sitemap.broken,
+            "other_host": report.sitemap.other_host is not None,
+        },
         "requests_used": report.requests_used,
         "requests": [
             {"purpose": r.purpose, "status": r.status, "error": r.error} for r in report.requests
@@ -443,7 +467,9 @@ class Battle:
             # 3. checks
             checks: dict[str, Any] = {}
             stopped_note = self.hosts.stopped_for(host)
-            checks["plan"] = judge.plan_check(claims, run, stopped_note).as_dict()
+            checks["plan"] = judge.plan_check(
+                claims, run, stopped_note, shown=len(browser_items)
+            ).as_dict()
             keys = judge.key_values(
                 run, browser_items, raw_items, rec.norm(browser.text) if browser else ""
             )

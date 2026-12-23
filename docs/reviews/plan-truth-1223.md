@@ -1,8 +1,7 @@
 # Plan truth, 23 Dec 2026
 
-**Continue here:** stages A, B and C are done, with the docs of stage C still to write
-(detection.md, architecture.md, output-formats.md, reading-a-report.md, politeness.md,
-decisions.md, CHANGELOG). Then stage D.
+**Continue here:** stages A, B and C are done, docs and CHANGELOG included. Next is stage D
+(docs/audit-followup.md: P-03, P-12, P-13, P-32, P-35, P-39), then the extras.
 
 Branch `plan-truth-1223`, from main at 0.2.2.dev0. The question: how often is the plan
 wrong, measured on 1,000 made-up sites whose right plan is written down before the tool

@@ -4,8 +4,12 @@ The parts of the full report in the README ([A real run](../README.md#a-real-run
 practice product page on web-scraping.dev recorded on 8 Dec 2026.
 
 - **Verdict**: `GOOD FIT` (a usable method and no bot management in the way),
-  `POSSIBLE, WITH CARE` (bot management in front, a refused request, or only a browser
-  works), `NOT A FIT` (blocked, challenged, or disallowed by robots.txt).
+  `POSSIBLE, WITH CARE` (bot management in front, a refused request, only a browser works, or
+  something to check first), `NOT A FIT` (blocked, challenged, disallowed by robots.txt, or
+  behind a login), `UNKNOWN` (nothing to plan from: no connection, a file, a page that says
+  "not found" or asks for consent first).
+- **Check first**: the plan rests on something the raw page did not show. One look in your
+  browser settles it; do it before you write code.
 - **Plan**: every method, cheapest first. *Recommended* is the first one that can reach all
   N records; *usable* ones are fallbacks. "Req. for 1,000" is the number of requests for
   1,000 records (`--items`). Here both are 1,000: the page holds one product, so either

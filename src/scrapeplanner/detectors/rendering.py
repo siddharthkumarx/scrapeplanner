@@ -90,6 +90,7 @@ def detect(
     report = RenderingReport(
         html_bytes=len(doc.html.encode("utf-8")),
         text_chars=len(text),
+        dense_chars=dense(text),
         links=len(doc.anchors),
         script_bytes=sum(len(script.text) for script in doc.scripts),
         external_scripts=sum(1 for script in doc.scripts if script.src),
@@ -109,7 +110,6 @@ def detect(
         data_blobs(embedded),
         client_library(platform),
         listing,
-        extra_chars=dense(text),
     )
 
 
@@ -188,15 +188,12 @@ def decide(
     blobs: list[EmbeddedBlob],
     library: str | None,
     listing: ListingReport | None = None,
-    *,
-    extra_chars: int = 0,
 ) -> RenderingReport:
     """The verdict from the measured page (text, links, scripts, app root, <noscript>), its
     schema.org types, its inline state and its client-side library. Pure, so a stored
     battle run can be planned again from its recorded features (battle/rescore.py). The
-    records come first (``listing``), the amount of text only where they do not answer.
-    ``extra_chars``: what a dense script adds to the length of the text."""
-    chars = report.text_chars + extra_chars
+    records come first (``listing``), the amount of text only where they do not answer."""
+    chars = report.text_chars + report.dense_chars
     thin = chars < MIN_TEXT_CHARS
     bare = report.text_chars <= BARE_TEXT_CHARS
     if key_types:

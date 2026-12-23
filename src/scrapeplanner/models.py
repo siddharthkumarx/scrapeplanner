@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 
 SCHEMA_VERSION: Literal["1"] = "1"
 
@@ -267,7 +268,7 @@ class StructuredDataReport(_Model):
     items: list[StructuredItem] = Field(default_factory=list)
     key_types: list[str] = Field(default_factory=list)
     """Types that carry collectable records (Product, JobPosting, Article...)."""
-    names: list[str] = Field(default_factory=list, exclude=True)
+    names: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
     """The first records' names, to compare with the page; not part of the output."""
 
 
@@ -301,6 +302,8 @@ class RenderingReport(_Model):
     verdict: RenderVerdict = "unknown"
     html_bytes: int = 0
     text_chars: int = 0
+    dense_chars: int = 0
+    """Characters added for Chinese, Japanese and Korean, which say more in each."""
     links: int = 0
     script_bytes: int = 0
     external_scripts: int = 0
@@ -341,9 +344,9 @@ class ListingReport(_Model):
     main_chars: int = 0
     """Text outside the menu and the footer."""
     script_runs: bool = False
-    links: list[str] = Field(default_factory=list, exclude=True)
+    links: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
     """The records' own links; used by the plan, not part of the output."""
-    signs: list[str] = Field(default_factory=list, exclude=True)
+    signs: SkipJsonSchema[list[str]] = Field(default_factory=list, exclude=True)
     """Names and addresses by which the same records are known elsewhere; not part of the
     output."""
 

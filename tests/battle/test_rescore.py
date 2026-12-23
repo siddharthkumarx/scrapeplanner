@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 
 from battle import collect, rescore
+from battle.run import claims_of
+from tests.factory import offline, sites
 
 
 def _row(**claims: Any) -> dict[str, Any]:
@@ -61,6 +63,18 @@ def _row(**claims: Any) -> dict[str, Any]:
 def test_the_stored_claims_plan_as_stored() -> None:
     row = _row()
     assert rescore.replay_check([row]) == {"same": 1, "differ": {}}
+
+
+@pytest.mark.parametrize("site", [6, 74, 125, 162, 284, 289, 458, 556, 874, 880, 898])
+def test_a_run_stored_today_is_planned_again_as_it_was(site: int) -> None:
+    """Made-up sites of the factory: the stored claims hold all that the plan rests on."""
+    _, report = offline.run(sites.load()[site])
+    claims = claims_of(report)
+    row = {"url": report.input_url, "claims": claims, "checks": {"plan": {}}}
+    plan, found = rescore.replanned(row)
+    assert (plan.verdict, plan.recommended) == (report.plan.verdict, report.plan.recommended)
+    assert found.rendering.verdict == report.rendering.verdict
+    assert plan.check_first == report.plan.check_first
 
 
 def test_a_thin_page_asking_for_javascript_is_planned_for_a_browser() -> None:

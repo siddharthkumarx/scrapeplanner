@@ -47,6 +47,7 @@ from scrapeplanner.models import (
     EmbeddedStateReport,
     FeedCandidate,
     FeedsReport,
+    ListingReport,
     PageInfo,
     Plan,
     PlatformReport,
@@ -99,7 +100,15 @@ def _blobs(claims: dict[str, Any]) -> list[EmbeddedBlob]:
         locator = blob.get("locator") or _LOCATORS.get(blob["kind"], "")
         if not blob.get("locator") and named and blob["bytes"] >= rendering.MIN_DATA_BLOB_BYTES:
             locator, named = named, None  # the first data blob is the one the words name
-        out.append(EmbeddedBlob(kind=blob["kind"], locator=locator or "?", bytes=blob["bytes"]))
+        out.append(
+            EmbeddedBlob(
+                kind=blob["kind"],
+                locator=locator or "?",
+                bytes=blob["bytes"],
+                records=blob.get("records"),  # counted since 0.2.2
+                matches_page=blob.get("matches_page"),
+            )
+        )
     return out
 
 
@@ -126,6 +135,7 @@ def _rendering(
         verdict=claims.get("rendering") or "unknown",
         html_bytes=int(claims.get("html_bytes") or 0),
         text_chars=text,
+        dense_chars=int(claims.get("dense_chars") or 0),  # stored since 0.2.2
         links=int(links),
         script_bytes=int(script_bytes),
         external_scripts=int(claims.get("external_scripts") or 0),  # stored from 13 Dec 2026
@@ -145,9 +155,19 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
         where = urljoin(url, stop.get("path") or "/") if stop.get("page_served") else url
         stopped = StopInfo(reason=stop["reason"], url=where, detail=stop.get("detail") or "")
     items = [
-        StructuredItem(type=s["type"], source=s["source"], count=s["count"], fields=s["fields"])
+        StructuredItem(
+            type=s["type"],
+            source=s["source"],
+            count=s["count"],
+            nested=s.get("nested") or 0,
+            entries=s.get("entries"),
+            fields=s["fields"],
+        )
         for s in c.get("structured") or []
     ]
+    # the records of the raw page, stored since 0.2.2; without them the planner decides as
+    # it did, by the amount of text
+    listing = ListingReport.model_validate(c.get("listing") or {})
     key_types = c.get("key_types")
     if key_types is None:
         key_types = sorted({i.type for i in items})
@@ -159,12 +179,14 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
         checked=bool(c.get("platform_checked")),
     )
     render = _rendering(c, key_types, blobs)
-    if replan_rendering and c.get("rendering") not in (None, "unknown"):
+    if replan_rendering and (listing.checked or c.get("rendering") not in (None, "unknown")):
+        found = StructuredDataReport(items=items, key_types=key_types)
         render = rendering.decide(
             render,
-            key_types,
+            rendering.record_types(found, listing),
             rendering.data_blobs(EmbeddedStateReport(blobs=blobs)),
             rendering.client_library(platform),
+            listing,
         )
     delay = float(c.get("delay") or BASE_DELAY)
     return Findings(
@@ -173,6 +195,7 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
             final_url=url,
             fetched=c.get("page_status") is not None,
             status=c.get("page_status"),
+            wall=c.get("wall"),
         ),
         robots=RobotsReport(
             url=urljoin(url, "/robots.txt"),
@@ -181,6 +204,7 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
         sitemap=SitemapReport(
             kind=(c.get("sitemap") or {}).get("kind"),
             url_count=(c.get("sitemap") or {}).get("urls"),
+            broken=bool((c.get("sitemap") or {}).get("broken")),
         ),
         platform=platform,
         antibot=AntiBotReport(
@@ -207,11 +231,13 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
                     http_status=f.get("http"),
                     items_seen=f.get("items"),
                     total_items=f.get("total"),
+                    matches_page=f.get("matches_page"),
                 )
                 for f in c.get("feeds") or []
             ]
         ),
         stopped=stopped,
+        listing=listing,
         items=ITEMS,
         base_delay=BASE_DELAY,
         today=date.fromisoformat(str(row.get("finished_at") or "2026-12-09")[:10]),

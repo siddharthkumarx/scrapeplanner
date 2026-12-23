@@ -135,6 +135,16 @@ def test_plan_check() -> None:
     assert judge.plan_check({"verdict": "not_a_fit"}, None, None).status == "n/a"
 
 
+def test_saying_less_does_not_make_the_rates_better() -> None:
+    """A page called a wall, or "not clear", is judged where the browser gives an answer."""
+    wall = {"verdict": "unknown", "recommended": None, "wall": "not_found"}
+    assert judge.plan_check(wall, None, None, shown=12).status == "wrong"
+    assert judge.plan_check(wall, None, None, shown=0).status == "n/a"
+    assert judge.rendering_check("unknown", "browser", "12 records", None).status == "wrong"
+    assert judge.rendering_check("unknown", "raw", "12 records", None).status == "wrong"
+    assert judge.rendering_check("unknown", None, "cannot tell", None).status == "n/a"
+
+
 def test_rendering_truth() -> None:
     keys = [f"Lamp model {i}" for i in range(5)]
     shell = "<div id='root'></div>"

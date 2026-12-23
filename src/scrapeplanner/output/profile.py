@@ -27,8 +27,9 @@ def build_profile(report: Report) -> dict[str, Any]:
     plan = report.plan
     method = next((m for m in plan.methods if m.name == plan.recommended), None)
     sitemap_url = None
-    if report.sitemap.kind in ("urlset", "sitemapindex"):
-        sitemap_url = report.sitemap.child.url if report.sitemap.child else report.sitemap.url
+    sitemap = report.sitemap.child or report.sitemap
+    if sitemap.kind in ("urlset", "sitemapindex") and not (sitemap.broken or sitemap.other_host):
+        sitemap_url = sitemap.url
     source: dict[str, Any] = {
         "urls": method.urls if method else [],
     }
@@ -69,7 +70,9 @@ def build_profile(report: Report) -> dict[str, Any]:
         },
         "notes": (method.notes if method else []) + plan.risks,
     }
-    if plan.verdict == "not_a_fit":
+    if plan.check_first:
+        profile["notes"].insert(0, f"check first: {plan.check_first}")
+    if plan.verdict in ("not_a_fit", "unknown"):
         profile["method"] = None
         profile["source"] = {"urls": []}
         profile["fields"] = []

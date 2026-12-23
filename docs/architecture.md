@@ -17,7 +17,7 @@ PoliteFetcher  (fetch.py)    robots gate · per-site budget · delay · UA ·
 Analyzer  (analyze.py)       decides which URLs to request, in this order:
  │   1. /robots.txt                       → detectors/robots.py
  │   2. the target page                   → platform, antibot, structured,
- │                                          embedded, rendering, links
+ │                                          listing, embedded, rendering, wall
  │   3. one sitemap (from robots or /sitemap.xml) → detectors/sitemaps.py
  │   4. feed probes picked from the platform     → detectors/feeds.py
  │      (stops early when the budget or a block says so)
@@ -64,10 +64,14 @@ src/scrapeplanner/
                      Imperva, Kasada, AWS WAF: CDN only, present, or
                      active challenge
     structured.py    JSON-LD and microdata (own parser, see decisions)
+    listing.py       the page's records in the raw HTML, the empty place where a
+                     script puts them, and how the list goes on
     embedded.py      __NEXT_DATA__, Next flight data, Nuxt state, other
-                     inline JSON state blobs
+                     inline JSON state blobs, with their records counted
     rendering.py     is the key data in the raw HTML, or does it need a
                      browser
+    wall.py          a login, a refusal, "not found", a consent or country page
+                     that was answered with status 200
     feeds.py         candidate feeds per platform plus feeds linked from the
                      page; validates probe responses
   output/
@@ -97,6 +101,7 @@ All network I/O goes through one `PoliteFetcher` per run.
   the final host.
 - **Size and time caps**: bodies are streamed and cut at `MAX_BODY_BYTES`
   (5 MB); timeout 15 s per request.
+- **Pace**: `Request-rate` counts like a crawl-delay (its seconds divided by its requests).
 - **Stop at the first block**: after each response, `detectors.antibot`
   classifies it. A challenge page, a 403/429 with vendor markers, or any
   429 sets `fetcher.blocked`. Every later `fetch()` raises `BlockedError`
@@ -132,9 +137,18 @@ data, so they can be extended without touching the logic.
   Akamai `server: AkamaiGHost`, `akamai-grn`); the report labels that
   "CDN only" and the planner does not slow down for it. Challenge markers in
   a large 2xx page are an embedded sensor script, not a block.
-- Rendering verdict: `raw_html` (key data in the HTML), `embedded_json`
-  (data in an inline state blob), `browser_likely` (empty app shell, little
-  visible text, no structured data), `unknown` (page not fetched).
+- Listing: elements with the same tag and class that stand side by side and hold a link and
+  a price, a date or an image are the page's records (three, or five without such a value).
+  Menus, footers, breadcrumbs, filters and "related" boxes are left out. An empty element
+  with a list's name, a skeleton, or a value every card has a place for and none has, is a
+  place a script fills. The next page, a pager that ends, "load more" and a scroll listener
+  say how the list goes on.
+- Rendering verdict: the records decide first, the amount of text only where they do not
+  answer. `raw_html` (the records are in the HTML), `embedded_json` (they are in an inline
+  state blob), `browser_likely` (their place is empty, or an empty app shell), `unknown`
+  (page not fetched, or no record in sight on a page whose scripts run).
+- Wall: the shape first (a password field and little else, links to countries only), the
+  wording second (about 15 languages), and never on a page that shows records.
 
 ## Planner (planner.py)
 
@@ -152,8 +166,9 @@ found`. A method that reaches only part of N (an RSS feed of the latest 24
 posts) is marked `partial` and is recommended only when no full method
 exists. The request estimate for N items (`--items`, default 1000) uses the
 page size of the method (e.g. 250 per products.json page, 100 per Store API
-page, 1 detail page per item for HTML or structured data, plus listing or
-sitemap pages to find them). Time = requests × polite delay.
+page, the records of one listing page for what is read from the page, or 1 detail
+page per item plus the sitemap files when the list does not go on). Time = requests ×
+polite delay.
 
 Polite delay: max(1 s, crawl-delay). With an anti-bot vendor present it is
 raised to 5 s and the plan caps requests per day. With a challenge seen

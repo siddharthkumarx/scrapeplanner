@@ -88,8 +88,14 @@ def promised_fields(method: str, kind: str | None, plan_fields: list[str]) -> se
     return {"name"}
 
 
-def plan_check(claims: dict[str, Any], run: MethodRun | None, stopped: str | None) -> Check:
+def plan_check(
+    claims: dict[str, Any], run: MethodRun | None, stopped: str | None, shown: int = 0
+) -> Check:
+    """``shown``: the records the plain browser load shows on this page."""
     if claims.get("verdict") not in ("good", "caution") or not claims.get("recommended"):
+        wall = claims.get("wall")
+        if wall and shown >= 3:  # "no page to plan" is a claim too, and here a wrong one
+            return Check("wrong", f"called a wall ({wall}); the browser shows {shown} records")
         return Check("n/a", "no method recommended")
     if run is None:
         return Check("n/a", f"not verified: {stopped or 'no reading'}")
@@ -177,9 +183,11 @@ def _unescape_json(html: str) -> str:
 
 
 def rendering_check(claim: str, truth: str | None, how: str, known: str | None) -> Check:
-    if claim == "unknown":
+    if claim == "unknown" and not (truth or known):
         return Check("n/a", "no rendering claim")
-    said = "raw" if claim in NO_BROWSER else "browser"
+    # "not clear" (0.2.2) where the reading is clear counts as wrong: leaving it out would
+    # make the rate better the less the tool says
+    said = {"unknown": "not clear"}.get(claim, "raw" if claim in NO_BROWSER else "browser")
     if known and truth and known != truth:
         return Check("undecided", f"known answer {known} but the reading says {truth}; {how}")
     truth = truth or known
