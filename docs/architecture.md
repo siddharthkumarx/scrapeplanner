@@ -158,7 +158,7 @@ Candidate methods, cheapest first:
    data (Shopify products.json, WooCommerce Store API, JSON/RSS feed).
 2. `structured_data`: JSON-LD or microdata of the key type.
 3. `embedded_json`: `__NEXT_DATA__`, Nuxt payload, other inline state. After `html` where the
-   raw HTML shows the records and the data is a Next.js flight payload, sits in an attribute,
+   raw HTML shows as many records and the data is a Next.js flight payload, sits in an attribute,
    or is a string without a name.
 4. `html`: CSS selectors on the raw HTML.
 5. `browser`: a headless browser. Last resort, highest cost.

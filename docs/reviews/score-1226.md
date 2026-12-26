@@ -36,9 +36,9 @@ and the web of that day together.
 | Estimate | was right, is not | 70 | 0 | 0 | 4 | 64 | 2 |
 | Estimate | is right, was not | 179 | 13 | 0 | 0 | 11 | 155 |
 | Estimate | other, almost all not measured before and wrong now | 95 | 2 | 0 | 0 | 4 | 89 |
-| Rendering | was right, is not | 130 | 0 | 5 | 10 | 105 | 10 |
+| Rendering | was right, is not | 130 | 0 | 15 | 10 | 105 | 0 |
 | Rendering | is right, was not | 26 | 20 | 0 | 0 | 6 | 0 |
-| Rendering | other | 19 | 0 | 1 | 7 | 10 | 1 |
+| Rendering | other | 19 | 0 | 2 | 7 | 10 | 0 |
 
 577 - 136 + 59 = 500.
 
@@ -54,8 +54,9 @@ What is behind the 136 lost plans:
   or blocked the run.
 - **c, 16 pages:** in 13 the plan names data that the battle's own reader could not read: JSON
   in an attribute of an element, or assigned with `var`. 0.2.2 finds such data, the reader did
-  not. 12 of the 13 are practice pages. In three the reader finds the data, but no names in it
-  that the page shows.
+  not. 12 of the 13 are practice pages. On two the tool planned a small piece of inline JSON in
+  place of the HTML list, and the reader finds no list of records in it; on one the reader finds
+  names that the browser does not show.
 - **b, 10 pages:** the tool preferred something worse than the list it saw in the HTML: JSON in
   an attribute (4), an unnamed JSON string (1), an object with the site's settings (2); it
   dropped a shop's whole catalog because the front page lists sections (1), and a schema.org
@@ -69,25 +70,39 @@ on 26 Dec; 14 of the 16 that turned wrong are stores that refused their feed. Th
 pages of 26 Dec were not measured on 12 Dec, nearly all because a list plan then counted one
 request per record. Of those, 179 were right (65.6%).
 
+Rendering, b, 15 pages: on 10 the tool says "not clear" where our reading finds the page's
+values in the raw HTML; 0.2.0 had said so rightly. On five it took something else for the empty
+place of the list, such as a loading mark, and sent the page to a browser.
+
 ## Step 2: what is fixed, each with a test that failed first
 
-| Cause | Pages lost | Fix | Test |
+| Cause | Pages | Fix | Test |
 |---|---|---|---|
-| c | 13 | The battle reads inline data at the place that the plan names: an attribute, a variable, a call, or the string of a `JSON.parse` | `tests/battle/test_named_place.py` |
-| b | 2 | A lone object counts as a record only when its key, or the name of the variable or script tag that holds it, says so. Before, 200 characters were enough, and an analytics call became the plan of stores that had refused their feed | `tests/unit/test_inline_rank.py` |
-| b | 5 | JSON in an attribute, or in a string without a name, comes after the HTML where the raw HTML shows the page's records | `tests/unit/test_inline_rank.py` |
-| b | 1 | On a shop's front page, which lists sections, the shop's feed is no longer dropped as "not this page's records" | `tests/unit/test_shop_front.py` |
-| estimate | 11 wrong | "Page 1 of 4", "in 6 pages" and "1 2 3 ... 19 20" are read as the length of the list | `tests/unit/test_plan_truth.py` |
-| replay | - | A run stores what a schema.org list holds; without it five stored plans came out differently when planned again | `tests/battle/test_rescore.py` |
+| c | 13 plans | The battle reads inline data at the place that the plan names: an attribute, a variable, a call, or the string of a `JSON.parse` | `tests/battle/test_named_place.py` |
+| b | 2 plans | The settings of a site and an analytics call are no longer taken for the page's one record. A lone object counts when its key or its variable names a record, or when it has a title of its own and none of a site's settings beside it | `tests/unit/test_inline_rank.py` |
+| b | 5 plans | JSON in an attribute, or in a string without a name, comes after the HTML where the raw HTML shows as many records; an attribute that speaks of one record is not the list | `tests/unit/test_inline_rank.py` |
+| b | 1 plan | On a shop's front page, which lists sections, the shop's feed is no longer dropped as "not this page's records" | `tests/unit/test_shop_front.py` |
+| b | 2 renderings | An empty entry of a list and the spinner of a search field are no longer the empty place of the list. Such a page gets its HTML plan back; the rendering is then "not clear", which the battle still counts as wrong | `tests/unit/test_place_of_the_list.py` |
+| - | 7 wrong estimates | "Page 1 of 4" in a pager, and "1 2 3 ... 19 20", are read as the length of the list | `tests/unit/test_plan_truth.py` |
+| - | - | A run stores what a schema.org list holds; without it five stored plans came out differently when planned again | `tests/battle/test_rescore.py` |
+
+**A fresh review found four serious faults in the first version of these fixes**, all fixed with
+a test: a long name in a page could cost minutes; "Page 1 of 3" of a reviews widget was taken
+for the length of the list; the HTML came before an attribute with twenty times its records; and
+a lone record counted only under seventeen words, so a film or a hotel was lost. It also showed
+that the battle could call a plan right from another list of the page. The battle now reads
+nothing but the named place wherever it can read it, and a place with less than half of the
+browser's list decides nothing. That makes the measure stricter; by the stored counts no plan
+judged right on 26 Dec falls under the second rule.
 
 The 1,000 made-up sites judge as before: 0 wrong claims, nothing lost. On 132 stored recordings
-of real and practice pages no plan changed, and one estimate did: from 200 requests to 6 on a
-practice page that says "in 6 pages".
+of real and practice pages no plan and no estimate changed.
 
 ## Step 3: the measure
 
 `proof/README.md` now says in one sentence, with both numbers, that the request estimate of the
-two runs is not about the same pages. No rule, label or denominator was changed.
+two runs is not about the same pages. No label and no denominator was changed; the one rule that
+changed, for inline data (step 2), is stricter than before.
 
 ## Step 4: what the same day would give on the new code
 
@@ -97,16 +112,20 @@ reader can now read data that it could not.
 
 | On the pages of 26 Dec | Measured | Proven by stored readings | Likely |
 |---|---|---|---|
-| Plan worked | 500 of 691 (72.4%) | 507 of 691 (73.4%) | 519 of 691 (75.1%) |
-| Undecided, counted as not worked | 186 | 179 | 167 |
+| Plan worked | 500 of 691 (72.4%) | 504 of 691 (72.9%) | 516 of 691 (74.7%) |
+| Undecided, counted as not worked | 186 | 182 | 170 |
 | Wrong claims | 5 | 5 | 5 |
 | Rendering | 508 of 549 (92.5%) | 507 of 549 (92.3%) | 509 of 549 (92.7%) |
 | Rendering undecided | 148 | 148 | 148 |
-| Estimate | 314 of 427 (73.5%) | 314 of 426 (73.7%) | 334 of 439 (76.1%) |
+| Estimate | 314 of 427 (73.5%) | 314 of 427 (73.5%) | 330 of 440 (75.0%) |
 
-- Two of the seven proven gains are browser plans. A browser plan is right whenever the browser
-  shows the page, so they are the weakest kind of right; one of the two pages may not need a
-  browser, and its rendering now counts as wrong.
+- The four proven plans are HTML plans that had been pushed aside. On one of these pages the
+  tool now says "not clear" about the rendering, which counts as wrong: that is the 507.
+- The twelve likely ones are 11 practice pages whose data the battle can read now, and the shop
+  whose feed is the plan again. The likely estimates are practice pages too: 7 written page
+  counts, and 13 measured for the first time, 9 of them right.
+- The battle reads "Page 1 of 4" from the page as well, so on those pages the estimate is
+  checked against the same words, not against a second source.
 - The "likely" column is a forecast, not a measurement, and it is not published in `proof/`.
 - 87 of the undecided plans are the stores that refused their feed. If they answer again, as
   they did on 12 Dec, most of them come back; if not, they stay undecided and the score stays
@@ -117,16 +136,23 @@ reader can now read data that it could not.
 1. **The refused feeds (87 pages).** The rule to stop at a refusal is right and stays. Reading
    the page in the browser before asking for the feed would leave something to judge by, but it
    is a change of the method and the owner's to decide.
-2. **Two lost plans of cause b:** a schema.org list of 103 entries beside 18 sections of a page
-   builder, and a page whose raw HTML has 6% of its text. One page each; a rule for either
+2. **Five lost plans of cause b.** Two have no fix: a long schema.org list beside the sections of
+   a page builder, and a page whose raw HTML has little of its text; a rule for either would be
+   written for one site. For three the new rules should help, but the stored rows cannot show
+   it.
+3. **15 lost renderings of cause b.** On the 10 "not clear" pages the tool finds neither records
+   nor their place, and says so. To claim "raw" there again could bring back wrong claims, and
+   without the page bodies no better rule can be tested. Three more had a skeleton or a widget
+   taken for the list. The two fixed ones are not in the numbers above.
+4. **Five plans of cause c:** the three above, and two whose names the browser may not show in
+   full. And 7 of cause e, which stay undecided under the stricter reading.
+5. **71 wrong estimates** where the tool and the battle count different lists on the same page
+   and no page count is linked. The stored rows cannot tell which of the two is right. Four more
+   are pages of one practice site that writes its page count in words of its own; a rule for them
    would be written for one site.
-3. **Three pages of cause c** where the reader finds the data but no name in it that the page
-   shows, and 7 of cause e, which stay undecided under the stricter reading.
-4. **71 wrong estimates** where the tool and the battle count different lists on the same page
-   and no page count is linked. The stored rows cannot tell which of the two is right.
-5. **"Next" alone is read by the battle as "two pages in all".** That is wrong, but the lists
+6. **"Next" alone is read by the battle as "two pages in all".** That is wrong, but the lists
    behind it are practice lists that do end early, so correcting it would turn wrong estimates
    into right ones that are not true. Left as it is.
-6. **Two readings that would shrink a denominator**, so they are only named here: three practice
+7. **Two readings that would shrink a denominator**, so they are only named here: three practice
    pages that answered 404 or 403 are judged on rendering all the same, and the check page with
    HTTP 200 (8 pages) is not known as one.
