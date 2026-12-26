@@ -425,12 +425,13 @@ def _list_pages(f: Findings, items: int, per_page: int) -> tuple[int, list[str],
         why = f"the list loads more by script ({f.listing.more})"
     if not why:
         pages = f"{counted}: about {est} listing {'page' if est == 1 else 'pages'}"
-        if onward and f.listing.pages is not None and f.listing.pages < est:
-            est = f.listing.pages
+        ends = f.listing.pages is not None and f.listing.pages < est
+        if ends:
+            est = f.listing.pages or est
             pages = f"{counted}; its pager ends at page {est}: {est} listing pages in all"
         if onward:
             return est, [page, onward], False, [pages]
-        if f.listing.checked:
+        if f.listing.checked and not ends:
             pages = f"{counted}, and no link to a next page: these may be all of them"
             if est > 1:
                 pages += f"; if not, {items:,} would take about {est:,} such pages"

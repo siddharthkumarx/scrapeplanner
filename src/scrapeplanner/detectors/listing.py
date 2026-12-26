@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from itertools import pairwise
 from urllib.parse import parse_qsl, urlsplit
 
 from selectolax.lexbor import LexborHTMLParser, LexborNode
@@ -826,13 +827,29 @@ def _next_link(doc: HtmlDoc, order: list[El]) -> str | None:
     return min(numbered)[1] if numbered else None
 
 
+_PAGE_OF = re.compile(
+    r"(?:page|seite|p[áa]gina|strona)\s+(\d{1,6})"
+    r"(?:\s*(?:/|of|von|sur|de|di|van|z)\s*(\d{1,6})|\b[^.]{0,40}\sin\s+(\d{1,6})\s+pages)\W*",
+    re.IGNORECASE,
+)
+"""What a pager writes: "Page 1 of 50", "page 1 of total 28 results in 6 pages"."""
+
+
 def _last_page(doc: HtmlDoc, order: list[El]) -> int | None:
-    """How many pages the list has, where the pager says so: "1 2 3 … 42". A plain
-    "1 2 3 4 5" can be the first few of many."""
+    """How many pages the list has, where the page says so: "Page 1 of 42", or a pager with a
+    gap behind the current page: "1 2 3 … 42". A plain "1 2 3 4 5" can be the first few of
+    many, and so can "7 8 9 10" on page 9."""
     here = _PAGE_PATH.sub("", urlsplit(doc.base_url).path).rstrip("/")
-    numbers = []
+    now = _numbered(doc.base_url)
+    current = now[1] if now and now[0] == "page" else 1
+    numbers = {current}
     last: list[int] = []
     for element in order:
+        if element.chars <= 60 and (said := _PAGE_OF.fullmatch(element.head.strip())):
+            count = int(said[2] or said[3])
+            if int(said[1]) == current <= count:
+                return count
+            continue
         if element.tag != "a" or not (href := (element.attrs.get("href") or "").strip()):
             continue
         kind = _numbered(target) if (target := doc.absolute(href)) else None
@@ -842,11 +859,11 @@ def _last_page(doc: HtmlDoc, order: list[El]) -> int | None:
             if "last" in element.names or "last" in (element.attrs.get("rel") or "").split():
                 last.append(kind[1])
             elif element.head.strip() == str(kind[1]):
-                numbers.append(kind[1])
+                numbers.add(kind[1])
     if last:
         return max(last)
-    written = sorted(set(numbers))
-    if len(written) >= 3 and written[-1] - written[-2] > 1:
+    written = sorted(n for n in numbers if n >= current)
+    if len(numbers) >= 3 and any(b - a > 1 for a, b in pairwise(written)):
         return written[-1]
     return None
 
@@ -1133,9 +1150,9 @@ def detect(doc: HtmlDoc, names: Names | None = None) -> ListingReport:
         report.signs = [heading] if heading else []
     if why is None or why.strength == WEAK or (why.strength == FAIR and holders.table):
         _look_for_holders(report, doc, holders, top, beside=beside)
-    if report.next_url is not None:
+    if report.page == "list" or report.next_url is not None:
         report.pages = _last_page(doc, order)
-    else:
+    if report.next_url is None:
         report.more = _more_by_script(order, scripts)
     report.api = _api(doc, order, scripts)
     return report

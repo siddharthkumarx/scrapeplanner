@@ -23,7 +23,7 @@
     "more": null,
     "next_url": "https://books.toscrape.com/catalogue/page-2.html",
     "page": "list",
-    "pages": null,
+    "pages": 50,
     "reason": null,
     "records": 20,
     "script_runs": true,
@@ -83,7 +83,7 @@
         "usable": false
       },
       {
-        "covers": null,
+        "covers": "all 50 pages of the list",
         "est_hours": 0.01,
         "est_requests": 50,
         "fields": [],

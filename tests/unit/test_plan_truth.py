@@ -199,6 +199,70 @@ def test_a_pager_in_full_view_may_go_on() -> None:
     assert method(report).est_requests == 42
 
 
+def pager(numbers: tuple[int, ...], *, now: int = 1, onward: bool = True, said: str = "") -> str:
+    links = "".join(
+        f"<b>{n}</b>" if n == now else f'<a href="/lamps?page={n}">{n}</a>' for n in numbers
+    )
+    more = f'<a href="/lamps?page={now + 1}">Next</a>' if onward else ""
+    return f'<div class="pager">{links}{more}<p>{said}</p></div>'
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Page 1 of 4",
+        "page 1 of total 91 results in 4 pages",
+        "Seite 1 von 4",
+        "Page 1 sur 4",
+        "Página 1 de 4",
+        "Pagina 1 di 4",
+        "Page 1 / 4",
+    ],
+)
+def test_a_page_that_writes_its_page_count_is_believed(said: str) -> None:
+    """FX-1226-01: "Page 1 of 4" stood on the page, and the plan said 42 requests."""
+    report = plan(page(cards() + pager((), said=said)))
+    assert report.listing.pages == 4
+    assert method(report).est_requests == 4
+    assert "ends at page 4" in " ".join(method(report).notes)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Page 2 of 4",
+        "Page 1 of 4,000 reviews",
+        "Page 1 of",
+        "Room 1 of 4",
+        "Page 1 of 0",
+        "Page 1 of the list, last changed in 2026",
+        "1 of 4",
+    ],
+)
+def test_other_words_with_two_numbers_are_no_page_count(said: str) -> None:
+    assert plan(page(cards() + pager((), said=said))).listing.pages is None
+
+
+def test_the_last_page_stands_behind_the_gap_of_the_pager() -> None:
+    assert plan(page(cards() + pager((1, 2, 3, 19, 20)))).listing.pages == 20
+    # on page 9 its own number is no link: "1 ... 7 8 [9] 10" has no gap behind the page
+    late = plan(
+        page(cards() + pager((1, 7, 8, 9, 10), now=9)), url="https://site.test/lamps?page=9"
+    )
+    assert late.listing.pages is None
+    more = plan(
+        page(cards() + pager((1, 8, 9, 10, 31), now=9)), url="https://site.test/lamps?page=9"
+    )
+    assert more.listing.pages == 31
+
+
+def test_the_last_page_of_a_list_knows_its_count_too() -> None:
+    end = pager((1, 2, 3, 4), now=4, onward=False, said="Page 4 of 4")
+    report = plan(page(cards() + end), url="https://site.test/lamps?page=4")
+    assert report.listing.next_url is None
+    assert method(report).est_requests == 4
+
+
 @pytest.mark.parametrize(
     "button", ["Load more", "Mehr anzeigen", "Voir plus", "もっと見る", "عرض المزيد"]
 )

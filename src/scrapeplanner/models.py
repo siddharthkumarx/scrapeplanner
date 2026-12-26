@@ -346,7 +346,7 @@ class ListingReport(_Model):
     next_url: str | None = None
     """The link to the next page of the list."""
     pages: int | None = None
-    """How many pages the list has, where its pager says so ("1 2 3 … 42")."""
+    """How many pages the list has, where the page says so ("1 2 3 … 42", "Page 1 of 42")."""
     more: str | None = None
     """The sign that a script loads the next records."""
     api: str | None = None
