@@ -165,6 +165,7 @@ _WP_OTHER = re.compile(
     r"(?:^|\s)(?:single-(?!post\b|format)|post-type-archive-|tax-)", re.IGNORECASE
 )
 _SHOPIFY_PAGES = re.compile(r"^(?:/[a-z]{2}(?:-[a-z]{2})?)?/(?:blogs|pages|policies)/", re.I)
+_FRONT = re.compile(r"^(?:/[a-z]{2}(?:-[a-z]{2})?)?/?$", re.IGNORECASE)
 _WOO_CLASS = re.compile(r"(?:^|\s)(?:woocommerce|single-product|tax-product)", re.IGNORECASE)
 
 
@@ -174,6 +175,7 @@ def fits_page(
     """Does the feed hold what the page shows? A site's posts API answers on every page of a
     WordPress site, also where the page shows flats or events. ``None``: not known."""
     classes = str(doc.tree.body.attributes.get("class") or "") if doc.tree.body else ""
+    path = urlsplit(page_url).path.rstrip("/")
     if kind == "wp_rest":
         if _WP_OTHER.search(f" {classes}"):
             return False
@@ -181,9 +183,10 @@ def fits_page(
             return True
     if listing.page == "list":
         found = same_records(kind, text, listing.links, doc.visible_text)
+        if found is False and kind == "shopify_products_json" and _FRONT.match(path):
+            return None  # the front page lists the shop's sections, the feed its products
         if found is not None or kind != "wp_rest":
             return found
-    path = urlsplit(page_url).path.rstrip("/")
     if kind == "shopify_products_json":
         return False if _SHOPIFY_PAGES.match(f"{path}/") else None
     if kind not in ("woo_store_api", "wp_rest"):
