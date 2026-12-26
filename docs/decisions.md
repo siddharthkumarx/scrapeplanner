@@ -465,12 +465,14 @@ and the web had all changed (docs/reviews/score-1226.md).
   changed. 103 of the 136 lost plans were the site, 10 the tool.
   Another 15 pages lost a right word on their rendering through the tool.
 - **The battle reads inline data where the plan says it stands, and nowhere else** if it can read
-  that place. Its reader stays its own code, so it is still a second reading. A place with less
-  than half of the browser's list decides nothing: one of three slides on the screen would
-  otherwise make a plan right.
-- **A lone object needs a sign that it is a record:** its key, its variable, or a title of its own
+  that place. Its reader stays its own code, so it is still a second reading. In an attribute, a
+  call, a variable or a string the records must also be those of the browser's list: one of
+  three slides on the screen would otherwise make a plan right.
+- **A lone object needs a sign that it is a record:** its key, its variable, or a name of its own
   without a site's settings beside it. Size alone was a bad sign, and a list of allowed words
   alone lost films and hotels.
+- **An empty entry of a list still counts as the list's place.** Leaving it out would have given
+  one real page its plan back, and turned pages whose list a script draws into wrong claims.
 - **A page count is believed only beside a link to another page of the list.** A reviews widget
   writes "Page 1 of 3" too.
 - **What would raise the score by leaving cases out is not done here**, only named: the check

@@ -72,28 +72,34 @@ request per record. Of those, 179 were right (65.6%).
 
 Rendering, b, 15 pages: on 10 the tool says "not clear" where our reading finds the page's
 values in the raw HTML; 0.2.0 had said so rightly. On five it took something else for the empty
-place of the list, such as a loading mark, and sent the page to a browser.
+place of the list, such as a loading mark, and sent four of the pages to a browser; the fifth it
+planned from the site's settings.
 
 ## Step 2: what is fixed, each with a test that failed first
 
 | Cause | Pages | Fix | Test |
 |---|---|---|---|
 | c | 13 plans | The battle reads inline data at the place that the plan names: an attribute, a variable, a call, or the string of a `JSON.parse` | `tests/battle/test_named_place.py` |
-| b | 2 plans | The settings of a site and an analytics call are no longer taken for the page's one record. A lone object counts when its key or its variable names a record, or when it has a title of its own and none of a site's settings beside it | `tests/unit/test_inline_rank.py` |
+| b | 2 plans | The settings of a site and an analytics call are no longer taken for the page's one record. A lone object counts when its key or its variable names a record, or when it has a name of its own that is not the app's, the shop's or the visitor's, and at most one key of a site's settings. A cookie banner or a chat window can still pass, as before | `tests/unit/test_inline_rank.py` |
 | b | 5 plans | JSON in an attribute, or in a string without a name, comes after the HTML where the raw HTML shows as many records; an attribute that speaks of one record is not the list | `tests/unit/test_inline_rank.py` |
 | b | 1 plan | On a shop's front page, which lists sections, the shop's feed is no longer dropped as "not this page's records" | `tests/unit/test_shop_front.py` |
-| b | 2 renderings | An empty entry of a list and the spinner of a search field are no longer the empty place of the list. Such a page gets its HTML plan back; the rendering is then "not clear", which the battle still counts as wrong | `tests/unit/test_place_of_the_list.py` |
 | - | 7 wrong estimates | "Page 1 of 4" in a pager, and "1 2 3 ... 19 20", are read as the length of the list | `tests/unit/test_plan_truth.py` |
 | - | - | A run stores what a schema.org list holds; without it five stored plans came out differently when planned again | `tests/battle/test_rescore.py` |
 
 **A fresh review found four serious faults in the first version of these fixes**, all fixed with
 a test: a long name in a page could cost minutes; "Page 1 of 3" of a reviews widget was taken
 for the length of the list; the HTML came before an attribute with twenty times its records; and
-a lone record counted only under seventeen words, so a film or a hotel was lost. It also showed
-that the battle could call a plan right from another list of the page. The battle now reads
-nothing but the named place wherever it can read it, and a place with less than half of the
-browser's list decides nothing. That makes the measure stricter; by the stored counts no plan
-judged right on 26 Dec falls under the second rule.
+a lone record counted only under seventeen words, so a film or a hotel was lost. A second look
+found one more: a new rule for empty list entries would have turned right browser plans into
+wrong claims. That rule is gone again.
+
+The review also showed that the battle could call a plan right from another list of the page.
+So the reading of inline data changed in two ways. It is wider: it reads attributes, `var`, calls
+and strings, and 11 of the 12 likely gains below come from that. And it is stricter: it reads
+nothing but the named place wherever it can read it, and in the newly read places the records
+must be those of the browser's list. For 63 of the 79 plans on inline data that were right on 26
+Dec, the stored counts show that this very place had been read; for the other 16 the rows cannot
+show it, and the numbers below take them as still right.
 
 The 1,000 made-up sites judge as before: 0 wrong claims, nothing lost. On 132 stored recordings
 of real and practice pages no plan and no estimate changed.
@@ -102,7 +108,7 @@ of real and practice pages no plan and no estimate changed.
 
 `proof/README.md` now says in one sentence, with both numbers, that the request estimate of the
 two runs is not about the same pages. No label and no denominator was changed; the one rule that
-changed, for inline data (step 2), is stricter than before.
+changed, the reading of inline data, is described in step 2 and was not chosen for the score.
 
 ## Step 4: what the same day would give on the new code
 
@@ -140,10 +146,10 @@ reader can now read data that it could not.
    a page builder, and a page whose raw HTML has little of its text; a rule for either would be
    written for one site. For three the new rules should help, but the stored rows cannot show
    it.
-3. **15 lost renderings of cause b.** On the 10 "not clear" pages the tool finds neither records
-   nor their place, and says so. To claim "raw" there again could bring back wrong claims, and
-   without the page bodies no better rule can be tested. Three more had a skeleton or a widget
-   taken for the list. The two fixed ones are not in the numbers above.
+3. **15 lost renderings of cause b, none fixed.** On the 10 "not clear" pages the tool finds
+   neither records nor their place, and says so. To claim "raw" there again could bring back
+   wrong claims, and without the page bodies no better rule can be tested. The same goes for the
+   five where a loading mark or a widget was taken for the list.
 4. **Five plans of cause c:** the three above, and two whose names the browser may not show in
    full. And 7 of cause e, which stay undecided under the stricter reading.
 5. **71 wrong estimates** where the tool and the battle count different lists on the same page
@@ -156,3 +162,5 @@ reader can now read data that it could not.
 7. **Two readings that would shrink a denominator**, so they are only named here: three practice
    pages that answered 404 or 403 are judged on rendering all the same, and the check page with
    HTTP 200 (8 pages) is not known as one.
+8. **A page count can still be another's** where a foreign "Page 1 of 3" and the list's own "Next"
+   stand together in one block of 200 characters or less.

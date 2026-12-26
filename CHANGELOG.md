@@ -13,9 +13,9 @@ that day (docs/reviews/score-1226.md, D-028).
 
 ### Fixed
 
-- A settings object or an analytics call is no longer taken for the page's one record. A lone
-  object counts when its key or its variable names a record, or when it has a title of its
-  own and no settings of a site beside it.
+- A site's settings beside its title (as VitePress writes them), an analytics call and the data
+  of a payment button are no longer taken for the page's one record. Other small objects with a
+  title, such as a cookie banner's, still can be.
 - JSON in an attribute, or in a string without a name, no longer comes before the HTML when
   the raw HTML shows as many records, and an attribute that speaks of one record is not taken
   for the list.
@@ -23,8 +23,6 @@ that day (docs/reviews/score-1226.md, D-028).
   lists sections and no product.
 - "Page 1 of 4" in a pager and "1 2 3 ... 19 20" are read as the length of the list, so the
   estimate is 4 requests and not 50. "7 8 [9] 10" is no longer read as its end.
-- An empty entry of a list, or the spinner of a search field, no longer sends a page to a
-  browser.
 - A number of more than 4,300 digits in a page's inline data no longer ends in an error.
 
 ## [0.2.2] - 2026-12-23
