@@ -17,6 +17,12 @@ from tests.unit.test_plan_truth import RUN, WORDS, cards, method, page, plan, sh
 LONG = "Words that a visitor of the page never sees. " * 8
 SITE = {"lang": "en", "title": "The guide", "description": LONG, "footerNote": {"text": LONG}}
 SHOP = {"App": {"appName": "storefront", "attributes": {"pageType": "home", "note": LONG}}}
+STATS = {
+    "App": {"appName": "storefront", "attributes": {"shopId": 7, "note": LONG}, "region": "x"},
+    "Session": {},
+    "Server": {"enabled": True, "source": "storefront", "clientId": 580},
+}
+"""Three objects side by side are no map of records when only one of them could be one."""
 PAY = {"shopId": 77, "merchantName": "The lamp shop", "capabilities": ["3ds"], "note": LONG}
 
 
@@ -26,6 +32,7 @@ PAY = {"shopId": 77, "merchantName": "The lamp shop", "capabilities": ["3ds"], "
         f"<script>window.__SITE_DATA__ = {json.dumps(SITE)};</script>",
         f"<script>window.initData = {json.dumps(SITE)};</script>",
         f"<script>stats.load({json.dumps(SHOP)});</script>",
+        f"<script>stats.load({json.dumps(STATS)});</script>",
         f'<script type="application/json" id="pay-capabilities">{json.dumps(PAY)}</script>',
         f'<script type="application/json" id="app-data">{json.dumps(PAY)}</script>',
         f"<script>window.themeConfigs = {json.dumps(SITE)};</script>",

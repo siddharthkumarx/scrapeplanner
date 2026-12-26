@@ -158,7 +158,8 @@ def count_records(value: Any, name: str = "", budget: int = 50_000) -> int:
         if isinstance(item, dict):
             entries = [v for v in item.values() if isinstance(v, dict)]
             if len(entries) >= 3 and len(entries) >= 0.6 * len(item):  # objects by their id
-                most = max(most, sum(map(_record_like, entries)))
+                good = sum(map(_record_like, entries))
+                most = max(most, good if good >= 2 else 0)
             elif _record_like(item) and _RECORD_KEY.search(subject if item is value else key):
                 single = 1
             stack.extend((_opened(v), str(k)) for k, v in item.items() if _nested(v))
