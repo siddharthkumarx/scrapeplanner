@@ -34,6 +34,10 @@ The latest code on `main`, from source:
 pipx install git+https://github.com/siddharthkumarx/scrapeplanner
 ```
 
+**Until 0.2.2 is on PyPI.** `pip install scrapeplanner` gives 0.2.1 (18 December 2026). This
+page describes `main`, which will be released as 0.2.2 ([CHANGELOG](CHANGELOG.md)); until
+then, install it from source as above.
+
 ## Quick start
 
 ```bash

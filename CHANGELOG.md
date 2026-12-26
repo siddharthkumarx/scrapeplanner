@@ -9,6 +9,8 @@ All notable changes are listed here. The format follows
 
 ## [0.2.2] - 2026-12-23
 
+Finished on `main` on this day; not on PyPI yet, where the newest version is 0.2.1.
+
 Fewer wrong claims, and a report that starts with the answer. Every claim was checked on
 1,000 made-up sites whose right plan is known (`tests/factory/`, D-025): in 0.2.1 about one
 claim in six was wrong there, the worst of them "no browser needed" for a page that a script

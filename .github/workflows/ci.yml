@@ -131,8 +131,20 @@ jobs:
           version: "0.14.0"
       - name: Export locked runtime and dev dependencies
         run: uv export --locked --all-groups --no-emit-project -q -o /tmp/requirements.txt
+      # Accepted while no fixed Pillow exists: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) crashes
+      # ImageMath. Nothing here uses ImageMath, and Pillow only draws and checks the README
+      # pictures: a user never gets it with the package. The first step turns red on the day
+      # a fixed version is out; then update Pillow and take both lines away again.
+      - name: The accepted advisory still has no fixed version
+        run: |
+          if git grep -nE "import ImageMath|ImageMath\." -- "*.py"; then exit 1; fi
+          curl -fsS https://pypi.org/pypi/pillow/13.0.0/json | python3 -c '
+          import json, sys
+          known = {v["id"]: v["fixed_in"] for v in json.load(sys.stdin)["vulnerabilities"]}
+          sys.exit(bool(known.get("GHSA-rr9w-vmjp-9cg9")) and "Pillow has a fix: update the lock")
+          '
       - name: Audit exactly the locked files (hashes required)
-        run: uvx pip-audit==2.10.1 --strict --requirement /tmp/requirements.txt --require-hashes --disable-pip
+        run: uvx pip-audit==2.10.1 --strict --requirement /tmp/requirements.txt --require-hashes --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   build:
     runs-on: ubuntu-24.04
