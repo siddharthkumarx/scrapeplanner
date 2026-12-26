@@ -511,15 +511,20 @@ def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
     return _per_page_method("embedded_json", f, items, delay, per_page, summary, blob.keys, notes)
 
 
-def _flight_after_html(f: Findings, methods: list[MethodPlan]) -> bool:
+def _html_before_inline(f: Findings, methods: list[MethodPlan]) -> bool:
     """A React Server Components payload is React's own wire format, not a data contract:
     on a page rendered on the server, its HTML carries the same records and its selectors
-    come first (the battle of 9 Dec 2026 read the HTML of every such page)."""
+    come first (the battle of 9 Dec 2026 read the HTML of every such page). So it is with
+    JSON in an attribute, or in a string that no name holds, where the raw HTML shows the
+    page's records: it is one element's own input, and on 26 Dec 2026 it had pushed aside
+    HTML plans that the battle had found right."""
     blobs = data_blobs(f.embedded)
+    if not blobs:
+        return False
+    own_input = blobs[0].kind == "json_attribute" or blobs[0].locator == "JSON.parse"
     html = next((m for m in methods if m.name == "html"), None)
     return (
-        bool(blobs)
-        and blobs[0].kind == "next_flight"
+        (blobs[0].kind == "next_flight" or (own_input and f.listing.page != "unknown"))
         and f.rendering.verdict == "raw_html"
         and html is not None
         and html.usable
@@ -763,7 +768,7 @@ def build_plan(f: Findings) -> Plan:
     for method in methods:  # whatever was said above: the plan names no forbidden address
         method.urls = [url for url in method.urls if f.allowed(_second(url))]
     ranked = methods
-    if _flight_after_html(f, methods):
+    if _html_before_inline(f, methods):
         embedded_plan = next(m for m in methods if m.name == "embedded_json")
         embedded_plan.notes.append("the page is rendered on the server: its HTML comes first")
         ranked = [m for m in methods if m.name != "embedded_json"] + [embedded_plan]

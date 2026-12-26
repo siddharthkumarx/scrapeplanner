@@ -94,8 +94,13 @@ _RECORD_KEY = re.compile(
     r"offers?|events?|listings?|propert(?:y|ies)|vehicles?|books?|recipes?|rows|data)$",
     re.IGNORECASE,
 )
-SINGLE_BYTES = 200
-"""A single object of this size is more than a widget's title."""
+PACKED_CHARS = 200
+"""A string of this length that opens like JSON is looked into."""
+_WRAPPING = re.compile(
+    r"^(?:script[#\[]|window\.|(?:var|let|const)\s+)|[-_.]*(?:data|json|state)?[_\]]*$",
+    re.IGNORECASE,
+)
+"""What a name says beside its subject: ``window.productData`` is about a product."""
 MAX_WINDOW_ASSIGNMENTS = 50
 """assignments read per script; a page with thousands is hostile."""
 
@@ -123,7 +128,7 @@ def _rich(value: Any) -> bool:
 
 def _nested(value: Any) -> bool:
     if isinstance(value, str):  # JSON packed into a string of the state
-        return len(value) >= SINGLE_BYTES and value[:1] in ("{", "[")
+        return len(value) >= PACKED_CHARS and value[:1] in ("{", "[")
     return isinstance(value, (dict, list))
 
 
@@ -136,14 +141,13 @@ def _opened(value: Any) -> Any:
         return None
 
 
-def _size(value: Any) -> int:
-    return len(json.dumps(value, ensure_ascii=False))
-
-
-def count_records(value: Any, budget: int = 50_000) -> int:
+def count_records(value: Any, name: str = "", budget: int = 50_000) -> int:
     """The records in a site's state: the longest list (or map) of objects with a name and
-    something said about them; 1 for a single one; 0 for settings, words or a menu. A small
-    single object counts only under a name of a record: a chat window has a title too."""
+    something said about them; 1 for a single one; 0 for settings, words or a menu. A single
+    object counts only where its key, or the ``name`` of the whole value, says it is a record:
+    a chat window, an analytics call and the site itself have a title too, and in the battle
+    of 26 Dec 2026 no plan built on such an object was right."""
+    subject = _WRAPPING.sub("", name)
     stack: list[tuple[Any, str]] = [(value, "")]
     most = single = 0
     while stack and budget > 0:
@@ -155,7 +159,7 @@ def count_records(value: Any, budget: int = 50_000) -> int:
             entries = [v for v in item.values() if isinstance(v, dict)]
             if len(entries) >= 3 and len(entries) >= 0.6 * len(item):  # objects by their id
                 most = max(most, sum(map(_record_like, entries)))
-            elif _record_like(item) and (_RECORD_KEY.search(key) or _size(item) >= SINGLE_BYTES):
+            elif _record_like(item) and _RECORD_KEY.search(subject if item is value else key):
                 single = 1
             stack.extend((_opened(v), str(k)) for k, v in item.items() if _nested(v))
         elif isinstance(item, list):
@@ -220,7 +224,7 @@ def _window_json(text: str) -> EmbeddedBlob | None:
     objects do not count."""
     best: EmbeddedBlob | None = None
     for name, value, end in _literals(text):
-        records = count_records(value)
+        records = count_records(value, name)
         if records > (best.records or 0 if best else 0):  # the longest list of the script
             best = EmbeddedBlob(
                 kind="json_script",
@@ -233,8 +237,8 @@ def _window_json(text: str) -> EmbeddedBlob | None:
     return best
 
 
-def _counted(value: Any) -> int | None:
-    return None if value is None else count_records(value)
+def _counted(value: Any, name: str = "") -> int | None:
+    return None if value is None else count_records(value, name)
 
 
 _JSON_ATTR = re.compile(r"""\s[:\w.-]+=(?:"\s*(?:\{|\[)(?:&#?\w+;|[\[{])|'\s*[{\[]["\[{])""")
@@ -402,7 +406,7 @@ def _detect(doc: HtmlDoc, attributes: dict[str, str]) -> EmbeddedStateReport:
             blobs.append(blob)
         elif script.type in ("application/json", "text/json"):
             value = _json_after(text, 0)
-            records = _counted(value)
+            records = _counted(value, _locator(script))
             if size < MIN_JSON_SCRIPT_BYTES and not records:
                 continue
             blobs.append(
