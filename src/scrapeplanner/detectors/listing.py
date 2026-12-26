@@ -676,10 +676,6 @@ def _blank(element: El) -> bool:
     return element.chars == 0 or (element.chars <= 60 and bool(_WAITING_TEXT.search(element.head)))
 
 
-FIELD_CHARS = 60
-"""The words of a search field: its label and its button."""
-
-
 @dataclass
 class Holders:
     """Empty elements a script can fill, the outermost first."""
@@ -708,19 +704,6 @@ def _no_rows(table: El) -> bool:
     return all(map(_blank, waiting)) and len({id(c.parent) for c in names}) == 1
 
 
-def _of_a_field(element: El) -> bool:
-    """The spinner of a search field stands beside its input, inside the field's own form."""
-    block = element.parent
-    typed = block is not None and any(
-        e.tag == "input" and (e.attrs.get("type") or "").lower() != "hidden" for e in block.children
-    )
-    while typed and block is not None and block.chars <= FIELD_CHARS:
-        if block.tag == "form":
-            return True
-        block = block.parent
-    return False
-
-
 def _empty_holders(top: El, scripts: str) -> Holders:
     found = Holders()
     quoted = set(_QUOTED.findall(scripts)) if _WRITES.search(scripts) else set()
@@ -732,10 +715,7 @@ def _empty_holders(top: El, scripts: str) -> Holders:
         if not _blank(element):
             continue
         names = element.names
-        if names & _WAITING_NAMES:
-            if _of_a_field(element):
-                continue
-        elif names & _NOT_HOLDER or element.tag == "li":  # an entry is not the list's place
+        if names & _NOT_HOLDER and not names & _WAITING_NAMES:
             continue
         identity = element.attrs.get("id") or ""
         written = identity in quoted

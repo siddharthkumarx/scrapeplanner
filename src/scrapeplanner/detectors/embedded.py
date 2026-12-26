@@ -97,12 +97,18 @@ _RECORD_KEY = re.compile(
 )
 SINGLE_BYTES = 200
 """A single object of this size is more than a widget's title."""
-_PLAIN_NAME = frozenset(("title", "name", "headline", "heading", "subject"))
-_OF_THE_SITE = re.compile(
-    r"config|settings$|router|analytics|flags$|locales|i18n|translations|sidebar|csrf|^theme(?:Id|Name)$",
+_OTHER_NAME = re.compile(
+    r"^(?:app|site|store|shop|merchant|user|account|theme|event|class|file|host|domain)_?name$",
     re.IGNORECASE,
 )
-"""Keys that only the state of a site or an app has beside a title of its own."""
+"""The name of the app, the shop or the visitor: not of a record."""
+_OF_THE_SITE = re.compile(
+    r"config|settings$|router|analytics|flags$|locales|i18n|translations|sidebar|csrf",
+    re.IGNORECASE,
+)
+"""Keys of a site's or an app's own state. One can stand in a record too (a car has a
+configuration, a film has translations); two beside a title are the site's."""
+_SITE_STATE = re.compile(r"(?:config|configuration|settings|options|i18n|locales)$")
 MAX_WINDOW_ASSIGNMENTS = 50
 """assignments read per script; a page with thousands is hostile."""
 
@@ -163,8 +169,11 @@ def _one_record(value: dict[str, Any]) -> bool:
     analytics call and a payment button have a name too: theirs stands under a key such as
     ``appName``, or beside the site's settings."""
     return (
-        any(key.lower() in _PLAIN_NAME and said for key, said in value.items())
-        and not any(map(_OF_THE_SITE.search, value))
+        any(
+            said and _NAME_KEY.search(key) and not _OTHER_NAME.match(key)
+            for key, said in value.items()
+        )
+        and sum(1 for key in value if _OF_THE_SITE.search(key)) < 2
         and _says_much(value)
     )
 
@@ -185,7 +194,7 @@ def count_records(value: Any, name: str = "", budget: int = 50_000) -> int:
     where it says so itself. In the battle of 26 Dec 2026 size alone made one of a site's
     settings and of an analytics call."""
     subject = _subject(name)
-    settings = bool(_NOT_RECORDS.search(subject)) and not _RECORD_KEY.search(subject)
+    settings = bool(_SITE_STATE.search(subject))
     stack: list[tuple[Any, str]] = [(value, "")]
     most = single = 0
     while stack and budget > 0:

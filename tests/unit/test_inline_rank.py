@@ -16,7 +16,10 @@ import pytest
 from tests.unit.test_plan_truth import RUN, WORDS, cards, method, page, plan, shell
 
 LONG = "Words that a visitor of the page never sees. " * 8
-SITE = {"lang": "en", "title": "The guide", "description": LONG, "themeConfig": {"logo": LONG}}
+SITE = {  # the keys that VitePress writes
+    **{"lang": "en", "dir": "ltr", "title": "The guide", "description": LONG, "base": "/"},
+    **{"router": {"prefetchLinks": True}, "themeConfig": {"logo": LONG}, "locales": {}},
+}
 SHOP = {"App": {"appName": "storefront", "attributes": {"pageType": "home", "note": LONG}}}
 STATS = {
     "App": {"appName": "storefront", "attributes": {"shopId": 7, "note": LONG}, "region": "x"},
@@ -86,6 +89,27 @@ def test_one_record_is_data_whatever_its_kind(key: str) -> None:
 
 @pytest.mark.parametrize("name", ["var data", "window.pageData", "window.product_info"])
 def test_one_record_in_a_variable_of_any_name_is_data(name: str) -> None:
+    script = f"<script>{name} = {json.dumps(LAMP)};</script>"
+    assert plan(shell(script)).plan.recommended == "embedded_json"
+
+
+@pytest.mark.parametrize("key", ["translations", "analytics", "configuration", "_nextI18Next"])
+def test_one_record_may_have_one_key_of_a_site(key: str) -> None:
+    """Found in the second review: a film with translations was taken for settings."""
+    state = {"props": {"pageProps": {"film": {**LAMP, key: {"de": "ja"}}}}}
+    tag = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>'
+    assert plan(shell(tag)).plan.recommended == "embedded_json"
+
+
+@pytest.mark.parametrize("name", ["productName", "product_name", "movieTitle"])
+def test_one_record_may_name_itself_in_two_words(name: str) -> None:
+    state = {"props": {"pageProps": {"detail": {name: "Lamp", "text": LONG, "price": "9.00"}}}}
+    tag = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>'
+    assert plan(shell(tag)).plan.recommended == "embedded_json"
+
+
+@pytest.mark.parametrize("name", ["var resort", "window.countryHouse", "var featuredProduct"])
+def test_part_of_a_word_is_not_a_word_for_settings(name: str) -> None:
     script = f"<script>{name} = {json.dumps(LAMP)};</script>"
     assert plan(shell(script)).plan.recommended == "embedded_json"
 

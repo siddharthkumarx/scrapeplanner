@@ -618,8 +618,11 @@ class Battle:
             if not run.records:
                 run.unsure = "no list of records found in the inline state"
                 return run
-            if judge.only_a_part(run.records, browser_items):
-                run.unsure = "the inline state holds fewer records than the browser's list"
+            one = report.listing.page == "record"
+            if not (one or place.startswith(rec.READ_BEFORE)) and judge.another_list(
+                run.records, browser_items, browser_text
+            ):
+                run.unsure = "the inline state holds another list than the browser shows"
                 return run
         elif method == "html":
             if len(browser_items) >= 3:

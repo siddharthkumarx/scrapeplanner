@@ -413,6 +413,9 @@ _IN_ATTRIBUTE = re.compile(r"(?P<tag>[\w-]+)(?:#(?P<id>.+?))?\[(?P<name>[^\]]+)\
 _JS_LITERAL = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'", re.DOTALL)
 _JS_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.DOTALL)
 _JS_LETTER = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\n": ""}
+READ_BEFORE = ("script", "window.", "self.")
+"""Places read since the first battle. What was added on 26 Dec 2026 (an attribute, a call, a
+variable, a string) holds sliders and widgets more often: ``judge.another_list``."""
 MAX_PLACES = 50
 """Values read per script and name; a page with more is hostile."""
 
@@ -452,10 +455,11 @@ def _is_named(script: LexborNode, place: str) -> bool:
 def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
     """The JSON at a place as a plan names it: ``script#state``, ``div[data-items]``,
     ``var data``, ``shop.start`` (a call), ``JSON.parse`` or the name its result is given to."""
+    decoder = json.JSONDecoder()
     if place.startswith("script"):
         for script in filter(lambda node: _is_named(node, place), tree.css("script")):
-            try:
-                value = json.loads(script.text() or "")
+            try:  # as the tool reads it: what stands behind the value does not matter
+                value = decoder.raw_decode((script.text() or "").lstrip())[0]
             except (ValueError, RecursionError):
                 continue
             yield devalue(value) if place == "script#__NUXT_DATA__" else value
@@ -469,7 +473,7 @@ def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
             if text[:1] not in ("{", "[") or (m["id"] and node.attributes.get("id") != m["id"]):
                 continue
             try:
-                value = json.loads(text)
+                value = decoder.raw_decode(text)[0]
                 yield _astro(value) if m["tag"] == "astro-island" else value
             except (ValueError, RecursionError):
                 continue
@@ -478,7 +482,6 @@ def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
     written = re.compile(name + r"\s*(?:=|\()\s*(?=[{\[])")
     parse = r"JSON\.parse\(\s*(?=[\"'])"
     parsed = re.compile(parse if place == "JSON.parse" else name + r"\s*=\s*" + parse)
-    decoder = json.JSONDecoder()
     for script in tree.css("script"):
         text = script.text() or ""
         for _, m in zip(range(MAX_PLACES), written.finditer(text), strict=False):

@@ -137,11 +137,47 @@ def test_a_place_that_cannot_be_read_leaves_the_whole_page() -> None:
     assert [r.name for r in rec.embedded(page, "window.__NUXT__")] == NAMES
 
 
-def test_a_few_slides_beside_the_list_decide_nothing() -> None:
-    """Found in review: one of three slides on the screen made the plan right."""
-    products = [rec.Record(name=f"Garden chair {i}") for i in range(40)]
-    slides = rec.embedded(_attribute("data-slides", ITEMS[:3]), "div[data-slides]")
-    assert len(slides) == 3
-    assert judge.only_a_part(slides, products)
-    assert not judge.only_a_part(products[:20], products)
-    assert not judge.only_a_part(slides, [])  # no list in the browser: the names decide
+@pytest.mark.parametrize(("slides", "products"), [(3, 40), (4, 8), (6, 12)])
+def test_a_few_slides_beside_the_list_decide_nothing(slides: int, products: int) -> None:
+    """Found in review: one of the slides on the screen made the plan right."""
+    shown = [rec.Record(name=f"Garden chair {i}") for i in range(products)]
+    page = _attribute("data-slides", ITEMS[:slides])
+    read = rec.embedded(page, "div[data-slides]")
+    assert len(read) == slides
+    text = rec.norm("\n".join(r.name for r in read + shown))  # the page shows both
+    assert judge.another_list(read, shown, text)
+    assert not judge.another_list(shown, shown, text)
+    assert not judge.another_list(shown * 5, shown, text)  # the state holds the whole list
+    assert not judge.another_list(shown[: (products + 1) // 2], shown, text)
+    assert not judge.another_list(read, [], text)  # no list in the browser: the names decide
+
+
+def test_the_quotes_are_the_list_though_the_reader_took_their_tags() -> None:
+    folder = ROOT / "checks" / "results" / "009-practice"
+    drawn = gzip.decompress((folder / "quotes-toscrape-js/exchanges/001.body.gz").read_bytes())
+    quotes = rec.embedded(drawn.decode("utf-8"), "var data")
+    pages = [
+        gzip.decompress(f.read_bytes()).decode("utf-8", "replace")
+        for f in sorted((folder / "quotes-toscrape" / "exchanges").glob("*.body.gz"))
+    ]
+    html = next(page for page in pages if 'class="quote"' in page)  # the same page, not drawn
+    shown = rec.repeated_items(html, "https://quotes.toscrape.com/")
+    assert len(quotes) == len(shown) == 10
+    assert not judge.another_list(quotes, shown, rec.norm(rec.visible_text(html)))
+    assert judge.another_list(quotes, shown, "another page altogether")
+
+
+def test_names_that_the_browser_cuts_short_are_the_same_list() -> None:
+    long = [rec.Record(name=f"Laptop number {i}, 15.6 inch, 8 GB, black") for i in range(9)]
+    cut = [rec.Record(name=f"Laptop number {i}, 15...") for i in range(9)]
+    assert not judge.another_list(long, cut, "")
+
+
+def test_a_script_with_a_semicolon_behind_its_json_is_read() -> None:
+    """Found in review: it was not, and a list elsewhere on the page made the plan right."""
+    state = json.dumps({"props": {"products": ITEMS}})
+    page = (
+        '<script type="application/json" id="tips">[{"open": true}, {"open": false}];</script>'
+        f'<script id="__NEXT_DATA__" type="application/json">{state}</script>'
+    )
+    assert rec.embedded(page, "script#tips") == []

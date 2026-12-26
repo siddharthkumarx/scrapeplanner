@@ -332,10 +332,21 @@ def listing_truth(
     return math.ceil(items / per_page), f"{per_page} records a page, page count not linked"
 
 
-def only_a_part(records: list[Record], shown: list[Record]) -> bool:
-    """The inline state holds less than half of what the browser lists: three slides beside
-    forty products. One slide on the screen says nothing for the plan."""
-    return len(shown) >= 3 and len(records) < len(shown) / 2
+def another_list(records: list[Record], shown: list[Record], text_norm: str) -> bool:
+    """The records read are not those that the browser lists: four slides beside eight
+    products. One slide on the screen says nothing for a plan to read the products. Half of
+    the shorter list must stand in the other; or the records are at least as many as the list
+    and the page shows half of them, as where the reader of the browser took the tags of ten
+    quotes for the list."""
+    if len(shown) < 3:
+        return False
+    first = records[:25]
+    listed = rec.norm("\n".join(r.name for r in shown))
+    both = sum(rec.present(r.name, listed) for r in first)
+    if both >= min(len(first), len(shown)) / 2:
+        return False
+    seen = sum(rec.present(r.name, text_norm) for r in first)
+    return len(records) < len(shown) or seen < len(first) / 2
 
 
 def match_record(records: list[Record], text_norm: str, prices: set[str]) -> tuple[bool, str]:
