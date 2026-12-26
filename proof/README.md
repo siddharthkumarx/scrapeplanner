@@ -7,12 +7,13 @@ Every run so far uses one list of 1,000 pages on 704 hosts. The rules of 0.2.0 a
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./trend-still.svg">
-    <img src="./trend.svg" width="760" alt="Plan worked, run by run (published battle runs, re-scores left out): battle-2026-12-09 65.0%; battle-2026-12-09-2 79.7%; battle-2026-12-09-4 79.1%; battle-2026-12-09-5 80.9%; battle-2026-12-09-6 83.0%; battle-2026-12-12 83.3%.">
+    <img src="./trend.svg" width="760" alt="Plan worked, run by run (published battle runs, re-scores left out): battle-2026-12-09 65.0%; battle-2026-12-09-2 79.7%; battle-2026-12-09-4 79.1%; battle-2026-12-09-5 80.9%; battle-2026-12-09-6 83.0%; battle-2026-12-12 83.3%; battle-2026-12-26 72.4%.">
   </picture>
 </p>
 
 | Run | Date | Status | Pages reached | Requests | Plan worked (95% interval) | Wrong claims (95% interval) | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Actions minutes | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [battle-2026-12-26](runs/battle-2026-12-26.json) | 2026-12-26 | published | 811 of 1,000 | 3,997 | 72.4% (68.9 to 75.6%) | 5 (0.3 to 1.7%) | 85.9%, 1 wrong | 37.2%, 3 wrong | 83.8%, 0 wrong | 92.8%, 1 wrong | 57.1%, 0 wrong | 78 |  |
 | [battle-2026-12-12](runs/battle-2026-12-12.json) | 2026-12-12 | published | 810 of 1,000 | 4,378 | 83.3% (80.3 to 85.9%) | 11 (0.9 to 2.8%) | 93.7%, 2 wrong | 82.6%, 3 wrong | 69.0%, 4 wrong | 92.9%, 1 wrong | 52.7%, 1 wrong | 82 | the first scheduled weekly run, on main: scrapeplanner 0.2.0 on the same list |
 | [battle-2026-12-09-6-rescored](runs/battle-2026-12-09-6-rescored.json) | 2026-12-09 | re-scored | 808 of 1,000 | 4,396 | 88.9% (86.3 to 91.0%) | 9 (0.7 to 2.5%) | 98.1%, 2 wrong | 88.6%, 4 wrong | 79.7%, 1 wrong | 93.4%, 1 wrong | 67.3%, 1 wrong | - | re-scored stored run: the readings of battle-2026-12-09-6 judged again with the second round of fixes and the reviewed labels, without a new request |
 | [battle-2026-12-09-6](runs/battle-2026-12-09-6.json) | 2026-12-09 | published | 808 of 1,000 | 4,396 | 83.0% (80.0 to 85.6%) | 12 (1.0 to 3.0%) | 93.7%, 2 wrong | 83.2%, 4 wrong | 67.3%, 4 wrong | 91.8%, 1 wrong | 54.5%, 1 wrong | 84 | the fixes of 0.2.0 (rules written from the runs on this list) on the same list; four files of the battle's own code changed since battle-2026-12-09-4, so the difference from that run is not the tool's alone |
@@ -44,7 +45,7 @@ Every run so far uses one list of 1,000 pages on 704 hosts. The rules of 0.2.0 a
 | Tier 5, plan worked | 54.5% (41.5 to 67.0%) | 67.3% (54.1 to 78.2%) |
 | Tier 5, wrong claims | 1 of 55 (0.3 to 9.6%) | 1 of 55 (0.3 to 9.6%) |
 
-## By category, run `battle-2026-12-12`
+## By category, run `battle-2026-12-26`
 
 A category is a kind of site, never a name. A kind with fewer than 5 listed pages, or on fewer than 5 registrable domains, is counted in "other", so that no row narrows to one site.
 
@@ -52,26 +53,26 @@ A category is a kind of site, never a name. A kind with fewer than 5 listed page
 |---|---|---|---|---|---|
 | airline | 5 | 5 | 0 | 100.0% of 3 (43.9 to 100.0%) | 0 |
 | blog | 10 | 9 | 1 | 100.0% of 9 (70.1 to 100.0%) | 0 |
-| component library site | 10 | 10 | 0 | 70.0% of 10 (39.7 to 89.2%) | 0 |
-| design system | 6 | 6 | 0 | 83.3% of 6 (43.6 to 97.0%) | 0 |
-| developer tool site | 9 | 6 | 3 | 50.0% of 6 (18.8 to 81.2%) | 0 |
-| documentation | 34 | 31 | 3 | 90.0% of 30 (74.4 to 96.5%) | 0 |
+| component library site | 10 | 10 | 0 | 100.0% of 10 (72.2 to 100.0%) | 0 |
+| design system | 6 | 6 | 0 | 100.0% of 6 (61.0 to 100.0%) | 0 |
+| developer tool site | 9 | 6 | 3 | 66.7% of 6 (30.0 to 90.3%) | 0 |
+| documentation | 34 | 31 | 3 | 93.3% of 30 (78.7 to 98.2%) | 0 |
 | education | 6 | 1 | 5 | 0.0% of 1 (0.0 to 79.3%) | 0 |
-| electronics maker site | 5 | 3 | 2 | 100.0% of 3 (43.9 to 100.0%) | 0 |
-| food delivery | 5 | 2 | 3 | 50.0% of 2 (9.4 to 90.5%) | 0 |
-| framework site | 21 | 18 | 3 | 58.8% of 17 (36.0 to 78.4%) | 1 |
-| headless store | 7 | 6 | 1 | 50.0% of 4 (15.0 to 85.0%) | 0 |
-| job board | 133 | 132 | 1 | 97.5% of 120 (92.9 to 99.2%) | 1 |
+| electronics maker site | 5 | 3 | 2 | 66.7% of 3 (20.8 to 93.8%) | 0 |
+| food delivery | 5 | 2 | 3 | 100.0% of 2 (34.2 to 100.0%) | 0 |
+| framework site | 21 | 18 | 3 | 70.6% of 17 (46.9 to 86.7%) | 0 |
+| headless store | 7 | 6 | 1 | 100.0% of 3 (43.9 to 100.0%) | 0 |
+| job board | 133 | 132 | 1 | 97.5% of 119 (92.8 to 99.1%) | 0 |
 | marketplace | 8 | 4 | 4 | 0.0% of 1 (0.0 to 79.3%) | 0 |
 | news | 45 | 26 | 19 | 76.5% of 17 (52.7 to 90.4%) | 0 |
-| open-data portal | 27 | 27 | 0 | 83.3% of 24 (64.1 to 93.3%) | 0 |
-| practice | 179 | 169 | 6 | 93.7% of 159 (88.8 to 96.5%) | 2 |
+| open-data portal | 27 | 27 | 0 | 79.2% of 24 (59.5 to 90.8%) | 1 |
+| practice | 179 | 170 | 6 | 85.9% of 163 (79.7 to 90.4%) | 1 |
 | real estate listings | 9 | 5 | 4 | 0.0% of 2 (0.0 to 65.8%) | 0 |
-| Shopify store | 108 | 101 | 7 | 94.1% of 101 (87.6 to 97.2%) | 0 |
-| software company site | 20 | 12 | 8 | 70.0% of 10 (39.7 to 89.2%) | 0 |
-| store | 209 | 142 | 67 | 64.2% of 109 (54.9 to 72.6%) | 3 |
+| Shopify store | 108 | 101 | 7 | 13.0% of 100 (7.8 to 21.0%) | 0 |
+| software company site | 20 | 12 | 8 | 90.0% of 10 (59.6 to 98.2%) | 0 |
+| store | 209 | 142 | 67 | 63.8% of 105 (54.3 to 72.4%) | 3 |
 | template gallery | 7 | 6 | 1 | 80.0% of 5 (37.5 to 96.4%) | 0 |
-| travel | 12 | 7 | 5 | 0.0% of 2 (0.0 to 65.8%) | 1 |
-| other | 125 | 82 | 43 | 61.5% of 52 (48.0 to 73.5%) | 3 |
+| travel | 12 | 7 | 5 | 0.0% of 2 (0.0 to 65.8%) | 0 |
+| other | 125 | 82 | 43 | 75.5% of 53 (62.4 to 85.1%) | 0 |
 
 Tier columns: plan worked, then wrong claims, per tier (1 practice sites, 2 platform stores, 3 JavaScript-heavy sites, 4 public data sources, 5 protected sites). The intervals are 95% Wilson score intervals.
