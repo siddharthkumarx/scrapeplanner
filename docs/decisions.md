@@ -454,3 +454,20 @@ the JSON kept its keys.
 - **"For up to 1,000 records".** The estimate is for `--items`, and many lists end earlier.
 - **Nothing is said about a page that was not seen**: `rendering.verdict` is `unknown` behind
   a login, a refusal or a "not found" with status 200.
+
+## D-028 · 2026-12-26 · A fall in the score is split by cause before anything is fixed
+
+Plan worked fell from 83.3% to 72.4% between two runs in which the tool, the battle's own code
+and the web had all changed (docs/reviews/score-1226.md).
+
+- **Every page that moved gets one of five causes** before a line is changed: the tool is more
+  careful, the tool lost a right answer, our reading failed, the site refused, or the measure
+  changed. 103 of the 136 lost plans were the site, 10 the tool.
+- **The battle reads inline data where the plan says it stands.** Its reader stays its own code,
+  so it is still a second reading; it only looks where a user of the plan would look.
+- **A lone object needs a name that says it is a record.** Size was a bad sign: the larger the
+  object, the likelier it holds the site's settings.
+- **What would raise the score by leaving cases out is not done here**, only named: the check
+  page with HTTP 200, and pages that were not served.
+- **A forecast is not published in `proof/`.** The expected score stands in the review page,
+  apart from the measured one.

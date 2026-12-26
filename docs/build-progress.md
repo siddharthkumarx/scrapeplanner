@@ -53,4 +53,4 @@ that is not `done`.
 | 45 | 1,000 made-up sites with known plans; every wrong claim found there fixed | done | D-025; `tests/factory/`, docs/reviews/plan-truth-1223.md |
 | 46 | The audit's open points that need no live run (P-03, P-12, P-13, P-32, P-35, P-39) | done | D-026; docs/audit-followup.md |
 | 47 | Release 0.2.2 prepared: version, CHANGELOG, CITATION, README outputs | done | the owner merges and tags `v0.2.2` (docs/publish-checklist.md) |
-| 48 | FX-1226-01: why the score fell on 26 Dec (`battle-2026-12-26`) | doing | causes counted, step 1 of 4; docs/reviews/score-1226.md |
+| 48 | FX-1226-01: why the score fell on 26 Dec (`battle-2026-12-26`) | done | D-028; docs/reviews/score-1226.md. The next weekly run measures it |

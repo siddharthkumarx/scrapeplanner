@@ -7,6 +7,22 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+Fixes from the battle of 26 Dec 2026, where plan worked fell from 83.3% to 72.4%. Most of the
+fall is not the tool's: 87 plans are undecided because the stores refused their product feed
+that day (docs/reviews/score-1226.md, D-028).
+
+### Fixed
+
+- A settings object or an analytics call is no longer taken for the page's one record. A lone
+  object counts only when its key, or the variable or script tag that holds it, names a
+  record.
+- JSON in an attribute, or in a string without a name, no longer comes before the HTML when
+  the raw HTML shows the page's records.
+- The front page of a Shopify store is planned from the store's feed again, also when the page
+  lists sections and no product.
+- "Page 1 of 4", "in 6 pages" and "1 2 3 ... 19 20" are read as the length of the list, so the
+  estimate is 4 requests and not 50. "7 8 [9] 10" is no longer read as its end.
+
 ## [0.2.2] - 2026-12-23
 
 Finished on `main` on this day; not on PyPI yet, where the newest version is 0.2.1.

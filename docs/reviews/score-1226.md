@@ -68,3 +68,65 @@ The estimate: 154 pages were measured in both runs, and 151 of them were right o
 on 26 Dec; 14 of the 16 that turned wrong are stores that refused their feed. The other 273
 pages of 26 Dec were not measured on 12 Dec, nearly all because a list plan then counted one
 request per record. Of those, 179 were right (65.6%).
+
+## Step 2: what is fixed, each with a test that failed first
+
+| Cause | Pages lost | Fix | Test |
+|---|---|---|---|
+| c | 13 | The battle reads inline data at the place that the plan names: an attribute, a variable, a call, or the string of a `JSON.parse` | `tests/battle/test_named_place.py` |
+| b | 2 | A lone object counts as a record only when its key, or the name of the variable or script tag that holds it, says so. Before, 200 characters were enough, and an analytics call became the plan of stores that had refused their feed | `tests/unit/test_inline_rank.py` |
+| b | 5 | JSON in an attribute, or in a string without a name, comes after the HTML where the raw HTML shows the page's records | `tests/unit/test_inline_rank.py` |
+| b | 1 | On a shop's front page, which lists sections, the shop's feed is no longer dropped as "not this page's records" | `tests/unit/test_shop_front.py` |
+| estimate | 11 wrong | "Page 1 of 4", "in 6 pages" and "1 2 3 ... 19 20" are read as the length of the list | `tests/unit/test_plan_truth.py` |
+| replay | - | A run stores what a schema.org list holds; without it five stored plans came out differently when planned again | `tests/battle/test_rescore.py` |
+
+The 1,000 made-up sites judge as before: 0 wrong claims, nothing lost. On 132 stored recordings
+of real and practice pages no plan changed, and one estimate did: from 200 requests to 6 on a
+practice page that says "in 6 pages".
+
+## Step 3: the measure
+
+`proof/README.md` now says in one sentence, with both numbers, that the request estimate of the
+two runs is not about the same pages. No rule, label or denominator was changed.
+
+## Step 4: what the same day would give on the new code
+
+The run of 26 Dec was planned again offline from its stored rows. They hold no page bodies, so
+there are two answers: what the stored readings prove, and what is likely on top, because the
+reader can now read data that it could not.
+
+| On the pages of 26 Dec | Measured | Proven by stored readings | Likely |
+|---|---|---|---|
+| Plan worked | 500 of 691 (72.4%) | 507 of 691 (73.4%) | 519 of 691 (75.1%) |
+| Undecided, counted as not worked | 186 | 179 | 167 |
+| Wrong claims | 5 | 5 | 5 |
+| Rendering | 508 of 549 (92.5%) | 507 of 549 (92.3%) | 509 of 549 (92.7%) |
+| Rendering undecided | 148 | 148 | 148 |
+| Estimate | 314 of 427 (73.5%) | 314 of 426 (73.7%) | 334 of 439 (76.1%) |
+
+- Two of the seven proven gains are browser plans. A browser plan is right whenever the browser
+  shows the page, so they are the weakest kind of right; one of the two pages may not need a
+  browser, and its rendering now counts as wrong.
+- The "likely" column is a forecast, not a measurement, and it is not published in `proof/`.
+- 87 of the undecided plans are the stores that refused their feed. If they answer again, as
+  they did on 12 Dec, most of them come back; if not, they stay undecided and the score stays
+  near 75%. The code cannot decide that.
+
+## What stays open
+
+1. **The refused feeds (87 pages).** The rule to stop at a refusal is right and stays. Reading
+   the page in the browser before asking for the feed would leave something to judge by, but it
+   is a change of the method and the owner's to decide.
+2. **Two lost plans of cause b:** a schema.org list of 103 entries beside 18 sections of a page
+   builder, and a page whose raw HTML has 6% of its text. One page each; a rule for either
+   would be written for one site.
+3. **Three pages of cause c** where the reader finds the data but no name in it that the page
+   shows, and 7 of cause e, which stay undecided under the stricter reading.
+4. **71 wrong estimates** where the tool and the battle count different lists on the same page
+   and no page count is linked. The stored rows cannot tell which of the two is right.
+5. **"Next" alone is read by the battle as "two pages in all".** That is wrong, but the lists
+   behind it are practice lists that do end early, so correcting it would turn wrong estimates
+   into right ones that are not true. Left as it is.
+6. **Two readings that would shrink a denominator**, so they are only named here: three practice
+   pages that answered 404 or 403 are judged on rendering all the same, and the check page with
+   HTTP 200 (8 pages) is not known as one.
