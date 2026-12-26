@@ -33,6 +33,7 @@ from scrapeplanner.models import (
     PLATFORM_LABELS,
     VENDOR_LABELS,
     AntiBotReport,
+    EmbeddedBlob,
     EmbeddedStateReport,
     FeedCandidate,
     FeedsReport,
@@ -488,10 +489,17 @@ def _structured_method(f: Findings, items: int, delay: float) -> MethodPlan:
     )
 
 
-def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
+def _inline(f: Findings) -> list[EmbeddedBlob]:
+    """The inline state a plan can use, the best first: beside a list, a state with a few of
+    its records is a teaser or a slider."""
     blobs = data_blobs(f.embedded)
     if f.listing.page == "list" and blobs and blobs[0].records is not None:
         blobs = [b for b in blobs if (b.records or 0) >= f.listing.records / 2]
+    return blobs
+
+
+def _embedded_method(f: Findings, items: int, delay: float) -> MethodPlan:
+    blobs = _inline(f)
     if not blobs:
         summary = "no data in the page's scripts"
         if any(b.bytes >= 5_000 for b in f.embedded.blobs):
@@ -516,16 +524,19 @@ def _html_before_inline(f: Findings, methods: list[MethodPlan]) -> bool:
     """A React Server Components payload is React's own wire format, not a data contract:
     on a page rendered on the server, its HTML carries the same records and its selectors
     come first (the battle of 9 Dec 2026 read the HTML of every such page). So it is with
-    JSON in an attribute, or in a string that no name holds, where the raw HTML shows the
-    page's records: it is one element's own input, and on 26 Dec 2026 it had pushed aside
-    HTML plans that the battle had found right."""
-    blobs = data_blobs(f.embedded)
+    JSON in an attribute, or in a string that no name holds, where the raw HTML shows as many
+    records: it is one element's own input, and on 26 Dec 2026 it had pushed aside HTML plans
+    that the battle had found right. With more records than the HTML it stays first."""
+    blobs = _inline(f)
     if not blobs:
         return False
     own_input = blobs[0].kind == "json_attribute" or blobs[0].locator == "JSON.parse"
+    shown = f.listing.page == "record" or (
+        f.listing.page == "list" and (blobs[0].records or 0) <= f.listing.records
+    )
     html = next((m for m in methods if m.name == "html"), None)
     return (
-        (blobs[0].kind == "next_flight" or (own_input and f.listing.page != "unknown"))
+        (blobs[0].kind == "next_flight" or (own_input and shown))
         and f.rendering.verdict == "raw_html"
         and html is not None
         and html.usable

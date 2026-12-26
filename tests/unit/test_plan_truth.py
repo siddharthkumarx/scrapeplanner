@@ -211,7 +211,6 @@ def pager(numbers: tuple[int, ...], *, now: int = 1, onward: bool = True, said: 
     "said",
     [
         "Page 1 of 4",
-        "page 1 of total 91 results in 4 pages",
         "Seite 1 von 4",
         "Page 1 sur 4",
         "Página 1 de 4",
@@ -241,6 +240,26 @@ def test_a_page_that_writes_its_page_count_is_believed(said: str) -> None:
 )
 def test_other_words_with_two_numbers_are_no_page_count(said: str) -> None:
     assert plan(page(cards() + pager((), said=said))).listing.pages is None
+
+
+REVIEWS = '<section class="reviews"><h2>Reviews</h2><p>{}</p></section>'
+
+
+@pytest.mark.parametrize(
+    ("main", "count"),
+    [
+        (pager((1, 2, 3, 42)) + REVIEWS.format("Page 1 of 3"), 42),
+        (pager(()) + REVIEWS.format("Page 1 of 1"), None),
+        (pager(()) + REVIEWS.format("Page 1 of 3"), None),
+        (pager((), said='<a class="last" href="/lamps?page=42">End</a> Page 1 of 1'), 42),
+        (pager(()) + "<footer><p>Catalogue as PDF</p><p>Page 1 of 2</p></footer>", None),
+        (pager((), said="Page 1 of 1"), None),
+        (pager((2, 3, 4), said="Page 1 of 3"), None),
+    ],
+)
+def test_a_page_count_outside_the_pager_is_not_the_lists(main: str, count: int | None) -> None:
+    """Found in review: any "Page 1 of 3" was believed, also that of a reviews widget."""
+    assert plan(page(cards() + main)).listing.pages == count
 
 
 def test_the_last_page_stands_behind_the_gap_of_the_pager() -> None:

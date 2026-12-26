@@ -676,6 +676,10 @@ def _blank(element: El) -> bool:
     return element.chars == 0 or (element.chars <= 60 and bool(_WAITING_TEXT.search(element.head)))
 
 
+FIELD_CHARS = 60
+"""The words of a search field: its label and its button."""
+
+
 @dataclass
 class Holders:
     """Empty elements a script can fill, the outermost first."""
@@ -704,6 +708,19 @@ def _no_rows(table: El) -> bool:
     return all(map(_blank, waiting)) and len({id(c.parent) for c in names}) == 1
 
 
+def _of_a_field(element: El) -> bool:
+    """The spinner of a search field stands beside its input, inside the field's own form."""
+    block = element.parent
+    typed = block is not None and any(
+        e.tag == "input" and (e.attrs.get("type") or "").lower() != "hidden" for e in block.children
+    )
+    while typed and block is not None and block.chars <= FIELD_CHARS:
+        if block.tag == "form":
+            return True
+        block = block.parent
+    return False
+
+
 def _empty_holders(top: El, scripts: str) -> Holders:
     found = Holders()
     quoted = set(_QUOTED.findall(scripts)) if _WRITES.search(scripts) else set()
@@ -715,7 +732,10 @@ def _empty_holders(top: El, scripts: str) -> Holders:
         if not _blank(element):
             continue
         names = element.names
-        if names & _NOT_HOLDER and not names & _WAITING_NAMES:
+        if names & _WAITING_NAMES:
+            if _of_a_field(element):
+                continue
+        elif names & _NOT_HOLDER or element.tag == "li":  # an entry is not the list's place
             continue
         identity = element.attrs.get("id") or ""
         written = identity in quoted
@@ -828,43 +848,70 @@ def _next_link(doc: HtmlDoc, order: list[El]) -> str | None:
 
 
 _PAGE_OF = re.compile(
-    r"(?:page|seite|p[áa]gina|strona)\s+(\d{1,6})"
-    r"(?:\s*(?:/|of|von|sur|de|di|van|z)\s*(\d{1,6})|\b[^.]{0,40}\sin\s+(\d{1,6})\s+pages)\W*",
+    r"(?:page|seite|p[áa]gina|strona)\s+(\d{1,6})\s*(?:/|of|von|sur|de|di|van|z)\s*(\d{1,6})\W*",
     re.IGNORECASE,
 )
-"""What a pager writes: "Page 1 of 50", "page 1 of total 28 results in 6 pages"."""
+"""What a pager writes: "Page 1 of 50"."""
+MAX_WRITTEN = 50
+"""Page counts and page links looked at; a page with more is hostile."""
+PAGER_CHARS = 200
+"""A pager says no more than this; a block with more is a part of the page."""
 
 
-def _last_page(doc: HtmlDoc, order: list[El]) -> int | None:
-    """How many pages the list has, where the page says so: "Page 1 of 42", or a pager with a
-    gap behind the current page: "1 2 3 … 42". A plain "1 2 3 4 5" can be the first few of
-    many, and so can "7 8 9 10" on page 9."""
+def _in_pager(element: El, onward: list[El]) -> bool:
+    """A link to another page of the list stands beside it: a reviews widget, a carousel and
+    a PDF note write "Page 1 of 3" too."""
+    block = element
+    while block.parent is not None and block.parent.chars <= PAGER_CHARS:
+        block = block.parent
+    for link in onward:
+        above: El | None = link
+        while above is not None and above is not block:
+            above = above.parent
+        if above is not None:
+            return True
+    return False
+
+
+def _last_page(doc: HtmlDoc, order: list[El], next_url: str | None) -> int | None:
+    """How many pages the list has, where the page says so: a pager with "Page 1 of 42", or
+    with a gap behind the current page: "1 2 3 … 42". A plain "1 2 3 4 5" can be the first
+    few of many, and so can "7 8 9 10" on page 9."""
     here = _PAGE_PATH.sub("", urlsplit(doc.base_url).path).rstrip("/")
     now = _numbered(doc.base_url)
     current = now[1] if now and now[0] == "page" else 1
     numbers = {current}
     last: list[int] = []
+    onward: list[El] = []
+    written: list[tuple[int, El]] = []
     for element in order:
         if element.chars <= 60 and (said := _PAGE_OF.fullmatch(element.head.strip())):
-            count = int(said[2] or said[3])
-            if int(said[1]) == current <= count:
-                return count
+            if int(said[1]) == current:
+                written.append((int(said[2]), element))
             continue
         if element.tag != "a" or not (href := (element.attrs.get("href") or "").strip()):
             continue
-        kind = _numbered(target) if (target := doc.absolute(href)) else None
+        target = doc.absolute(href)
+        if target and target == next_url:
+            onward.append(element)
+        kind = _numbered(target) if target else None
         if kind is None or kind[0] != "page":
             continue
         if _PAGE_PATH.sub("", urlsplit(target).path).rstrip("/") == here:
+            onward.append(element)
             if "last" in element.names or "last" in (element.attrs.get("rel") or "").split():
                 last.append(kind[1])
             elif element.head.strip() == str(kind[1]):
                 numbers.add(kind[1])
     if last:
         return max(last)
-    written = sorted(n for n in numbers if n >= current)
-    if len(numbers) >= 3 and any(b - a > 1 for a, b in pairwise(written)):
-        return written[-1]
+    least = max(*numbers, current + (next_url is not None))
+    for count, element in written[:MAX_WRITTEN]:
+        if count >= least and _in_pager(element, onward[:MAX_WRITTEN]):
+            return count
+    ahead = sorted(n for n in numbers if n >= current)
+    if len(numbers) >= 3 and any(b - a > 1 for a, b in pairwise(ahead)):
+        return ahead[-1]
     return None
 
 
@@ -1151,7 +1198,7 @@ def detect(doc: HtmlDoc, names: Names | None = None) -> ListingReport:
     if why is None or why.strength == WEAK or (why.strength == FAIR and holders.table):
         _look_for_holders(report, doc, holders, top, beside=beside)
     if report.page == "list" or report.next_url is not None:
-        report.pages = _last_page(doc, order)
+        report.pages = _last_page(doc, order, report.next_url)
     if report.next_url is None:
         report.more = _more_by_script(order, scripts)
     report.api = _api(doc, order, scripts)

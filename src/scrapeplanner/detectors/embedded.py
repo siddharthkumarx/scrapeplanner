@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
+from itertools import islice
 from typing import Any
 
 from scrapeplanner.html import HtmlDoc, Script
@@ -45,7 +46,7 @@ def _json_after(text: str, start: int) -> Any:
     """Parse the JSON value that starts at ``text[start:]`` (raw_decode stops at its end)."""
     try:
         value, _ = json.JSONDecoder().raw_decode(text[start:].lstrip())
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None
     return value
 
@@ -94,13 +95,14 @@ _RECORD_KEY = re.compile(
     r"offers?|events?|listings?|propert(?:y|ies)|vehicles?|books?|recipes?|rows|data)$",
     re.IGNORECASE,
 )
-PACKED_CHARS = 200
-"""A string of this length that opens like JSON is looked into."""
-_WRAPPING = re.compile(
-    r"^(?:script[#\[]|window\.|(?:var|let|const)\s+)|[-_.]*(?:data|json|state)?[_\]]*$",
+SINGLE_BYTES = 200
+"""A single object of this size is more than a widget's title."""
+_PLAIN_NAME = frozenset(("title", "name", "headline", "heading", "subject"))
+_OF_THE_SITE = re.compile(
+    r"config|settings$|router|analytics|flags$|locales|i18n|translations|sidebar|csrf|^theme(?:Id|Name)$",
     re.IGNORECASE,
 )
-"""What a name says beside its subject: ``window.productData`` is about a product."""
+"""Keys that only the state of a site or an app has beside a title of its own."""
 MAX_WINDOW_ASSIGNMENTS = 50
 """assignments read per script; a page with thousands is hostile."""
 
@@ -128,7 +130,7 @@ def _rich(value: Any) -> bool:
 
 def _nested(value: Any) -> bool:
     if isinstance(value, str):  # JSON packed into a string of the state
-        return len(value) >= PACKED_CHARS and value[:1] in ("{", "[")
+        return len(value) >= SINGLE_BYTES and value[:1] in ("{", "[")
     return isinstance(value, (dict, list))
 
 
@@ -137,17 +139,53 @@ def _opened(value: Any) -> Any:
         return value
     try:
         return json.loads(value)
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None
+
+
+def _says_much(value: Any) -> bool:
+    """``SINGLE_BYTES`` of keys and values, or more; it stops counting there."""
+    size, stack = 0, [value]
+    while stack and size < SINGLE_BYTES:
+        item = stack.pop()
+        if isinstance(item, dict):
+            size += sum(len(key) + 4 for key in islice(item, SINGLE_BYTES))
+            stack.extend(islice(item.values(), SINGLE_BYTES))
+        elif isinstance(item, list):
+            stack.extend(item[:SINGLE_BYTES])
+        else:
+            size += len(item) if isinstance(item, str) else 4
+    return size >= SINGLE_BYTES
+
+
+def _one_record(value: dict[str, Any]) -> bool:
+    """An object that is a record by what it says, whatever it is called. The site itself, an
+    analytics call and a payment button have a name too: theirs stands under a key such as
+    ``appName``, or beside the site's settings."""
+    return (
+        any(key.lower() in _PLAIN_NAME and said for key, said in value.items())
+        and not any(map(_OF_THE_SITE.search, value))
+        and _says_much(value)
+    )
+
+
+def _subject(name: str) -> str:
+    """What a name is about: ``window.productData`` and ``script#product-json`` are about a
+    product. Only its end is read: the name comes from the page, and can be of any length."""
+    said = name[-80:].rstrip("_]$").lower()
+    for ending in ("data", "json", "state", "info"):
+        said = said.removesuffix(ending)
+    return said.rstrip("-_.")
 
 
 def count_records(value: Any, name: str = "", budget: int = 50_000) -> int:
     """The records in a site's state: the longest list (or map) of objects with a name and
     something said about them; 1 for a single one; 0 for settings, words or a menu. A single
-    object counts only where its key, or the ``name`` of the whole value, says it is a record:
-    a chat window, an analytics call and the site itself have a title too, and in the battle
-    of 26 Dec 2026 no plan built on such an object was right."""
-    subject = _WRAPPING.sub("", name)
+    object counts where its key, or the ``name`` of the whole value, says it is a record, or
+    where it says so itself. In the battle of 26 Dec 2026 size alone made one of a site's
+    settings and of an analytics call."""
+    subject = _subject(name)
+    settings = bool(_NOT_RECORDS.search(subject)) and not _RECORD_KEY.search(subject)
     stack: list[tuple[Any, str]] = [(value, "")]
     most = single = 0
     while stack and budget > 0:
@@ -160,8 +198,10 @@ def count_records(value: Any, name: str = "", budget: int = 50_000) -> int:
             if len(entries) >= 3 and len(entries) >= 0.6 * len(item):  # objects by their id
                 good = sum(map(_record_like, entries))
                 most = max(most, good if good >= 2 else 0)
-            elif _record_like(item) and _RECORD_KEY.search(subject if item is value else key):
-                single = 1
+            elif not single and _record_like(item):
+                called = subject if item is value else key
+                if _RECORD_KEY.search(called) or (not settings and _one_record(item)):
+                    single = 1
             stack.extend((_opened(v), str(k)) for k, v in item.items() if _nested(v))
         elif isinstance(item, list):
             entries = [v for v in item if isinstance(v, dict)]
@@ -190,7 +230,7 @@ def _string_at(text: str, start: int) -> tuple[Any, int]:
         said = re.sub(r'(?<!\\)"', r"\"", said)
     try:
         return json.loads(json.loads(f'"{said}"', strict=False)), literal.end()
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None, literal.end()
 
 
@@ -209,7 +249,7 @@ def _literals(text: str) -> Iterator[tuple[str, Any, int]]:
                     continue
             try:  # parse in place: a copy of the rest per match was quadratic (audit P-19)
                 value, end = decoder.raw_decode(text, match.end())
-            except (json.JSONDecodeError, RecursionError):
+            except (ValueError, RecursionError):
                 continue
             yield name, value, end - match.end()
     for index, match in enumerate(_PARSE.finditer(text)):
@@ -309,6 +349,14 @@ def _says(text: str, signs: list[str]) -> bool | None:
     return False
 
 
+def _says_several(text: str, signs: list[str]) -> bool:
+    """An attribute belongs to one element, often to one record: the 35 sizes of a lamp name
+    that lamp. The page's list says more of the page's records: a record has two signs."""
+    wanted = set(signs)
+    said = sum(_says(text, [sign]) or False for sign in wanted)
+    return said > 2 or said >= len(wanted) / 2
+
+
 def detect(doc: HtmlDoc, signs: list[str] | None = None) -> EmbeddedStateReport:
     """``signs``: names and addresses of records the page shows (listing.signs); a state that
     has none of them is something else, such as a widget's settings."""
@@ -317,7 +365,10 @@ def detect(doc: HtmlDoc, signs: list[str] | None = None) -> EmbeddedStateReport:
     if signs:
         texts = {b.locator: attributes.get(b.locator) or _source(doc, b) for b in report.blobs}
         for blob in report.blobs:
-            blob.matches_page = _says(texts[blob.locator] or "", signs)
+            said = texts[blob.locator] or ""
+            blob.matches_page = _says(said, signs)
+            if blob.kind == "json_attribute" and blob.matches_page:
+                blob.matches_page = _says_several(said, signs)
         report.blobs.sort(key=lambda blob: blob.matches_page is False)
     return report
 

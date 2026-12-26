@@ -195,7 +195,7 @@ def fits_page(
         return None
     try:
         newest = next(iter(map(_record_link, _records(kind, json.loads(text)))), "")
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None
     records = [path] if listing.page == "record" else []
     if listing.page == "list":
@@ -223,7 +223,7 @@ def same_records(kind: str, text: str, page_links: list[str], page_text: str) ->
         return None
     try:
         rows = _records(kind, json.loads(text))
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None
     paths = [path for link in page_links if (path := urlsplit(link).path.rstrip("/"))]
     if len(paths) < 3 or not rows:
@@ -290,7 +290,7 @@ def evaluate(
 
     try:
         data = json.loads(text)
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         result.status = "invalid"
         result.note = f"not JSON ({content_type or 'no content-type'})"
         return result

@@ -165,7 +165,7 @@ def _loads_lenient(text: str) -> Any:
             text = text[len(prefix) : -len(suffix)].strip()
     try:
         return json.loads(text)
-    except json.JSONDecodeError:
+    except ValueError:
         pass
     cleaned = _TRAILING_COMMA.sub(r"\1", _CONTROL.sub(" ", text))
     return json.loads(cleaned, strict=False)
@@ -381,7 +381,7 @@ def detect(doc: HtmlDoc) -> StructuredDataReport:
         report.jsonld_blocks += 1
         try:
             data = _loads_lenient(script.text)
-        except (json.JSONDecodeError, ValueError, RecursionError):
+        except (ValueError, RecursionError):
             report.jsonld_invalid += 1
             continue
         try:

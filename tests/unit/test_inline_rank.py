@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import html as html_lib
 import json
+import time
 
 import pytest
 
 from tests.unit.test_plan_truth import RUN, WORDS, cards, method, page, plan, shell
 
 LONG = "Words that a visitor of the page never sees. " * 8
-SITE = {"lang": "en", "title": "The guide", "description": LONG, "footerNote": {"text": LONG}}
+SITE = {"lang": "en", "title": "The guide", "description": LONG, "themeConfig": {"logo": LONG}}
 SHOP = {"App": {"appName": "storefront", "attributes": {"pageType": "home", "note": LONG}}}
 STATS = {
     "App": {"appName": "storefront", "attributes": {"shopId": 7, "note": LONG}, "region": "x"},
@@ -62,6 +63,51 @@ def test_one_record_under_its_own_name_is_data(script: str) -> None:
     assert plan(shell(script)).plan.recommended == "embedded_json"
 
 
+@pytest.mark.parametrize(
+    "key",
+    [
+        "movie",
+        "hotel",
+        "car",
+        "course",
+        "restaurant",
+        "company",
+        "game",
+        "detail",
+        "productDetails",
+    ],
+)
+def test_one_record_is_data_whatever_its_kind(key: str) -> None:
+    """Found in review: seventeen words for a record were too few."""
+    state = {"props": {"pageProps": {key: LAMP}}}
+    tag = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>'
+    assert plan(shell(tag)).plan.recommended == "embedded_json"
+
+
+@pytest.mark.parametrize("name", ["var data", "window.pageData", "window.product_info"])
+def test_one_record_in_a_variable_of_any_name_is_data(name: str) -> None:
+    script = f"<script>{name} = {json.dumps(LAMP)};</script>"
+    assert plan(shell(script)).plan.recommended == "embedded_json"
+
+
+def test_a_name_from_the_page_costs_no_time() -> None:
+    """Found in review: 3,000 underscores in a name took 23 seconds."""
+    name = "_" * 60_000 + "x"
+    start = time.perf_counter()
+    plan(shell(f'<script>window.{name} = {{"title": "a", "price": "9"}};</script>'))
+    assert time.perf_counter() - start < 5
+
+
+def test_a_number_of_five_thousand_digits_is_no_crash() -> None:
+    said = '{"title": "a", "price": ' + "9" * 5000 + "}"
+    for script in (
+        f"<script>window.lamp = {said};</script>",
+        f'<script type="application/json" id="lamp">{said}</script>',
+        f"<script>draw(JSON.parse('{said}'))</script>",
+    ):
+        assert plan(shell(script)).plan.recommended is not None
+
+
 ROWS = [{"id": i, "title": f"Lamp number {i}", "price": "19.90"} for i in range(1, 25)]
 SAID = html_lib.escape(json.dumps(ROWS))
 STRING = json.dumps(json.dumps(ROWS))
@@ -93,3 +139,32 @@ def test_a_state_with_a_name_still_comes_before_the_html() -> None:
     assert plan(page(cards(), tag)).plan.recommended == "embedded_json"
     named = f"<script>window.catalog = JSON.parse({STRING});</script>"
     assert plan(page(cards(), named)).plan.recommended == "embedded_json"
+
+
+def attribute(rows: object, name: str = "data-items") -> str:
+    return f'<div {name}="{html_lib.escape(json.dumps(rows))}"></div>'
+
+
+def test_an_attribute_with_more_of_the_same_list_comes_first() -> None:
+    """Found in review: 24 cards in the HTML, no next page, and all 500 in the attribute."""
+    every = [{"id": i, "title": f"Lamp number {i}", "price": "19.90"} for i in range(1, 501)]
+    report = plan(page(cards() + attribute(every)))
+    assert report.plan.recommended == "embedded_json"
+    assert method(report).est_requests == 2
+
+
+def test_an_attribute_about_one_of_the_records_is_not_the_list() -> None:
+    kinds = [{"id": i, "title": f"Lamp number 3, size {i}", "price": "19.90"} for i in range(35)]
+    report = plan(page(cards(4) + attribute(kinds, "data-product")))
+    assert report.plan.recommended == "html"
+    assert not method(report, "embedded_json").usable
+
+
+def test_a_slider_beside_the_state_does_not_push_the_state_aside() -> None:
+    """Found in review: the ranking looked at another blob than the plan names."""
+    state = {"props": {"pageProps": {"products": ROWS}}}
+    tag = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(state)}</script>'
+    slides = [{"title": f"Lamp number {i}", "text": LONG * 5} for i in range(1, 4)]
+    report = plan(page(cards() + attribute(slides, "data-slides"), tag))
+    assert report.plan.recommended == "embedded_json"
+    assert "script#__NEXT_DATA__" in method(report).summary
