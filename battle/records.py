@@ -409,17 +409,91 @@ def devalue(payload: Any, limit: int = 200_000) -> Any:
     return get(0, 0)
 
 
-def embedded(html: str) -> list[Record]:
+_IN_ATTRIBUTE = re.compile(r"(?P<tag>[\w-]+)(?:#(?P<id>.+?))?\[(?P<name>[^\]]+)\]")
+_JS_LITERAL = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'", re.DOTALL)
+_JS_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.DOTALL)
+_JS_LETTER = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "\n": ""}
+MAX_PLACES = 50
+"""Values read per script and name; a page with more is hostile."""
+
+
+def _js_text(literal: str) -> str:
+    """What a JavaScript string literal says."""
+
+    def said(m: re.Match[str]) -> str:
+        code = m.group(1) or m.group(2)
+        return chr(int(code, 16)) if code else _JS_LETTER.get(m.group(3), m.group(3))
+
+    text = _JS_ESCAPE.sub(said, literal[1:-1])
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def _astro(value: Any) -> Any:
+    """Astro writes a prop as ``[0, value]`` and a list as ``[1, [prop, ...]]``."""
+    if isinstance(value, dict):
+        return {k: _astro(v) for k, v in value.items()}
+    if isinstance(value, list) and len(value) == 2 and isinstance(value[0], int):
+        kind, inner = value
+        if kind == 1 and isinstance(inner, list):
+            return [_astro(v) for v in inner]
+        return _astro(inner) if isinstance(inner, dict) else inner
+    return value
+
+
+def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
+    """The JSON at a place as a plan names it: ``div[data-items]``, ``var data``,
+    ``shop.start`` (a call), ``JSON.parse`` or the name its result is given to."""
+    if m := _IN_ATTRIBUTE.fullmatch(place):
+        for node in tree.css(m["tag"]):
+            text = (node.attributes.get(m["name"]) or "").strip()
+            if text[:1] not in ("{", "[") or (m["id"] and node.attributes.get("id") != m["id"]):
+                continue
+            try:
+                value = json.loads(text)
+                yield _astro(value) if m["tag"] == "astro-island" else value
+            except (json.JSONDecodeError, RecursionError):
+                continue
+        return
+    name = r"(?<![\w$.])" + r"\s+".join(re.escape(word) for word in place.split())
+    written = re.compile(name + r"\s*(?:=|\()\s*(?=[{\[])")
+    parse = r"JSON\.parse\(\s*(?=[\"'])"
+    parsed = re.compile(parse if place == "JSON.parse" else name + r"\s*=\s*" + parse)
+    decoder = json.JSONDecoder()
+    for script in tree.css("script"):
+        text = script.text() or ""
+        for _, m in zip(range(MAX_PLACES), written.finditer(text), strict=False):
+            try:
+                yield decoder.raw_decode(text, m.end())[0]
+            except (json.JSONDecodeError, RecursionError):
+                continue
+        for _, m in zip(range(MAX_PLACES), parsed.finditer(text), strict=False):
+            if literal := _JS_LITERAL.match(text, m.end()):
+                try:
+                    yield json.loads(_js_text(literal.group(0)))
+                except (json.JSONDecodeError, RecursionError):
+                    continue
+
+
+def embedded(html: str, place: str = "") -> list[Record]:
     """Records in inline JSON state (__NEXT_DATA__, Nuxt, JSON scripts, and any JSON value
-    assigned to a window global)."""
+    assigned to a window global). ``place``: where the plan says the data stands. Data in an
+    attribute, a call, a string or another variable is read there first, as a user of the
+    plan would read it."""
     tree = LexborHTMLParser(html)
     best: list[Record] = []
+    if place and not place.startswith(("script", "self.")):
+        for value in _values_at(tree, place):
+            recs = _records_in_json(value) or _single_record(value)
+            if len(recs) > len(best):
+                best = recs
+        if best:
+            return best
     for script in tree.css("script"):
         t = (script.attributes.get("type") or "").lower()
         sid = script.attributes.get("id") or ""
         text = script.text() or ""
         data: Any = None
-        if t in ("application/json",) or sid in ("__NEXT_DATA__", "__NUXT_DATA__"):
+        if t in ("application/json", "text/json") or sid in ("__NEXT_DATA__", "__NUXT_DATA__"):
             try:
                 data = json.loads(text)
             except (json.JSONDecodeError, RecursionError):
@@ -432,10 +506,10 @@ def embedded(html: str) -> list[Record]:
             # any JSON object or array assigned to a window global (any framework's state)
             for m in re.finditer(r"\bwindow\.[A-Za-z_$][\w$]*\s*=\s*(?=[{\[])", text):
                 try:
-                    value = json.JSONDecoder().raw_decode(text[m.end() :])[0]
+                    state = json.JSONDecoder().raw_decode(text[m.end() :])[0]
                 except (json.JSONDecodeError, RecursionError):
                     continue
-                found = _records_in_json(value) or _single_record(value)
+                found = _records_in_json(state) or _single_record(state)
                 if len(found) > len(best):
                     best = found
             continue

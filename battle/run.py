@@ -611,7 +611,9 @@ class Battle:
                 run.failed = f"no {wanted} records in the page's structured data"
                 return run
         elif method == "embedded_json":
-            run.records = rec.embedded(raw_html)
+            # the plan's own words name the place: "div[data-items] (19,754 bytes)"
+            place = str(claims.get("method_summary") or "").rsplit(" (", 1)[0]
+            run.records = rec.embedded(raw_html, place)
             if not run.records:
                 run.unsure = "no list of records found in the inline state"
                 return run
