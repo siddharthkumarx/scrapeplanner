@@ -36,7 +36,7 @@ import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urljoin
 
 from battle import collect, judge, metrics, provenance, signatures, vault
@@ -155,6 +155,10 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
     if stop:
         where = urljoin(url, stop.get("path") or "/") if stop.get("page_served") else url
         stopped = StopInfo(reason=stop["reason"], url=where, detail=stop.get("detail") or "")
+    # what a list holds is stored in runs after battle-2026-12-26; before, the plan says it:
+    # a list that it did not count held names, not records
+    counted = "usable" not in c or "structured_data" in c["usable"]
+    unsaid: Literal["names"] | None = None if counted else "names"
     items = [
         StructuredItem(
             type=s["type"],
@@ -162,6 +166,7 @@ def findings(row: dict[str, Any], replan_rendering: bool = True) -> Findings:
             count=s["count"],
             nested=s.get("nested") or 0,
             entries=s.get("entries"),
+            entries_hold=s.get("entries_hold", unsaid if s.get("entries") else None),
             fields=s["fields"],
         )
         for s in c.get("structured") or []

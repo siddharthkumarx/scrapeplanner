@@ -4,6 +4,7 @@ only where the stored readings can judge. Rows here are made up; no site's data.
 from __future__ import annotations
 
 import copy
+import json
 from collections import Counter
 from datetime import date
 from typing import Any
@@ -13,6 +14,7 @@ import pytest
 from battle import collect, rescore
 from battle.run import claims_of
 from tests.factory import offline, sites
+from tests.unit.test_plan_truth import cards, page, plan
 
 SIGNED: dict[str, Any] = {"by": "reviewer one", "date": date(2026, 12, 23)}
 
@@ -78,6 +80,40 @@ def test_a_run_stored_today_is_planned_again_as_it_was(site: int) -> None:
     assert (plan.verdict, plan.recommended) == (report.plan.verdict, report.plan.recommended)
     assert found.rendering.verdict == report.rendering.verdict
     assert plan.check_first == report.plan.check_first
+
+
+NAMES = {"type": "ItemList", "source": "json-ld", "count": 1, "nested": 0, "entries": 12}
+LISTED = {"checked": True, "page": "list", "records": 12, "selector": "ul > li"}
+
+
+def test_a_list_of_names_is_not_planned_as_the_records() -> None:
+    """FX-1226-01: five plans of a stored run came out as structured data, because the row
+    did not say that the page's schema.org list holds names only."""
+    said = {**NAMES, "fields": ["name", "url"], "entries_hold": "names"}
+    row = _row(structured=[said], key_types=["ItemList"], listing=LISTED)
+    assert rescore.replay_check([row]) == {"same": 1, "differ": {}}
+    # a row from before that was stored: the plan it made did not count the list
+    silent = _row(
+        structured=[{**NAMES, "fields": ["name", "url"]}], key_types=["ItemList"], listing=LISTED
+    )
+    assert rescore.replay_check([silent]) == {"same": 1, "differ": {}}
+    records = _row(
+        structured=[{**NAMES, "fields": ["name", "offers"], "entries_hold": "records"}],
+        key_types=["ItemList"],
+        listing=LISTED,
+        recommended="structured_data",
+        usable=["structured_data", "html"],
+    )
+    assert rescore.replay_check([records]) == {"same": 1, "differ": {}}
+
+
+def test_a_run_stores_what_a_list_holds() -> None:
+    entries = [{"@type": "ListItem", "position": i, "name": f"Lamp {i}"} for i in range(1, 13)]
+    data = json.dumps({"@type": "ItemList", "itemListElement": entries})
+    report = plan(page(cards(12), f'<script type="application/ld+json">{data}</script>'))
+    held = [i.entries_hold for i in report.structured.items]
+    assert held == ["names"]
+    assert [i["entries_hold"] for i in claims_of(report)["structured"]] == held
 
 
 def test_a_thin_page_asking_for_javascript_is_planned_for_a_browser() -> None:

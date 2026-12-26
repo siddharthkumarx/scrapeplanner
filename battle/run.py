@@ -210,6 +210,7 @@ def claims_of(report: Report) -> dict[str, Any]:
                 "count": i.count,
                 "nested": i.nested,
                 "entries": i.entries,
+                "entries_hold": i.entries_hold,
                 "fields": i.fields,
             }
             for i in report.structured.items
