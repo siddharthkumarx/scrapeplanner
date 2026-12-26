@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any
 
-from battle import metrics, provenance
+import pytest
+
+from battle import metrics, provenance, publish
+from battle.metrics import pct
 
 
 def _row(category: str, i: int, host: str = "") -> dict[str, object]:
@@ -66,3 +71,39 @@ def test_code_digest_follows_the_files(tmp_path: Path) -> None:
     assert provenance.digest(tmp_path) == first
     (tmp_path / "src" / "scrapeplanner" / "b.py").write_text("y = 2\n")
     assert provenance.digest(tmp_path) != first
+
+
+def test_a_changed_measure_is_said_with_both_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FX-1226-01: the estimate was measured on twice the pages, and the page said nothing."""
+
+    def aggregate(name: str, k: int, n: int) -> dict[str, Any]:
+        part = {"k": k, "n": n, "rate": k / n}
+        return {"meta": {"run": name}, "overall": {"estimate_accuracy": part}}
+
+    spec = {
+        "before": "run-a",
+        "after": "run-b",
+        "metric": "estimate_accuracy",
+        "what": "the request estimate",
+        "why": "a list counts its pages now",
+    }
+    monkeypatch.setattr(publish, "_notes_file", lambda: {"measure": [spec]})
+    rs = [aggregate("run-a", 205, 208), aggregate("run-b", 314, 427)]
+    said = " ".join(publish.measure_lines(rs))
+    assert "`run-a`" in said
+    assert "205 of 208 (98.6%)" in said
+    assert "314 of 427 (73.5%)" in said
+    assert "a list counts its pages now" in said
+    assert publish.measure_lines(rs[:1]) == []  # a run that is not there is not compared
+
+
+def test_the_proof_page_names_the_measure_that_changed_on_26_dec() -> None:
+    page = " ".join((publish.PROOF / "README.md").read_text("utf-8").split())
+    before, after = (
+        json.loads((publish.RUNS / f"battle-2026-12-{day}.json").read_text("utf-8"))["overall"][
+            "estimate_accuracy"
+        ]
+        for day in (12, 26)
+    )
+    for part in (before, after):
+        assert f"{part['k']} of {part['n']} ({pct(part['rate'])})" in page

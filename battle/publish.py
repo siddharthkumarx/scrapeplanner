@@ -437,6 +437,29 @@ def _cell(r: dict[str, Any], key: str, tier: str | None = None) -> str:
     return f"{pct(item['rate'])} ({ci_text(item)})"
 
 
+def measure_lines(rs: list[dict[str, Any]]) -> list[str]:
+    """Where a rate moved because the measure did, not the tool alone: one sentence with both
+    numbers per entry of notes.yml (measure: before, after, metric, what, why)."""
+    by_name = {r["meta"]["run"]: r for r in rs}
+    lines: list[str] = []
+    for spec in _notes_file().get("measure") or []:
+        if spec["before"] not in by_name or spec["after"] not in by_name:
+            continue
+        was, now = (
+            "{k:,} of {n:,} ({rate})".format(k=part["k"], n=part["n"], rate=pct(part["rate"]))
+            for part in (
+                by_name[spec[side]]["overall"][spec["metric"]] for side in ("before", "after")
+            )
+        )
+        lines += [
+            "",
+            f"From `{spec['before']}` to `{spec['after']}`, {spec['what']} went from {was} to"
+            f" {now}, and part of that is the measure, not the tool:"
+            f" {' '.join(str(spec['why']).split())}.",
+        ]
+    return lines
+
+
 def compare_section(rs: list[dict[str, Any]]) -> list[str]:
     """Before and after, from pairs of runs named in notes.yml (compare: before, after,
     title; one pair or a list of them)."""
@@ -603,6 +626,7 @@ def proof_readme(rs: list[dict[str, Any]], pub: list[dict[str, Any]]) -> str:
             f"{'-' if minutes is None else f'{minutes:g}'} | "
             f"{notes().get(r['meta']['run'], '')} |"
         )
+    lines += measure_lines(rs)
     lines += compare_section(rs)
     if pub:
         last = pub[-1]

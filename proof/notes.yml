@@ -2,8 +2,8 @@
 # measured against (list), and the pairs of runs that proof/README.md compares. A pair is
 # compared only when the battle's own code is the same on both sides or the difference is
 # named: battle-2026-12-09-4 and -6 are not compared, because four files of the battle's
-# own code changed between them. Words only: every number in proof/ comes from
-# proof/runs/<run>.json.
+# own code changed between them. Under measure: a rate that moved between two runs because
+# of what is measured. Words only: every number in proof/ comes from proof/runs/<run>.json.
 battle-2026-12-09: >-
   calibration: the battle's own readings were corrected after this run (docs/battle.md,
   First runs)
@@ -28,6 +28,20 @@ battle-2026-12-09-6-rescored: >-
   round of fixes and the reviewed labels, without a new request
 battle-2026-12-12: >-
   the first scheduled weekly run, on main: scrapeplanner 0.2.0 on the same list
+battle-2026-12-26: >-
+  scrapeplanner 0.2.2 on the same list; the battle's own readings were corrected since
+  battle-2026-12-12, and many stores refused their product feed on this day and count as
+  undecided, so the difference from that run is not the tool's alone
+  ([why](../docs/reviews/score-1226.md))
+measure:
+  - before: battle-2026-12-12
+    after: battle-2026-12-26
+    metric: estimate_accuracy
+    what: the share of request estimates within a factor of two
+    why: >-
+      a plan that reads a list was counted as one request per record and not measured, and
+      since scrapeplanner 0.2.2 it is counted by its listing pages and measured, so the two
+      rates are not about the same pages
 list:
   first_weekly_run: battle-2026-12-12
   note: >-
