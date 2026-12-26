@@ -332,6 +332,12 @@ def listing_truth(
     return math.ceil(items / per_page), f"{per_page} records a page, page count not linked"
 
 
+def only_a_part(records: list[Record], shown: list[Record]) -> bool:
+    """The inline state holds less than half of what the browser lists: three slides beside
+    forty products. One slide on the screen says nothing for the plan."""
+    return len(shown) >= 3 and len(records) < len(shown) / 2
+
+
 def match_record(records: list[Record], text_norm: str, prices: set[str]) -> tuple[bool, str]:
     """Does one of the first records appear in a browser reading (name, and price if any)?"""
     for r in records[:25]:

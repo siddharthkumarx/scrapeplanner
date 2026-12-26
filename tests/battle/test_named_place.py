@@ -114,3 +114,34 @@ def test_a_script_or_a_window_global_is_read_as_before() -> None:
         "Role 1",
         "Role 2",
     ]
+
+
+@pytest.mark.parametrize("place", ["var tips", "script#tips"])
+def test_a_list_elsewhere_says_nothing_for_the_named_place(place: str) -> None:
+    """Found in review: a plan that names a widget came out right from the page's real list."""
+    tips = json.dumps({"open": True, "delay": 3})
+    named = {
+        "var tips": f"<script>var tips = {tips};</script>",
+        "script#tips": f'<script type="application/json" id="tips">{tips}</script>',
+    }[place]
+    state = json.dumps({"props": {"products": ITEMS}})
+    page = f'{named}<script id="__NEXT_DATA__" type="application/json">{state}</script>'
+    assert [r.name for r in rec.embedded(page, "script#__NEXT_DATA__")] == NAMES
+    assert rec.embedded(page, place) == []
+
+
+def test_a_place_that_cannot_be_read_leaves_the_whole_page() -> None:
+    page = _script(
+        f"window.__NUXT__ = (function(a){{return a}}(1)); window.x = {json.dumps(ITEMS)}"
+    )
+    assert [r.name for r in rec.embedded(page, "window.__NUXT__")] == NAMES
+
+
+def test_a_few_slides_beside_the_list_decide_nothing() -> None:
+    """Found in review: one of three slides on the screen made the plan right."""
+    products = [rec.Record(name=f"Garden chair {i}") for i in range(40)]
+    slides = rec.embedded(_attribute("data-slides", ITEMS[:3]), "div[data-slides]")
+    assert len(slides) == 3
+    assert judge.only_a_part(slides, products)
+    assert not judge.only_a_part(products[:20], products)
+    assert not judge.only_a_part(slides, [])  # no list in the browser: the names decide

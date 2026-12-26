@@ -618,6 +618,9 @@ class Battle:
             if not run.records:
                 run.unsure = "no list of records found in the inline state"
                 return run
+            if judge.only_a_part(run.records, browser_items):
+                run.unsure = "the inline state holds fewer records than the browser's list"
+                return run
         elif method == "html":
             if len(browser_items) >= 3:
                 raw_norm = rec.norm(rec.visible_text(raw_html) + " " + raw_html)

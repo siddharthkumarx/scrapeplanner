@@ -80,7 +80,7 @@ def from_feed(kind: str, text: str, base: str) -> tuple[list[Record], int | None
         return _from_xml_feed(text, base), None
     try:
         data = json.loads(text)
-    except (json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return [], None
     out: list[Record] = []
     total: int | None = None
@@ -204,7 +204,7 @@ def structured(html: str, base: str) -> dict[str, list[Record]]:
         raw = re.sub(r"[\x00-\x1f]", " ", script.text() or "")
         try:
             data = json.loads(raw)
-        except (json.JSONDecodeError, RecursionError):
+        except (ValueError, RecursionError):
             continue
         for node in _walk(data):
             for t in _types(node):
@@ -440,9 +440,29 @@ def _astro(value: Any) -> Any:
     return value
 
 
+def _is_named(script: LexborNode, place: str) -> bool:
+    """``script#state``, or for one without an id ``script[data-state]``, ``script[type=…]``."""
+    if name := script.attributes.get("id"):
+        return place == f"script#{name}"
+    said = place.removeprefix("script[").removesuffix("]")
+    kind = (script.attributes.get("type") or "").lower()
+    return said in script.attributes or said.lower() == f"type={kind}"
+
+
 def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
-    """The JSON at a place as a plan names it: ``div[data-items]``, ``var data``,
-    ``shop.start`` (a call), ``JSON.parse`` or the name its result is given to."""
+    """The JSON at a place as a plan names it: ``script#state``, ``div[data-items]``,
+    ``var data``, ``shop.start`` (a call), ``JSON.parse`` or the name its result is given to."""
+    if place.startswith("script"):
+        for script in filter(lambda node: _is_named(node, place), tree.css("script")):
+            try:
+                value = json.loads(script.text() or "")
+            except (ValueError, RecursionError):
+                continue
+            yield devalue(value) if place == "script#__NUXT_DATA__" else value
+        return
+    if place.startswith("self.__next_f"):
+        yield from filter(None, (_flight_json(s.text() or "") for s in tree.css("script")))
+        return
     if m := _IN_ATTRIBUTE.fullmatch(place):
         for node in tree.css(m["tag"]):
             text = (node.attributes.get(m["name"]) or "").strip()
@@ -451,7 +471,7 @@ def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
             try:
                 value = json.loads(text)
                 yield _astro(value) if m["tag"] == "astro-island" else value
-            except (json.JSONDecodeError, RecursionError):
+            except (ValueError, RecursionError):
                 continue
         return
     name = r"(?<![\w$.])" + r"\s+".join(re.escape(word) for word in place.split())
@@ -464,30 +484,26 @@ def _values_at(tree: LexborHTMLParser, place: str) -> Iterator[Any]:
         for _, m in zip(range(MAX_PLACES), written.finditer(text), strict=False):
             try:
                 yield decoder.raw_decode(text, m.end())[0]
-            except (json.JSONDecodeError, RecursionError):
+            except (ValueError, RecursionError):
                 continue
         for _, m in zip(range(MAX_PLACES), parsed.finditer(text), strict=False):
             if literal := _JS_LITERAL.match(text, m.end()):
                 try:
                     yield json.loads(_js_text(literal.group(0)))
-                except (json.JSONDecodeError, RecursionError):
+                except (ValueError, RecursionError):
                     continue
 
 
 def embedded(html: str, place: str = "") -> list[Record]:
     """Records in inline JSON state (__NEXT_DATA__, Nuxt, JSON scripts, and any JSON value
-    assigned to a window global). ``place``: where the plan says the data stands. Data in an
-    attribute, a call, a string or another variable is read there first, as a user of the
-    plan would read it."""
+    assigned to a window global). ``place``: where the plan says the data stands. Where JSON
+    can be read at that place, nothing else is: a list elsewhere on the page says nothing for
+    the plan. Only a place that this reader cannot read (a script that builds its state)
+    leaves the whole page to look in."""
     tree = LexborHTMLParser(html)
     best: list[Record] = []
-    if place and not place.startswith(("script", "self.")):
-        for value in _values_at(tree, place):
-            recs = _records_in_json(value) or _single_record(value)
-            if len(recs) > len(best):
-                best = recs
-        if best:
-            return best
+    if values := list(_values_at(tree, place)) if place else []:
+        return max((_records_in_json(v) or _single_record(v) for v in values), key=len)
     for script in tree.css("script"):
         t = (script.attributes.get("type") or "").lower()
         sid = script.attributes.get("id") or ""
@@ -496,7 +512,7 @@ def embedded(html: str, place: str = "") -> list[Record]:
         if t in ("application/json", "text/json") or sid in ("__NEXT_DATA__", "__NUXT_DATA__"):
             try:
                 data = json.loads(text)
-            except (json.JSONDecodeError, RecursionError):
+            except (ValueError, RecursionError):
                 continue
             if sid == "__NUXT_DATA__":
                 data = devalue(data)
@@ -507,7 +523,7 @@ def embedded(html: str, place: str = "") -> list[Record]:
             for m in re.finditer(r"\bwindow\.[A-Za-z_$][\w$]*\s*=\s*(?=[{\[])", text):
                 try:
                     state = json.JSONDecoder().raw_decode(text[m.end() :])[0]
-                except (json.JSONDecodeError, RecursionError):
+                except (ValueError, RecursionError):
                     continue
                 found = _records_in_json(state) or _single_record(state)
                 if len(found) > len(best):
@@ -526,7 +542,7 @@ def _flight_json(text: str) -> Any:
     for m in re.finditer(r'self\.__next_f\.push\(\[1,\s*"((?:[^"\\]|\\.)*)"\]\)', text):
         try:
             chunks.append(json.loads(f'"{m.group(1)}"'))
-        except json.JSONDecodeError:
+        except ValueError:
             continue
     out = []
     for line in "".join(chunks).splitlines():
@@ -534,7 +550,7 @@ def _flight_json(text: str) -> Any:
         if payload[:1] in "[{":
             try:
                 out.append(json.loads(payload))
-            except json.JSONDecodeError:
+            except ValueError:
                 continue
     return out
 
