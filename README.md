@@ -251,7 +251,7 @@ What each part of the report means: [docs/reading-a-report.md](docs/reading-a-re
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/ladder-still.svg">
-    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per page in battle run battle-2026-12-26 (811 pages reached, 26 Dec 2026): Feed / API 100, Structured data 55, Embedded JSON 136, HTML 351, Browser 52; 97 of 811 pages were not a fit.">
+    <img src="assets/ladder.svg" width="640" alt="Five methods from cheapest to most expensive: feed or API, structured data, embedded JSON, HTML, headless browser. The first one that works and reaches every record is recommended. Best method per page in battle run battle-2027-01-02 (811 pages reached, 2 Jan 2027): Feed / API 114, Structured data 61, Embedded JSON 120, HTML 354, Browser 47; 97 of 811 pages were not a fit.">
   </picture>
 </p>
 
@@ -267,42 +267,42 @@ anti-bot vendors) and every threshold: [docs/detection.md](docs/detection.md).
 
 ## Battle-tested on real pages
 
-A GitHub Actions workflow runs scrapeplanner on 1,000 public pages on 704 hosts, sorted into five tiers that are kinds of site (from scraping practice sites to sites behind bot management), and checks each claim by a second method: it runs the recommended method on one listing page and looks for one of its records in a plain browser load of the same page ([how](docs/battle.md)). It runs every Saturday; the first scheduled run is [`battle-2026-12-12`](proof/runs/battle-2026-12-12.json). The latest published run is [`battle-2026-12-26`](proof/runs/battle-2026-12-26.json) (26 Dec 2026); every run is in **[proof/](proof/)**.
+A GitHub Actions workflow runs scrapeplanner on 1,000 public pages on 704 hosts, sorted into five tiers that are kinds of site (from scraping practice sites to sites behind bot management), and checks each claim by a second method: it runs the recommended method on one listing page and looks for one of its records in a plain browser load of the same page ([how](docs/battle.md)). It runs every Saturday; the first scheduled run is [`battle-2026-12-12`](proof/runs/battle-2026-12-12.json). The latest published run is [`battle-2027-01-02`](proof/runs/battle-2027-01-02.json) (2 Jan 2027); every run is in **[proof/](proof/)**.
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/battle-still.svg">
-    <img src="assets/battle.svg" width="760" alt="Battle run battle-2026-12-26, 26 Dec 2026: on 691 judged pages on 424 hosts, the recommended method returned records with one shown in the browser on 72.4% (95% interval 68.9 to 75.6% over pages, 63.9 to 78.9% over domains); 5 wrong claims and 186 undecided cases. Measured on the pages the rules were written from. Per tier: practice sites 85.9%; platform stores 37.2%; javascript-heavy sites 83.8%; public data sources 92.8%; protected sites 57.1%.">
+    <img src="assets/battle.svg" width="760" alt="Battle run battle-2027-01-02, 2 Jan 2027: on 687 judged pages on 418 hosts, the recommended method returned records with one shown in the browser on 78.2% (95% interval 74.9 to 81.1% over pages, 70.6 to 83.8% over domains); 5 wrong claims and 145 undecided cases. Measured on the pages the rules were written from. Per tier: practice sites 96.9%; platform stores 44.0%; javascript-heavy sites 86.6%; public data sources 93.4%; protected sites 63.6%.">
   </picture>
 </p>
 
 **Read these numbers with care.**
 
 - **Measured on known pages.** The rules of 0.2.0 and of the second round of fixes were written from the failures of runs on these same pages, and no page was held out, so every rate here is measured on pages the code was tuned on. It is not yet measured on pages the code has not seen; the first run on pages added after the rules will be.
-- **Pages are not independent.** The 691 judged pages sit on 424 hosts and 416 registrable domains; the 7 largest domains hold 245 of them, and 140 are pages on one platform (shopify) that the tool reads alike. The Wilson interval treats every page as independent; resampling whole domains gives 63.9 to 78.9% for the first row.
-- **Undecided cases are shown, never counted as right.** 186 cases could not be decided by the two readings or a review: the first row counts them as not worked, and wrong claims are 5 of 691 (0.7%) if none of them is wrong and 191 (27.6%) if every one is.
+- **Pages are not independent.** The 687 judged pages sit on 418 hosts and 409 registrable domains; the 7 largest domains hold 247 of them, and 135 are pages on one platform (shopify) that the tool reads alike. The Wilson interval treats every page as independent; resampling whole domains gives 70.6 to 83.8% for the first row.
+- **Undecided cases are shown, never counted as right.** 145 cases could not be decided by the two readings or a review: the first row counts them as not worked, and wrong claims are 5 of 687 (0.7%) if none of them is wrong and 150 (21.8%) if every one is.
 
-| Measure | Run `battle-2026-12-26`, 26 Dec 2026 | Undecided | 95% interval |
+| Measure | Run `battle-2027-01-02`, 2 Jan 2027 | Undecided | 95% interval |
 |---|---|---|---|
-| Plan worked: the recommended method returned records, and one of them is shown in the browser load | **72.4%** (500 of 691) | 186 | 68.9 to 75.6% (pages); 63.9 to 78.9% (domains) |
-| Wrong claims: the method returned nothing or no matching records while the page shows some | **5 of 691** (0.7%) | 186 | 0.3 to 1.7%; up to 27.6% if every undecided case is wrong |
-| Rendering: pages that need a browser, found as such | **52.8%** (19 of 36) | 148 | 37.0 to 68.0% |
-| Platform right, on pages where either reading names one | **91.7%** (397 of 433) | 24 | 88.7 to 93.9% |
-| Anti-bot vendor right, on pages where the browser load saw one | **94.1%** (257 of 273) | 10 named but not seen | 90.7 to 96.4% |
+| Plan worked: the recommended method returned records, and one of them is shown in the browser load | **78.2%** (537 of 687) | 145 | 74.9 to 81.1% (pages); 70.6 to 83.8% (domains) |
+| Wrong claims: the method returned nothing or no matching records while the page shows some | **5 of 687** (0.7%) | 145 | 0.3 to 1.7%; up to 21.8% if every undecided case is wrong |
+| Rendering: pages that need a browser, found as such | **60.6%** (20 of 33) | 137 | 43.7 to 75.3% |
+| Platform right, on pages where either reading names one | **91.6%** (405 of 442) | 23 | 88.7 to 93.9% |
+| Anti-bot vendor right, on pages where the browser load saw one | **94.4%** (272 of 288) | 9 named but not seen | 91.2 to 96.5% |
 
-All rendering answers together are right on 92.5%, but always answering "raw HTML" would score 93.4%: the row above is the part that tells them apart. Two checks are not shown as rates because most of their cases compare the tool with itself: the request estimate (the battle reuses the tool's page sizes and formula) and the honest stop on protected sites (most cases are the tool's own stop or its own delay). Their counts stay in proof/runs/.
+All rendering answers together are right on 92.5%, but always answering "raw HTML" would score 94.2%: the row above is the part that tells them apart. Two checks are not shown as rates because most of their cases compare the tool with itself: the request estimate (the battle reuses the tool's page sizes and formula) and the honest stop on protected sites (most cases are the tool's own stop or its own delay). Their counts stay in proof/runs/.
 
-Pages: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 because their Terms forbid automated access, 811 reached on 528 hosts. Requests: 3,997 in total (3,275 by scrapeplanner, at most 10 on a page; 722 to verify), 4.93 per page on average, two seconds apart per host. The battle's browser loads also made 35,418 requests of their own (the scripts and data the pages load), which are counted but not paced.
+Pages: 1,000 listed, 65 skipped because robots.txt disallows the page, 121 because their Terms forbid automated access, 811 reached on 528 hosts. Requests: 4,069 in total (3,321 by scrapeplanner, at most 10 on a page; 748 to verify), 5.02 per page on average, two seconds apart per host. The battle's browser loads also made 37,409 requests of their own (the scripts and data the pages load), which are counted but not paced.
 
 | Tier (a kind of site) | Pages reached | Hosts reached | Judged | Plan worked (95% interval) | Undecided | Wrong claims |
 |---|---|---|---|---|---|---|
-| 1. Practice sites | 170 of 173 | 16 | 163 | 85.9% (79.7 to 90.4%) | 22 | 1 |
-| 2. Platform stores | 190 of 190 | 190 | 180 | 37.2% (30.5 to 44.5%) | 110 | 3 |
-| 3. JavaScript-heavy sites | 133 of 133 | 131 | 111 | 83.8% (75.8 to 89.5%) | 18 | 0 |
-| 4. Public data sources | 197 of 197 | 70 | 181 | 92.8% (88.1 to 95.8%) | 12 | 1 |
-| 5. Protected sites | 121 of 121 | 121 | 56 | 57.1% (44.1 to 69.2%) | 24 | 0 |
+| 1. Practice sites | 170 of 173 | 16 | 163 | 96.9% (93.0 to 98.7%) | 4 | 1 |
+| 2. Platform stores | 190 of 190 | 190 | 175 | 44.0% (36.9 to 51.4%) | 94 | 4 |
+| 3. JavaScript-heavy sites | 133 of 133 | 131 | 112 | 86.6% (79.1 to 91.7%) | 15 | 0 |
+| 4. Public data sources | 197 of 197 | 70 | 182 | 93.4% (88.8 to 96.2%) | 12 | 0 |
+| 5. Protected sites | 121 of 121 | 121 | 55 | 63.6% (50.4 to 75.1%) | 20 | 0 |
 
-The site list and the per-site results are kept in a private repository ([privacy](docs/battle.md#privacy)): this repository keeps the aggregates of every run ([proof/](proof/), per tier and per kind of site) and the method. 370 cases of this run are open: neither the two readings nor a review has decided them.
+The site list and the per-site results are kept in a private repository ([privacy](docs/battle.md#privacy)): this repository keeps the aggregates of every run ([proof/](proof/), per tier and per kind of site) and the method. 316 cases of this run are open: neither the two readings nor a review has decided them.
 
 ## Rules it follows
 
